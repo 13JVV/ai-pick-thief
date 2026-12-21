@@ -1,0 +1,260 @@
+// 저장소. SUPABASE_URL·SUPABASE_SERVICE_ROLE_KEY 가 있으면 Supabase(Postgres), 없으면 로컬 파일(.data/db.json).
+// 화면(브라우저)은 이 모듈을 직접 쓰지 않는다. 모든 접근은 서버 API 를 거친다(서버 권위).
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import type { Snapshot } from "../genrank/snapshot.ts";
+import type { Player } from "../economy/types.ts";
+import type { RaidLayout, RaidTargetUnit } from "../economy/raid.ts";
+
+export interface PlayerSummary {
+  id: string;
+  nickname: string;
+  netWorth: number;
+  weeklyRaidWins: number;
+  collectionCount: number;
+  week: string;
+  shieldUntil: number;
+  rebirths: number;
+  topUnits: { name: string; category: string; brandKey: string; cosmetic: string }[];
+}
+
+export interface RaidRecord {
+  id: string;
+  attacker: string;
+  targetType: "ai" | "player" | "self";
+  targetId: string;
+  targetNickname: string;
+  revenge: boolean;
+  startedAt: number;
+  layout: RaidLayout;
+  units: RaidTargetUnit[];
+  status: "active" | "won" | "lost";
+  endedAt?: number;
+  stolenUnitId?: string;
+}
+
+export interface SyncMeta {
+  lastAttemptAt?: string;
+  lastSuccessAt?: string;
+  lastError?: string | null;
+  latestRunWeek?: string | null;
+  calls?: number;
+  stale?: boolean;
+}
+
+export interface Store {
+  kind: "file" | "supabase";
+  getSnapshot(): Promise<Snapshot | null>;
+  saveSnapshot(s: Snapshot): Promise<void>;
+  getSyncMeta(): Promise<SyncMeta>;
+  setSyncMeta(m: SyncMeta): Promise<void>;
+  getPlayer(id: string): Promise<Player | null>;
+  getPlayerByNickname(nickname: string): Promise<Player | null>;
+  /** version 이 같을 때만 저장(동시 수정 방지). 저장되면 true */
+  savePlayer(p: Player, summary: PlayerSummary, expectedVersion: number | null): Promise<boolean>;
+  listSummaries(): Promise<PlayerSummary[]>;
+  getRaid(id: string): Promise<RaidRecord | null>;
+  saveRaid(r: RaidRecord): Promise<void>;
+}
+
+// ───────────── 로컬 파일 저장소 (개발·테스트용) ─────────────
+
+interface FileDb {
+  snapshot: Snapshot | null;
+  syncMeta: SyncMeta;
+  players: Record<string, Player>;
+  summaries: Record<string, PlayerSummary>;
+  raids: Record<string, RaidRecord>;
+}
+
+class FileStore implements Store {
+  kind = "file" as const;
+  private db: FileDb | null = null;
+  private queue: Promise<unknown> = Promise.resolve();
+  private dir: string;
+  constructor(dir: string) {
+    this.dir = dir;
+  }
+
+  private get file() {
+    return join(this.dir, "db.json");
+  }
+
+  private async load(): Promise<FileDb> {
+    if (this.db) return this.db;
+    try {
+      this.db = JSON.parse(await readFile(this.file, "utf8")) as FileDb;
+    } catch {
+      this.db = { snapshot: null, syncMeta: {}, players: {}, summaries: {}, raids: {} };
+    }
+    return this.db;
+  }
+
+  private persist() {
+    const run = async () => {
+      await mkdir(this.dir, { recursive: true });
+      const tmp = this.file + ".tmp";
+      await writeFile(tmp, JSON.stringify(this.db));
+      await rename(tmp, this.file);
+    };
+    this.queue = this.queue.then(run, run);
+    return this.queue;
+  }
+
+  async getSnapshot() {
+    return (await this.load()).snapshot;
+  }
+  async saveSnapshot(s: Snapshot) {
+    (await this.load()).snapshot = s;
+    await this.persist();
+  }
+  async getSyncMeta() {
+    return (await this.load()).syncMeta;
+  }
+  async setSyncMeta(m: SyncMeta) {
+    (await this.load()).syncMeta = m;
+    await this.persist();
+  }
+  async getPlayer(id: string) {
+    const p = (await this.load()).players[id];
+    return p ? structuredClone(p) : null;
+  }
+  async getPlayerByNickname(nickname: string) {
+    const db = await this.load();
+    const p = Object.values(db.players).find((x) => x.nickname === nickname);
+    return p ? structuredClone(p) : null;
+  }
+  async savePlayer(p: Player, summary: PlayerSummary, expectedVersion: number | null) {
+    const db = await this.load();
+    const cur = db.players[p.id];
+    if (expectedVersion === null ? !!cur : cur?.version !== expectedVersion) return false;
+    if (Object.values(db.players).some((x) => x.id !== p.id && x.nickname === p.nickname)) throw new Error("nickname_taken");
+    db.players[p.id] = structuredClone({ ...p, version: (expectedVersion ?? -1) + 1 });
+    db.summaries[p.id] = summary;
+    await this.persist();
+    return true;
+  }
+  async listSummaries() {
+    return Object.values((await this.load()).summaries);
+  }
+  async getRaid(id: string) {
+    const r = (await this.load()).raids[id];
+    return r ? structuredClone(r) : null;
+  }
+  async saveRaid(r: RaidRecord) {
+    const db = await this.load();
+    db.raids[r.id] = structuredClone(r);
+    // 오래된 털이 기록 정리(하루 지난 것)
+    const cutoff = Date.now() - 24 * 3600_000;
+    for (const [k, v] of Object.entries(db.raids)) if (v.startedAt < cutoff) delete db.raids[k];
+    await this.persist();
+  }
+}
+
+// ───────────── Supabase 저장소 (배포용) ─────────────
+
+class SupabaseStore implements Store {
+  kind = "supabase" as const;
+  private url: string;
+  private key: string;
+  constructor(url: string, key: string) {
+    this.url = url;
+    this.key = key;
+  }
+
+  private async req<T>(path: string, init: RequestInit & { prefer?: string } = {}): Promise<T> {
+    const res = await fetch(`${this.url}/rest/v1/${path}`, {
+      ...init,
+      cache: "no-store",
+      headers: {
+        apikey: this.key,
+        Authorization: `Bearer ${this.key}`,
+        "Content-Type": "application/json",
+        ...(init.prefer ? { Prefer: init.prefer } : {}),
+      },
+    });
+    if (!res.ok) {
+      const text = await res.text();
+      if (res.status === 409 && text.includes("nickname")) throw new Error("nickname_taken");
+      throw new Error(`DB 오류 ${res.status}`);
+    }
+    const t = await res.text();
+    return (t ? JSON.parse(t) : null) as T;
+  }
+
+  async getSnapshot() {
+    const rows = await this.req<{ data: Snapshot }[]>("genrank_snapshot?select=data&order=week.desc&limit=1");
+    return rows[0]?.data ?? null;
+  }
+  async saveSnapshot(s: Snapshot) {
+    await this.req("genrank_snapshot", {
+      method: "POST",
+      prefer: "resolution=merge-duplicates",
+      body: JSON.stringify({ week: s.week, data: s, synced_at: s.syncedAt }),
+    });
+  }
+  async getSyncMeta() {
+    const rows = await this.req<{ value: SyncMeta }[]>("app_meta?select=value&key=eq.sync");
+    return rows[0]?.value ?? {};
+  }
+  async setSyncMeta(m: SyncMeta) {
+    await this.req("app_meta", { method: "POST", prefer: "resolution=merge-duplicates", body: JSON.stringify({ key: "sync", value: m }) });
+  }
+  async getPlayer(id: string) {
+    const rows = await this.req<{ data: Player; version: number }[]>(`players?select=data,version&id=eq.${encodeURIComponent(id)}`);
+    return rows[0] ? { ...rows[0].data, version: rows[0].version } : null;
+  }
+  async getPlayerByNickname(nickname: string) {
+    const rows = await this.req<{ data: Player; version: number }[]>(`players?select=data,version&nickname=eq.${encodeURIComponent(nickname)}`);
+    return rows[0] ? { ...rows[0].data, version: rows[0].version } : null;
+  }
+  async savePlayer(p: Player, s: PlayerSummary, expectedVersion: number | null) {
+    const version = (expectedVersion ?? -1) + 1;
+    const row = {
+      id: p.id,
+      nickname: p.nickname,
+      data: { ...p, version },
+      version,
+      summary: s,
+      net_worth: s.netWorth,
+      weekly_raid_wins: s.weeklyRaidWins,
+      collection_count: s.collectionCount,
+      week: s.week,
+      updated_at: new Date().toISOString(),
+    };
+    if (expectedVersion === null) {
+      await this.req("players", { method: "POST", body: JSON.stringify(row) });
+      return true;
+    }
+    const rows = await this.req<unknown[]>(`players?id=eq.${encodeURIComponent(p.id)}&version=eq.${expectedVersion}`, {
+      method: "PATCH",
+      prefer: "return=representation",
+      body: JSON.stringify(row),
+    });
+    return rows.length > 0;
+  }
+  async listSummaries() {
+    const rows = await this.req<{ summary: PlayerSummary }[]>("players?select=summary&order=net_worth.desc&limit=500");
+    return rows.map((r) => r.summary);
+  }
+  async getRaid(id: string) {
+    const rows = await this.req<{ data: RaidRecord }[]>(`raids?select=data&id=eq.${encodeURIComponent(id)}`);
+    return rows[0]?.data ?? null;
+  }
+  async saveRaid(r: RaidRecord) {
+    await this.req("raids", {
+      method: "POST",
+      prefer: "resolution=merge-duplicates",
+      body: JSON.stringify({ id: r.id, attacker: r.attacker, data: r, started_at: new Date(r.startedAt).toISOString() }),
+    });
+  }
+}
+
+let store: Store | null = null;
+export function getStore(): Store {
+  if (store) return store;
+  const url = process.env.SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  store = url && key ? new SupabaseStore(url.replace(/\/$/, ""), key) : new FileStore(join(process.cwd(), process.env.DATA_DIR ?? ".data"));
+  return store;
+}

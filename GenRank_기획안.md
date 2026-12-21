@@ -116,12 +116,12 @@ API: `https://www.genrank.com/api/v2`, 모두 GET, `Authorization: Bearer <키>`
 | 카테고리(컨베이어 라인) | 카테고리 목록 | `/categories?language=ko` → key, name_ko, brands | 전 연령에 맞는 12~16개 선별(6.4) |
 | 등급 | 이번 주 순위 | `/categories/{key}/rankings` → rank | 1위 신화, 2~3위 전설, 4~10위 에픽, 11~30위 레어, 31위~ 일반 |
 | 기본 수입 | 점수 | rankings → score | 등급 기본 수입 × (0.8 + 0.4 × 등급 안 점수 정규화) |
-| 🔥 급상승 특성 | 순위 변화 | rankings → previous_rank | previous_rank − rank ≥ 3 이면 수입 ×2 |
+| 🔥 급상승 특성 | 순위 변화 | rankings → previous_rank | previous_rank − rank ≥ max(3, 지난 순위×25%) 이면 수입 ×2 (12/21 보정: 실제 52주 데이터에서 "≥3"만 쓰면 41%가 급상승이 됨 → 18%) |
 | 🆕 신규 진입 | 순위 변화 | previous_rank = null | ×1.5, "NEW" 배지 |
-| 📉 하락 | 순위 변화 | rank − previous_rank ≥ 5 | ×0.7, "이번 주 AI 추천 줄어듦" |
+| 📉 하락 | 순위 변화 | rank − previous_rank ≥ max(5, 지난 순위×40%) | ×0.7, "이번 주 AI 추천 줄어듦" |
 | 🌈 만장일치 특성 | AI별 차이 | `/categories/{key}/matrix` → rows[].cells[] mentions | AI 6곳 모두 1회 이상 언급 시 ×3 |
 | 🎯 단독픽 특성 | AI별 차이 | matrix | 딱 1곳만 언급하면 ×2.5, "○○만 아는 브랜드" 배지 |
-| AI 보스 창고 6곳 | AI별 차이 | matrix | 각 AI 창고 = 그 AI가 가장 많이 언급한 상위 8개 브랜드 |
+| AI 보스 창고 6곳 | AI별 차이 | matrix | 각 AI 창고 = 그 AI가 **다른 AI 평균보다 유독 많이** 언급한 상위 8개(카테고리당 2개까지), 0번은 그 AI 점수가 가장 높은 카테고리 1위(신화). (12/21 보정: 단순 언급 수로는 6곳이 거의 같은 브랜드가 됨) |
 | 소문 부스터(이벤트) | 인용 출처 | `/categories/{key}/citations` → domains[], types[] | 카테고리에서 가장 많이 인용된 출처 유형이 그 주 부스터(예: 네이버 블로그 → "블로그 소문" 10분간 해당 카테고리 수입 ×1.2). 카드에 "AI가 가장 많이 인용한 곳: blog.naver.com" |
 | 주간 시즌 | 측정 주 | rankings → week_start, previous_week / `/runs` → status | 새 주 수집 완료 시 시즌 교체 이벤트 |
 | 브랜드 카드 추이 | 순위 추이 | `/categories/{key}/history?weeks=8&top=30` | 카드에 최근 8주 순위 미니 그래프 |

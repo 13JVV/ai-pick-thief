@@ -12,10 +12,10 @@
     "test:e2e": "playwright test",
     "sync": "node --env-file-if-exists=.env.local --experimental-strip-types tools/sync.ts",
     "sim": "node --experimental-strip-types tools/sim/run.ts",
-    "check:secrets": "node tools/check-secrets.mjs"
+    "check:secrets": "node tools/check-secrets.mjs",
+    "remap": "node --env-file-if-exists=.env.local --experimental-strip-types tools/remap.ts"
   },
   "dependencies": {
-    "@supabase/supabase-js": "^2.120.1",
     "next": "^16.5.3",
     "phaser": "^3.90.0",
     "react": "^19.3.1",

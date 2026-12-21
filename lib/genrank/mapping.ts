@@ -31,12 +31,21 @@ export function mentionsByAi(row: MatrixRow | undefined): Record<string, number>
   return out;
 }
 
+/**
+ * 급상승 기준: 3계단 이상, 그리고 지난주 순위의 25% 이상.
+ * 기획안은 "3계단 이상"이었지만 실제 2026-52주 데이터에서 하위권 순위가 크게 흔들려
+ * 1,539개 중 639개(41%)가 급상승이 되어, 순위가 낮을수록 더 많이 움직여야 붙게 보정했다.
+ */
+export const risingThreshold = (prev: number) => Math.max(3, Math.ceil(prev * 0.25));
+/** 하락 기준: 5계단 이상, 그리고 지난주 순위의 40% 이상 */
+export const fallingThreshold = (prev: number) => Math.max(5, Math.ceil(prev * 0.4));
+
 /** 순위 변화(previous_rank)와 AI별 차이(matrix)로 특성을 정한다 */
 export function traitsFor(item: Pick<RankingItem, "rank" | "previous_rank">, mentions: Record<string, number> | null): Trait[] {
   const traits: Trait[] = [];
   if (item.previous_rank === null) traits.push("new");
-  else if (item.previous_rank - item.rank >= 3) traits.push("rising");
-  else if (item.rank - item.previous_rank >= 5) traits.push("falling");
+  else if (item.previous_rank - item.rank >= risingThreshold(item.previous_rank)) traits.push("rising");
+  else if (item.rank - item.previous_rank >= fallingThreshold(item.previous_rank)) traits.push("falling");
 
   if (mentions) {
     const mentioned = Object.values(mentions).filter((n) => n > 0).length;
@@ -89,6 +98,7 @@ export function topCitation(c: CitationsResponse | null): { domain: CitationSnap
   if (!c) return { domain: null, type: null };
   const d = [...c.domains].sort((a, b) => b.responses - a.responses)[0];
   const typeTotals = c.types
+    .filter((t) => t.type !== "other")
     .map((t) => ({ type: t.type, responses: t.by_model.reduce((s, m) => s + m.responses, 0) }))
     .sort((a, b) => b.responses - a.responses);
   const t = typeTotals[0];
@@ -147,16 +157,38 @@ export function buildCategory(input: CategoryInput): CategorySnap {
 }
 
 /**
- * AI 창고 6곳: 각 AI가 가장 많이 언급한 브랜드 8개.
- * 0번 자리는 "카테고리 1위(신화) 브랜드 중 그 AI가 가장 많이 언급한 것" → 환생 조건인 신화를 털이로 얻는 길.
+ * AI 창고 6곳: 각 AI가 "다른 AI보다 유독 많이" 언급한 브랜드 8개(카테고리당 최대 2개).
+ * 단순 언급 수로 고르면 6곳이 거의 같은 브랜드가 되어 AI별 차이가 안 보여서, 다른 AI 평균 대비 비율을 곱했다.
+ * 0번 자리는 "카테고리 1위(신화) 중 그 AI 점수가 가장 높은 것" → 환생 조건인 신화를 털이로 얻는 길.
  */
+export function aiAffinity(b: BrandSnap, aiId: string): number {
+  if (!b.mentions) return 0;
+  const mine = b.mentions[aiId] ?? 0;
+  const others = Object.entries(b.mentions).filter(([k]) => k !== aiId).map(([, v]) => v);
+  const avg = others.reduce((a, v) => a + v, 0) / Math.max(1, others.length);
+  return mine * (mine / (avg + 1));
+}
+
 export function buildVaults(categories: CategorySnap[], modelNames: Record<string, string>, size = 8): VaultSnap[] {
   const all = categories.flatMap((c) => c.brands).filter((b) => b.mentions);
-  return AI_SERVICES.map((ai) => {
-    const score = (b: BrandSnap) => (b.mentions?.[ai.id] ?? 0) / Math.max(1, (b.trials ?? 6) / 6);
-    const sorted = [...all].filter((b) => (b.mentions?.[ai.id] ?? 0) > 0).sort((a, b) => score(b) - score(a) || a.rank - b.rank);
-    const mythic = sorted.find((b) => b.rarity === "mythic") ?? all.filter((b) => b.rarity === "mythic").sort((a, b) => b.score - a.score)[0];
-    const rest = sorted.filter((b) => b.key !== mythic?.key).slice(0, size - (mythic ? 1 : 0));
+  const usedMythics = new Set<string>();
+  // 난이도 높은 AI부터 신화를 고르면 쉬운 창고(ChatGPT)와 겹치는 일이 줄어든다
+  const order = [...AI_SERVICES].sort((a, b) => a.difficulty - b.difficulty);
+  const vaults = order.map((ai) => {
+    const ranked = all.filter((b) => (b.mentions?.[ai.id] ?? 0) > 0).sort((a, b) => aiAffinity(b, ai.id) - aiAffinity(a, ai.id) || a.rank - b.rank);
+    const mythics = ranked.filter((b) => b.rarity === "mythic");
+    const mythic =
+      mythics.find((b) => !usedMythics.has(b.key)) ?? mythics[0] ?? all.filter((b) => b.rarity === "mythic").sort((a, b) => b.score - a.score)[0];
+    if (mythic) usedMythics.add(mythic.key);
+    const perCat = new Map<string, number>();
+    if (mythic) perCat.set(mythic.category, 1);
+    const rest: BrandSnap[] = [];
+    for (const b of ranked) {
+      if (rest.length >= size - (mythic ? 1 : 0)) break;
+      if (b.key === mythic?.key || (perCat.get(b.category) ?? 0) >= 2) continue;
+      perCat.set(b.category, (perCat.get(b.category) ?? 0) + 1);
+      rest.push(b);
+    }
     return {
       aiId: ai.id,
       label: ai.label,
@@ -166,6 +198,7 @@ export function buildVaults(categories: CategorySnap[], modelNames: Record<strin
       brandKeys: [...(mythic ? [mythic.key] : []), ...rest.map((b) => b.key)],
     };
   });
+  return AI_SERVICES.map((ai) => vaults.find((v) => v.aiId === ai.id)!);
 }
 
 function clamp01(n: number) {
@@ -173,4 +206,22 @@ function clamp01(n: number) {
 }
 function round2(n: number) {
   return Math.round(n * 100) / 100;
+}
+
+/** 매핑 규칙을 바꿨을 때 API 를 다시 부르지 않고 저장된 스냅숏의 원자료(순위·점수·언급 수)로 다시 계산한다 */
+export function remapSnapshot<T extends { categories: CategorySnap[]; vaults: VaultSnap[] }>(snap: T): T {
+  const categories = snap.categories.map((c) => {
+    const items = c.brands.map((b) => ({ id: b.id, slug: b.slug, name: b.name, rank: b.rank, score: b.score, previous_rank: b.previousRank }));
+    const norm = normalizeWithinRarity(items);
+    return {
+      ...c,
+      brands: c.brands.map((b) => {
+        const rarity = rarityFromRank(b.rank);
+        const traits = traitsFor({ rank: b.rank, previous_rank: b.previousRank }, b.mentions);
+        return { ...b, rarity, traits, income: incomeFor(rarity, norm.get(b.id) ?? 0.5, traits), price: priceFor(rarity, traits) };
+      }),
+    };
+  });
+  const names = Object.fromEntries(snap.vaults.map((v) => [v.aiId, v.modelName]));
+  return { ...snap, categories, vaults: buildVaults(categories, names) };
 }

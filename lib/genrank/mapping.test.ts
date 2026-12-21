@@ -32,9 +32,11 @@ describe("등급(순위 → 등급)", () => {
 
 describe("특성(순위 변화·AI별 차이)", () => {
   const six = { chatgpt: 1, "naver-briefing": 2, gemini: 1, claude: 3, "google-overview": 1, "naver-tab": 1 };
-  it("3계단 이상 상승은 급상승", () => {
+  it("3계단 이상(그리고 지난 순위의 25% 이상) 상승은 급상승", () => {
     expect(traitsFor({ rank: 4, previous_rank: 7 }, null)).toEqual(["rising"]);
     expect(traitsFor({ rank: 4, previous_rank: 6 }, null)).toEqual([]);
+    expect(traitsFor({ rank: 80, previous_rank: 84 }, null)).toEqual([]);
+    expect(traitsFor({ rank: 60, previous_rank: 84 }, null)).toEqual(["rising"]);
   });
   it("지난주 없으면 신규", () => {
     expect(traitsFor({ rank: 20, previous_rank: null }, null)).toEqual(["new"]);
@@ -42,6 +44,7 @@ describe("특성(순위 변화·AI별 차이)", () => {
   it("5계단 이상 하락", () => {
     expect(traitsFor({ rank: 12, previous_rank: 7 }, null)).toEqual(["falling"]);
     expect(traitsFor({ rank: 11, previous_rank: 7 }, null)).toEqual([]);
+    expect(traitsFor({ rank: 60, previous_rank: 50 }, null)).toEqual([]);
   });
   it("AI 6곳 모두 언급하면 만장일치, 1곳만이면 단독픽", () => {
     expect(traitsFor({ rank: 1, previous_rank: 1 }, six)).toEqual(["unanimous"]);
@@ -97,7 +100,7 @@ describe("실제 응답 샘플로 매핑", () => {
 });
 
 describe("AI 창고", () => {
-  it("6곳이 만들어지고 0번은 신화", () => {
+  it("6곳이 만들어지고 0번은 신화, 카테고리당 2개까지", () => {
     const snap = demoSnapshot();
     const vaults = buildVaults(snap.categories, {});
     expect(vaults).toHaveLength(6);
@@ -105,6 +108,8 @@ describe("AI 창고", () => {
     for (const v of vaults) {
       expect(v.brandKeys.length).toBeGreaterThan(3);
       expect(idx.get(v.brandKeys[0])?.rarity).toBe("mythic");
+      const cats = v.brandKeys.map((k) => k.split(":")[0]);
+      for (const c of new Set(cats)) expect(cats.filter((x) => x === c).length).toBeLessThanOrEqual(2);
     }
   });
 });

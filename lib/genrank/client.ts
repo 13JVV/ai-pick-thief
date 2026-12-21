@@ -7,12 +7,12 @@
 const BASE = "https://www.genrank.com/api/v2";
 
 export class GenRankError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-    readonly path: string,
-  ) {
+  readonly status: number;
+  readonly path: string;
+  constructor(message: string, status: number, path: string) {
     super(message);
+    this.status = status;
+    this.path = path;
   }
 }
 
