@@ -40,6 +40,7 @@ export interface RankingsResponse {
   category: { key: string; name_ko: string; name_en: string };
   week_start: string;
   previous_week: string | null;
+  methodology_version: string;
   total: number;
   offset: number;
   rankings: RankingItem[];
