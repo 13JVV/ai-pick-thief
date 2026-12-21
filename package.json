@@ -1,0 +1,35 @@
+{
+  "name": "ai-pick-thief",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AI 픽 도둑: AI 6곳이 이번 주 추천한 브랜드를 훔쳐 내 가게를 키우는 웹 타이쿤 (GenRank 데이터 기반)",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "sync": "node --env-file-if-exists=.env.local --experimental-strip-types tools/sync.ts",
+    "sim": "node --experimental-strip-types tools/sim/run.ts",
+    "check:secrets": "node tools/check-secrets.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.1",
+    "next": "^16.5.3",
+    "phaser": "^3.90.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}
