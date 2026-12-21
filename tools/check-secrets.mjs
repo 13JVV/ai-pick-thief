@@ -40,7 +40,7 @@ const clientFiles = walk(join(root, ".next", "static"));
 
 const files = [...tracked.map((f) => join(root, f)), ...clientFiles];
 for (const file of files) {
-  if (!existsSync(file) || statSync(file).size > 5_000_000) continue;
+  if (!existsSync(file) || !statSync(file).isFile() || statSync(file).size > 5_000_000) continue;
   const text = readFileSync(file, "utf8");
   const rel = file.replace(root, "");
   for (const [name, value] of secrets) {

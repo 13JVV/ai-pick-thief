@@ -1,7 +1,7 @@
 // 저장소. SUPABASE_URL·SUPABASE_SERVICE_ROLE_KEY 가 있으면 Supabase(Postgres), 없으면 로컬 파일(.data/db.json).
 // 화면(브라우저)은 이 모듈을 직접 쓰지 않는다. 모든 접근은 서버 API 를 거친다(서버 권위).
-import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
 import type { Snapshot } from "../genrank/snapshot.ts";
 import type { Player } from "../economy/types.ts";
 import type { RaidLayout, RaidTargetUnit } from "../economy/raid.ts";
@@ -80,25 +80,50 @@ class FileStore implements Store {
     return join(this.dir, "db.json");
   }
 
+  /** 마지막으로 읽거나 쓴 파일 시각. 다른 프로세스(npm run sync 등)가 바꾸면 다시 읽는다 */
+  private mtime = -1;
+  /** 내 쓰기가 진행 중이면 다시 읽지 않는다(아직 안 쓴 메모리 변경을 잃지 않게) */
+  private pending = 0;
+
+  private async mtimeOf(): Promise<number> {
+    try {
+      return (await stat(this.file)).mtimeMs;
+    } catch {
+      return 0;
+    }
+  }
+
   private async load(): Promise<FileDb> {
-    if (this.db) return this.db;
+    const m = await this.mtimeOf();
+    if (this.db && (m === this.mtime || this.pending > 0)) return this.db;
     try {
       this.db = JSON.parse(await readFile(this.file, "utf8")) as FileDb;
     } catch {
-      this.db = { snapshot: null, syncMeta: {}, players: {}, summaries: {}, raids: {} };
+      this.db ??= { snapshot: null, syncMeta: {}, players: {}, summaries: {}, raids: {} };
     }
+    this.mtime = m;
     return this.db;
   }
 
   private persist() {
+    this.pending++;
     const run = async () => {
-      await mkdir(this.dir, { recursive: true });
-      const tmp = this.file + ".tmp";
-      await writeFile(tmp, JSON.stringify(this.db));
-      await rename(tmp, this.file);
+      try {
+        await this.write();
+      } finally {
+        this.pending--;
+      }
     };
     this.queue = this.queue.then(run, run);
     return this.queue;
+  }
+
+  private async write() {
+    await mkdir(this.dir, { recursive: true });
+    const tmp = this.file + ".tmp";
+    await writeFile(tmp, JSON.stringify(this.db));
+    await rename(tmp, this.file);
+    this.mtime = await this.mtimeOf();
   }
 
   async getSnapshot() {
@@ -250,11 +275,17 @@ class SupabaseStore implements Store {
   }
 }
 
-let store: Store | null = null;
+/**
+ * 저장소는 프로세스에 하나만 둔다. 프로덕션 빌드에선 라우트마다 이 모듈이 따로 묶일 수 있어서
+ * 모듈 변수만 쓰면 FileStore 가 라우트별로 서로 다른 메모리 사본을 들고 서로의 기록을 덮어쓴다.
+ */
+const g = globalThis as unknown as { __aptStore?: Store };
 export function getStore(): Store {
-  if (store) return store;
+  if (g.__aptStore) return g.__aptStore;
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  store = url && key ? new SupabaseStore(url.replace(/\/$/, ""), key) : new FileStore(join(/* turbopackIgnore: true */ process.cwd(), process.env.DATA_DIR ?? ".data"));
-  return store;
+  // DATA_DIR 이 절대 경로(테스트 임시 폴더)면 그대로 쓴다
+  const dir = resolve(/* turbopackIgnore: true */ process.cwd(), process.env.DATA_DIR ?? ".data");
+  g.__aptStore = url && key ? new SupabaseStore(url.replace(/\/$/, ""), key) : new FileStore(dir);
+  return g.__aptStore;
 }

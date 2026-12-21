@@ -18,14 +18,22 @@ test("첫 화면에 게임 설명·측정 주·출처가 보인다", async ({ pa
 });
 
 test("튜토리얼: 무료 브랜드 구매 → 첫 털이 성공", async ({ page }) => {
+  // 실패했을 때 원인을 바로 볼 수 있게 브라우저 오류·서버 오류 응답을 로그로 남긴다
+  page.on("pageerror", (e) => console.log("[pageerror]", e.message));
+  page.on("response", async (r) => {
+    if (r.status() >= 400 && r.url().includes("/api/")) console.log("[api]", r.status(), r.url(), (await r.text().catch(() => "")).slice(0, 200));
+  });
   await page.goto("/");
   await page.getByRole("link", { name: /바로 시작/ }).click();
   await expect(page.getByTestId("coins")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("tutorial")).toContainText("무료");
 
-  // 컨베이어의 브랜드 하나 사기(움직이는 중이라 force)
-  const item = page.getByTestId("belt-item").filter({ hasText: "무료" }).first();
-  await item.click({ force: true });
+  // 컨베이어의 무료 브랜드 하나 사기. 벨트가 계속 움직여 좌표 클릭은 다른 칸에 맞을 수 있으므로
+  // 그 요소에 직접 클릭 이벤트를 보내고 서버 응답을 기다린다.
+  const item = page.getByTestId("belt-item").filter({ hasText: "무료!" }).first();
+  const bought = page.waitForResponse((r) => r.url().endsWith("/api/action") && r.request().method() === "POST");
+  await item.dispatchEvent("click");
+  expect((await bought).status()).toBe(200);
   await expect(page.getByTestId("base-unit")).toHaveCount(1, { timeout: 10_000 });
 
   // 브랜드 카드에 AI 6곳·출처·고지

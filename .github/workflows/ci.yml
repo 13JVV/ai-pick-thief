@@ -1,0 +1,41 @@
+# CI: 타입 검사 → 단위·통합 테스트 → 비밀값 검사 → 빌드 → Playwright 스모크(데모 데이터)
+# GenRank API 키는 CI에 두지 않는다. 게임은 GAME_DEMO_DATA=1 일 때 지어낸 이름의 데모 스냅숏으로 돈다.
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GAME_DEMO_DATA: "1"
+      SESSION_SECRET: ci-only-session-secret-not-used-in-production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run sim -- --runs 50
+      - run: npm run build
+      - name: 비밀값 검사(커밋 파일 + 빌드 결과물)
+        run: npm run check:secrets
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+        env:
+          CI: "1"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: test-results/
+          retention-days: 7

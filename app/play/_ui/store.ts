@@ -134,6 +134,11 @@ export const useGame = create<GameStore>((set, get) => {
     },
 
     async refresh() {
+      // 첫 불러오기가 끝나지 않았으면(실패 포함) 부분 갱신 대신 처음부터 다시 불러온다
+      if (!get().snap) {
+        if (!get().loading) await get().init();
+        return;
+      }
       try {
         applyState(await call<StateResponse>("/api/state"));
       } catch (e) {

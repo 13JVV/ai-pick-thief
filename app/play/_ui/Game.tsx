@@ -27,6 +27,7 @@ export function Game({ raidTarget }: { raidTarget?: string }) {
   const loading = useGame((s) => s.loading);
   const fatal = useGame((s) => s.fatal);
   const state = useGame((s) => s.state);
+  const snap = useGame((s) => s.snap);
   const status = useGame((s) => s.status);
   const tab = useGame((s) => s.tab);
   const setTab = useGame((s) => s.setTab);
@@ -60,7 +61,8 @@ export function Game({ raidTarget }: { raidTarget?: string }) {
     };
   }, [refresh]);
 
-  if (fatal && !state) {
+  // 화면은 플레이어 상태와 이번 주 스냅숏이 둘 다 있어야 그린다
+  if (fatal && (!state || !snap)) {
     return (
       <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center px-6 text-center text-white">
         <p className="text-5xl">😵</p>
@@ -76,7 +78,7 @@ export function Game({ raidTarget }: { raidTarget?: string }) {
     );
   }
 
-  if (loading || !state) {
+  if (loading || !state || !snap) {
     return (
       <main className="mx-auto max-w-md px-3 pt-4 text-white" aria-busy="true">
         <div className="skeleton h-14 rounded-2xl" />
