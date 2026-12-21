@@ -1,9 +1,12 @@
 "use client";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { CONVEYOR, TRAIT } from "@/lib/economy/constants";
 import { conveyorItem, mythicBoostActive, visibleSlots, slotAt } from "@/lib/economy/core";
 import * as fmt from "@/lib/client/format";
+import * as fx from "@/lib/client/fx";
 import { sfx } from "@/lib/client/sound";
 import { BrandCharacter, RarityBadge } from "@/app/_components/BrandCharacter";
+import { CoinIcon } from "@/app/_components/CoinIcon";
 import { useGame } from "./store";
 import { useCategory, useLiveCoins, useNow } from "./hooks";
 
@@ -26,29 +29,64 @@ export function Conveyor() {
   const nextRed = (Math.floor(slotAt(now) / CONVEYOR.redCarpetEverySlots) + 1) * CONVEYOR.redCarpetEverySlots * CONVEYOR.intervalMs;
   const mythicBoost = mythicBoostActive(slotAt(now));
 
-  async function buy(slot: number) {
+  async function buy(slot: number, btn: HTMLButtonElement) {
     const it = conveyorItem(snap, slot);
     if (!it) return;
     if (p.boughtSlots.includes(slot)) return toast("이미 산 브랜드예요");
-    if (full) return toast("기지 칸이 가득 찼어요. 브랜드를 팔거나 환생하세요", "bad");
+    if (full) {
+      fx.shake(btn);
+      return toast("기지 칸이 가득 찼어요. 브랜드를 팔거나 환생하세요", "bad");
+    }
     const free = !p.freeClaimed && (it.rarity === "common" || it.rarity === "rare");
     if (!free && coins < it.price) {
+      fx.shake(btn);
       if (sound) sfx.error();
       return toast(`코인이 ${fmt.coins(it.price - coins)}개 모자라요`, "bad");
     }
-    if (sound) (it.rarity === "mythic" || it.rarity === "legendary" ? sfx.rare : sfx.buy)();
+    const level = fx.LEVEL[it.rarity];
+    const power = fx.INTENSITY[level];
+    fx.squash(btn, 0.6);
+    if (sound) (level >= 3 ? sfx.rare : sfx.buy)();
+    // 지갑에서 진열대로 코인이 빠져나감(낸 값이 눈에 보이게)
+    const wallet = fx.centerOf(document.getElementById("hud-coin"));
+    const shelf = fx.centerOf(btn);
+    if (!free && wallet && shelf) void fx.flyCoins(wallet, shelf, Math.min(6, 2 + level), { duration: 380, stagger: 30 });
+
+    const before = new Set(p.units.map((u) => u.id));
     const b = idx.get(it.brandKey);
-    await act({ type: "buy", slot }, `${b ? fmt.josa(b.name, ["을", "를"]) : "브랜드를"} 샀어요!`);
+    const ok = await act({ type: "buy", slot }, `${b ? fmt.josa(b.name, ["을", "를"]) : "브랜드를"} 샀어요!`);
+    if (!ok) return;
+    const nu = useGame.getState().state?.player.units.find((u) => !before.has(u.id));
+    if (!nu) return;
+    await fx.nextFrame();
+    const target = document.querySelector<HTMLElement>(`[data-unit-id="${nu.id}"]`);
+    const targetArt = target?.querySelector("svg");
+    const src = btn.querySelector("svg");
+    if (target && targetArt && src) {
+      target.style.visibility = "hidden";
+      await fx.flyClone(src, targetArt, 480);
+      target.style.visibility = "";
+      fx.squash(target, 1 + level * 0.15);
+      const at = fx.centerOf(targetArt);
+      if (at) {
+        fx.burst(at, power.particles, { stars: level >= 2, spread: 46 + level * 16 });
+        void fx.floatText({ x: at.x, y: at.y - 18 }, `+${fmt.rate(nu.income)}/초`, { color: "#86efac", size: 13 + level });
+      }
+    }
+    if (power.flash) fx.edgeFlash(power.flash);
+    fx.haptic(power.haptic);
   }
 
   return (
     <section aria-label="컨베이어" className="relative px-3 pt-2">
       <div className="mb-1 flex items-center justify-between text-[12px] text-white/80">
-        <span className="font-bold">🛒 컨베이어 {mythicBoost ? <b className="ml-1 rounded bg-red-500 px-1 text-white">신화 확률 10배!</b> : null}</span>
-        <span>🎬 레드카펫(전설 보장)까지 {fmt.duration(nextRed - now)}</span>
+        <span className="font-black tracking-tight">
+          🛒 AI 추천 컨베이어 {mythicBoost ? <b className="rarity-mythic ml-1 rounded px-1.5 text-white">신화 확률 10배!</b> : null}
+        </span>
+        <span className="rounded-full bg-black/25 px-2 py-0.5">🎬 레드카펫 {fmt.duration(nextRed - now)}</span>
       </div>
-      <div className="relative h-[136px] overflow-hidden rounded-2xl border-2 border-black/40 bg-belt" data-testid="conveyor">
-        <div className="belt-floor absolute inset-x-0 bottom-0 h-5 opacity-80" />
+      <div className="belt-machine relative h-[164px] overflow-hidden rounded-2xl" data-testid="conveyor">
+        <div className="belt-track absolute inset-x-0 bottom-0 h-[22px]" />
         {slots.map((slot) => {
           const it = conveyorItem(snap, slot);
           const b = it && idx.get(it.brandKey);
@@ -57,35 +95,81 @@ export function Conveyor() {
           const bought = p.boughtSlots.includes(slot);
           const free = !p.freeClaimed && (it.rarity === "common" || it.rarity === "rare");
           const afford = free || coins >= it.price;
-          const delay = -(now - slot * CONVEYOR.intervalMs);
           return (
-            <button
+            <BeltItem
               key={slot}
-              onClick={() => buy(slot)}
+              bornAt={slot * CONVEYOR.intervalMs}
+              onClick={(e) => buy(slot, e)}
               disabled={bought}
-              className={`belt-item absolute top-1.5 flex w-[92px] flex-col items-center rounded-xl px-1 pb-1 pt-0.5 text-center text-white ${it.redCarpet ? "bg-red-500/40 ring-2 ring-amber-300" : "bg-white/10"} ${bought ? "opacity-40" : afford ? "" : "opacity-70"}`}
-              style={{ animationDelay: `${delay}ms` }}
-              aria-label={`${b.name} ${fmt.coins(it.price)}코인에 사기`}
-              data-testid="belt-item"
+              label={`${b.name} ${fmt.coins(it.price)}코인에 사기`}
             >
-              <BrandCharacter color={c?.color ?? "#888"} icon={c?.icon ?? "❓"} rarity={b.rarity} cosmetic={it.cosmetic} size={50} seed={slot} />
-              <span className="line-clamp-1 w-full text-[12px] font-bold leading-4">{b.name}</span>
-              <span className="flex items-center gap-0.5 text-[11px]">
-                <RarityBadge rarity={b.rarity} />
+              {it.redCarpet && <span className="spotlight pointer-events-none absolute -inset-x-2 -top-2 bottom-0" aria-hidden />}
+              <span className="relative flex items-center gap-0.5">
+                <RarityBadge rarity={b.rarity} className="!text-[10px] !leading-4" />
                 {b.traits.map((t) => (
-                  <span key={t} title={TRAIT[t].label}>
+                  <span key={t} title={TRAIT[t].label} className="text-[11px]">
                     {TRAIT[t].badge}
                   </span>
                 ))}
               </span>
-              <span className={`mt-0.5 text-[12px] font-black tabular-nums ${bought ? "" : afford ? "text-amber-300" : "text-rose-300"}`}>
-                {bought ? "구매함" : free ? "무료!" : `🪙${fmt.coins(it.price)}`}
+              <span className="relative mt-0.5 line-clamp-2 h-[26px] w-full px-0.5 text-[11px] font-bold leading-[13px] [text-shadow:0_1px_0_#241a38]">{b.name}</span>
+              <span
+                className={`price-tag relative mt-0.5 inline-flex items-center gap-0.5 rounded-md px-1.5 text-[12px] font-black tabular-nums leading-5 ${
+                  bought ? "bg-white/20 text-white/70" : free ? "bg-emerald-400 text-ink" : afford ? "bg-amber-300 text-ink" : "bg-slate-500/70 text-white/80"
+                }`}
+              >
+                {bought ? (
+                  "구매함 ✓"
+                ) : free ? (
+                  "무료!"
+                ) : (
+                  <>
+                    <CoinIcon size={13} />
+                    {fmt.coins(it.price)}
+                  </>
+                )}
               </span>
-            </button>
+              <span className={`relative mt-0.5 ${bought ? "opacity-40 grayscale" : afford ? "" : "opacity-80 saturate-50"}`}>
+                <BrandCharacter category={b.category} name={b.name} color={c?.color} rarity={b.rarity} cosmetic={it.cosmetic} size={60} seed={slot} />
+              </span>
+              {it.redCarpet && <span className="absolute -bottom-[10px] h-[8px] w-[84px] rounded-sm bg-gradient-to-b from-red-500 to-red-700" aria-hidden />}
+            </BeltItem>
           );
         })}
       </div>
       {full && <p className="mt-1 text-center text-[12px] text-rose-300">기지 칸이 가득 찼어요 ({p.units.length}/{p.slotCount}). 싼 브랜드를 팔거나 환생해 칸을 늘리세요.</p>}
     </section>
+  );
+}
+
+/**
+ * 벨트 위 한 칸. 애니메이션 시작 위치(음수 지연)는 처음 나타날 때 한 번만 정한다.
+ * 다시 그릴 때마다 지연을 바꾸면 애니메이션 시계와 경과 시간이 두 번 더해져 2배 속도로 흘러간다.
+ */
+function BeltItem({
+  bornAt,
+  onClick,
+  disabled,
+  label,
+  children,
+}: {
+  bornAt: number;
+  onClick: (btn: HTMLButtonElement) => void;
+  disabled: boolean;
+  label: string;
+  children: ReactNode;
+}) {
+  const [style] = useState<CSSProperties>(() => ({ animationDelay: `${-(useGame.getState().now() - bornAt)}ms` }));
+  return (
+    <button
+      onClick={(e) => onClick(e.currentTarget)}
+      disabled={disabled}
+      className="belt-item absolute bottom-[10px] flex w-[92px] flex-col items-center text-center text-white"
+      style={style}
+      aria-label={label}
+      data-testid="belt-item"
+    >
+      {children}
+    </button>
   );
 }
