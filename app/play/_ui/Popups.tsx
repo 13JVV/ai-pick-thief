@@ -1,5 +1,6 @@
 "use client";
-import { RARITY } from "@/lib/economy/constants";
+import { ECONOMY, RARITY } from "@/lib/economy/constants";
+import { CoinIcon } from "@/app/_components/CoinIcon";
 import * as fmt from "@/lib/client/format";
 import { useGame } from "./store";
 import { Modal } from "./Modal";
@@ -47,18 +48,74 @@ export function WeeklyEventPopup() {
   );
 }
 
+/** 자리 비운 사이 리포트(리서치 문서 U9): 오프라인 수입 + 털린 것·막아 낸 것. 알림은 보내지 않고 다시 들어왔을 때만 보여 준다 */
 export function OfflinePopup() {
-  const gain = useGame((s) => s.offlineGain);
+  const r = useGame((s) => s.offlineGain);
   const dismiss = useGame((s) => s.dismissOffline);
-  if (!gain) return null;
+  const startRaid = useGame((s) => s.startRaid);
+  const setTab = useGame((s) => s.setTab);
+  const losses = useGame((s) => s.state?.player.losses);
+  if (!r) return null;
+  const quiet = !r.stolen.length && !r.defended;
   return (
-    <Modal onClose={dismiss} label="오프라인 수입">
-      <p className="text-4xl">🌙</p>
-      <h2 className="mt-1 text-xl font-black">자리 비운 동안 🪙{fmt.coins(gain.coins)} 벌었어요</h2>
-      <p className="mt-1 text-[13px] text-ink/70">{fmt.duration(gain.ms)} 동안 자리를 비웠어요. 오프라인 수입은 최대 2시간, 50% 효율이에요.</p>
-      <button onClick={dismiss} className="mt-4 h-12 w-full rounded-xl bg-amber-400 font-black">
-        받기
-      </button>
+    <Modal onClose={dismiss} label="자리 비운 사이">
+      <p className="text-4xl">{r.stolen.length ? "🕵️" : r.defended ? "🛡️" : "🌙"}</p>
+      <h2 className="mt-1 text-xl font-black">자리 비운 사이 ({fmt.duration(r.ms)})</h2>
+      <ul className="mt-3 space-y-2 text-left text-[14px]">
+        {r.coins > 0 && (
+          <li className="flex items-center gap-2 rounded-xl bg-amber-100 px-3 py-2">
+            <CoinIcon size={20} />
+            <span className="flex-1">
+              <b>{fmt.coins(r.coins)}코인</b> 벌었어요
+              <span className="block text-[11px] text-ink/60">오프라인 수입은 최대 2시간, 50% 효율</span>
+            </span>
+          </li>
+        )}
+        {r.defended > 0 && (
+          <li className="rounded-xl bg-emerald-100 px-3 py-2">
+            🛡️ 털이 <b>{r.defended}번</b>을 막아 냈어요{r.reward > 0 && <> · 보상 <b>+{fmt.coins(r.reward)}코인</b></>}
+          </li>
+        )}
+        {r.stolen.map((s, i) => (
+          <li key={i} className="flex items-center gap-2 rounded-xl bg-rose-100 px-3 py-2">
+            <span className="min-w-0 flex-1">
+              😱 <b>{s.byNickname}</b>에게 &lsquo;{s.unitName}&rsquo;을(를) 털렸어요
+            </span>
+            {s.canRevenge && (
+              <button
+                onClick={() => {
+                  dismiss();
+                  void startRaid(`player:${s.by}`);
+                }}
+                className="h-9 shrink-0 rounded-lg bg-rose-500 px-2 text-[13px] font-black text-white"
+              >
+                복수(무료)
+              </button>
+            )}
+          </li>
+        ))}
+      </ul>
+      {r.stolen.length > 0 && (
+        <p className="mt-2 text-[12px] text-ink/60">
+          금고 {ECONOMY.vaultSlots}칸에 넣은 브랜드는 털리지 않아요. 한 기지는 하루 {losses?.max ?? 3}번까지만 털려요{losses ? ` (오늘 ${losses.today}번)` : ""}.
+        </p>
+      )}
+      <div className="mt-4 grid gap-2">
+        {r.stolen.length > 0 && !r.defended && (
+          <button
+            onClick={() => {
+              dismiss();
+              setTab("defense");
+            }}
+            className="h-12 rounded-xl bg-ink font-black text-white"
+          >
+            방어물 놓으러 가기
+          </button>
+        )}
+        <button onClick={dismiss} className="h-12 rounded-xl bg-amber-400 font-black">
+          {quiet ? "받기" : "확인"}
+        </button>
+      </div>
     </Modal>
   );
 }

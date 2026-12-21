@@ -2,7 +2,7 @@
 // 도감 · 순위 · 메뉴(기록·닉네임·공유·설정)
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ECONOMY } from "@/lib/economy/constants";
+import { ECONOMY, RARITY } from "@/lib/economy/constants";
 import * as fmt from "@/lib/client/format";
 import { BrandCharacter } from "@/app/_components/BrandCharacter";
 import { DISCLAIMER, SourceLine } from "@/app/_components/Source";
@@ -20,7 +20,8 @@ export function DexTab() {
 
   return (
     <section className="px-3 pt-3 text-white">
-      <h2 className="text-lg font-black">📖 도감</h2>
+      <WeekSetAlbum />
+      <h2 className="mt-5 text-lg font-black">📖 누적 도감</h2>
       <p className="mt-1 text-[13px] text-white/70">
         모은 브랜드 {state.player.collection.length} / {total}. 카테고리 상위 {ECONOMY.collectionTopN}개를 모두 모으면 그 카테고리 수입이 영구 ×{ECONOMY.collectionMult}!
       </p>
@@ -67,6 +68,58 @@ export function DexTab() {
         })}
       </ul>
     </section>
+  );
+}
+
+/** 이번 주 세트 앨범 12칸(리서치 문서 U8): 못 모은 칸은 실루엣, 선물 칸은 🎁 */
+function WeekSetAlbum() {
+  const snap = useGame((s) => s.snap)!;
+  const idx = useGame((s) => s.idx);
+  const set = useGame((s) => s.state!.player.weekSet);
+  const openCard = useGame((s) => s.openCard);
+  const got = new Set(set.got);
+  const n = set.keys.filter((k) => got.has(k)).length;
+  return (
+    <div className={`rounded-3xl p-3 ${set.done ? "bg-gradient-to-br from-amber-300 to-orange-400 text-ink" : "shop-wall"}`} data-testid="week-set">
+      <div className="flex items-baseline justify-between gap-2">
+        <h2 className="text-lg font-black">📒 이번 주 세트</h2>
+        <span className="text-[15px] font-black tabular-nums">
+          {n}/{set.keys.length}
+        </span>
+      </div>
+      <p className={`text-[12px] ${set.done ? "font-bold" : "text-white/75"}`}>
+        {set.done ? `완성! 이번 주 동안 모든 수입 ×${set.mult}` : `${snap.weekLabel} AI 추천 브랜드 12개를 모으면 이번 주 동안 수입 ×${set.mult}. 컨베이어의 📒 표시를 찾아보세요.`}
+      </p>
+      <div className={`mt-2 h-2 overflow-hidden rounded-full ${set.done ? "bg-black/15" : "bg-black/30"}`}>
+        <div className="h-full rounded-full bg-emerald-400 transition-[width] duration-700" style={{ width: `${(n / set.keys.length) * 100}%` }} />
+      </div>
+      <div className="mt-3 grid grid-cols-4 gap-2">
+        {set.keys.map((k, i) => {
+          const b = idx.get(k);
+          if (!b) return <div key={k} />;
+          const has = got.has(k);
+          const gift = set.gift.includes(k);
+          return (
+            <button
+              key={k}
+              onClick={() => openCard(k)}
+              className={`relative flex flex-col items-center rounded-2xl px-1 pb-1.5 pt-1 text-center ${has ? "bg-paper text-ink shadow-[0_3px_0_#241a38]" : "bg-black/30 text-white/70"}`}
+              aria-label={`${b.name} ${has ? "모음" : "아직"}`}
+            >
+              {gift && has && <span className="absolute right-1 top-0.5 text-[12px]" title="환영 선물">🎁</span>}
+              <span style={has ? undefined : { filter: "brightness(0)", opacity: 0.45 }}>
+                <BrandCharacter category={b.category} name={b.name} rarity={b.rarity} size={44} seed={i} />
+              </span>
+              <span className="mt-0.5 line-clamp-2 h-[24px] w-full text-[10px] font-bold leading-3">{b.name}</span>
+              <span className="mt-0.5 text-[9px] font-black leading-3" style={{ color: has ? RARITY[b.rarity].color : undefined }}>
+                {RARITY[b.rarity].label}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <p className={`mt-2 text-[11px] ${set.done ? "" : "text-white/55"}`}>놓쳐도 괜찮아요. GenRank 순위가 바뀌는 다음 주에 새 세트가 나와요.</p>
+    </div>
   );
 }
 
@@ -164,7 +217,7 @@ export function MenuTab() {
               return (
                 <li key={i} className="flex items-center gap-2">
                   <span className="min-w-0 flex-1">
-                    {l.kind === "stolen" ? `😱 ${l.byNickname}에게 '${l.unitName}'을(를) 털렸어요` : l.kind === "alarm" ? `🚨 경보! ${l.byNickname}이(가) 털러 왔다가 잡혔어요` : `🛡️ ${l.byNickname}의 털이를 막았어요`}
+                    {l.kind === "stolen" ? `😱 ${l.byNickname}에게 '${l.unitName}'을(를) 털렸어요` : l.kind === "alarm" ? `🚨 경보! ${l.byNickname}이(가) 털러 왔다가 잡혔어요` : `🛡️ ${l.byNickname}의 털이를 막았어요${l.reward ? ` +${fmt.coins(l.reward)}코인` : ""}`}
                     <span className="ml-1 text-white/50">{fmt.ago(now - l.at)}</span>
                   </span>
                   {l.kind === "stolen" && canRevenge && (

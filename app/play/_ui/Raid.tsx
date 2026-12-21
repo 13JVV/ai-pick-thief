@@ -79,10 +79,11 @@ export function RaidTab() {
             </div>
             <button
               onClick={() => startRaid(`player:${t.id}`)}
-              disabled={t.shielded && t.reason !== "revenge"}
+              disabled={t.capped || (t.shielded && t.reason !== "revenge")}
               className="h-11 shrink-0 rounded-xl bg-amber-400 px-3 font-black text-ink disabled:bg-sky-300/40 disabled:text-white"
+              title={t.capped ? "오늘 이미 3번 털린 기지라 내일까지 쉬어요" : undefined}
             >
-              {t.shielded && t.reason !== "revenge" ? "🛡️ 보호막" : t.reason === "revenge" ? "복수(무료)" : "털기"}
+              {t.capped ? "😴 오늘 끝" : t.shielded && t.reason !== "revenge" ? "🛡️ 보호막" : t.reason === "revenge" ? "복수(무료)" : "털기"}
             </button>
           </li>
         ))}
