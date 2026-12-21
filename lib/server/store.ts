@@ -255,6 +255,6 @@ export function getStore(): Store {
   if (store) return store;
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  store = url && key ? new SupabaseStore(url.replace(/\/$/, ""), key) : new FileStore(join(process.cwd(), process.env.DATA_DIR ?? ".data"));
+  store = url && key ? new SupabaseStore(url.replace(/\/$/, ""), key) : new FileStore(join(/* turbopackIgnore: true */ process.cwd(), process.env.DATA_DIR ?? ".data"));
   return store;
 }

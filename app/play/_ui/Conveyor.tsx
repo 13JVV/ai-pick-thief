@@ -31,7 +31,8 @@ export function Conveyor() {
     if (!it) return;
     if (p.boughtSlots.includes(slot)) return toast("이미 산 브랜드예요");
     if (full) return toast("기지 칸이 가득 찼어요. 브랜드를 팔거나 환생하세요", "bad");
-    if (p.freeClaimed && coins < it.price) {
+    const free = !p.freeClaimed && (it.rarity === "common" || it.rarity === "rare");
+    if (!free && coins < it.price) {
       if (sound) sfx.error();
       return toast(`코인이 ${fmt.coins(it.price - coins)}개 모자라요`, "bad");
     }
@@ -54,7 +55,8 @@ export function Conveyor() {
           if (!it || !b) return null;
           const c = cat(b.category);
           const bought = p.boughtSlots.includes(slot);
-          const afford = !p.freeClaimed || coins >= it.price;
+          const free = !p.freeClaimed && (it.rarity === "common" || it.rarity === "rare");
+          const afford = free || coins >= it.price;
           const delay = -(now - slot * CONVEYOR.intervalMs);
           return (
             <button
@@ -77,7 +79,7 @@ export function Conveyor() {
                 ))}
               </span>
               <span className={`mt-0.5 text-[12px] font-black tabular-nums ${bought ? "" : afford ? "text-amber-300" : "text-rose-300"}`}>
-                {bought ? "구매함" : !p.freeClaimed ? "무료!" : `🪙${fmt.coins(it.price)}`}
+                {bought ? "구매함" : free ? "무료!" : `🪙${fmt.coins(it.price)}`}
               </span>
             </button>
           );

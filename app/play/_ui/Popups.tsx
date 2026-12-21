@@ -74,7 +74,7 @@ export function TutorialBar() {
   const step = p.tutorialStep;
   let text: string | null = null;
   let action: { label: string; run: () => void } | null = null;
-  if (step === 0) text = "👆 컨베이어에 흐르는 브랜드를 하나 눌러 보세요. 첫 브랜드는 무료예요!";
+  if (step === 0) text = "👆 컨베이어에 흐르는 브랜드를 하나 눌러 보세요. 첫 일반·레어 브랜드는 무료예요!";
   else if (step === 1 || step === 2) {
     if (tab !== "raid") {
       text = "🪙 기지에 놓은 브랜드가 1초마다 코인을 벌어요. 이제 AI 창고를 털어 볼까요?";

@@ -48,6 +48,10 @@ describe("특성(순위 변화·AI별 차이)", () => {
   });
   it("AI 6곳 모두 언급하면 만장일치, 1곳만이면 단독픽", () => {
     expect(traitsFor({ rank: 1, previous_rank: 1 }, six)).toEqual(["unanimous"]);
+    // 질문 192번(AI당 32번)이면 AI마다 4번 이상 추천해야 만장일치
+    expect(traitsFor({ rank: 1, previous_rank: 1 }, six, 192)).toEqual([]);
+    const strong = { chatgpt: 4, "naver-briefing": 5, gemini: 9, claude: 4, "google-overview": 6, "naver-tab": 4 };
+    expect(traitsFor({ rank: 1, previous_rank: 1 }, strong, 192)).toEqual(["unanimous"]);
     const solo = { ...six, chatgpt: 0, "naver-briefing": 0, gemini: 0, "google-overview": 0, "naver-tab": 0 };
     expect(traitsFor({ rank: 1, previous_rank: 1 }, solo)).toEqual(["solo"]);
   });
@@ -63,6 +67,7 @@ describe("수입·가격", () => {
   it("특성이 붙으면 가격 ×1.5, 하락만 있으면 그대로", () => {
     expect(priceFor("rare", [])).toBe(300);
     expect(priceFor("rare", ["new"])).toBe(450);
+    expect(priceFor("rare", ["unanimous"])).toBe(900);
     expect(priceFor("rare", ["falling"])).toBe(300);
   });
 });

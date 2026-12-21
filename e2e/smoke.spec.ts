@@ -1,0 +1,61 @@
+// 스모크: 첫 화면 → 바로 시작 → 첫 브랜드 무료 구매 → ChatGPT 창고 튜토리얼 털이 성공.
+// CI 에는 GenRank 키가 없으므로 데모 데이터(GAME_DEMO_DATA=1)로 돈다.
+import { expect, test, type Page } from "@playwright/test";
+
+async function hold(page: Page, key: string, ms: number) {
+  await page.keyboard.down(key);
+  await page.waitForTimeout(ms);
+  await page.keyboard.up(key);
+}
+
+test("첫 화면에 게임 설명·측정 주·출처가 보인다", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByRole("heading", { name: "AI 픽 도둑" })).toBeVisible();
+  await expect(page.getByText("AI 6곳이 이번 주 추천한 브랜드")).toBeVisible();
+  await expect(page.getByRole("link", { name: "출처: GenRank.com" })).toBeVisible();
+  await expect(page.getByText(/\d{4}-\d{2}주 AI 추천 기준/)).toBeVisible();
+  await expect(page.getByText("품질·판매 순위가 아닙니다")).toBeVisible();
+});
+
+test("튜토리얼: 무료 브랜드 구매 → 첫 털이 성공", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: /바로 시작/ }).click();
+  await expect(page.getByTestId("coins")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByTestId("tutorial")).toContainText("무료");
+
+  // 컨베이어의 브랜드 하나 사기(움직이는 중이라 force)
+  const item = page.getByTestId("belt-item").filter({ hasText: "무료" }).first();
+  await item.click({ force: true });
+  await expect(page.getByTestId("base-unit")).toHaveCount(1, { timeout: 10_000 });
+
+  // 브랜드 카드에 AI 6곳·출처·고지
+  await page.getByTestId("base-unit").first().click();
+  await expect(page.getByText("출처: GenRank.com", { exact: false }).last()).toBeVisible();
+  await expect(page.getByText("품질·판매 순위가 아닙니다", { exact: false }).last()).toBeVisible();
+  await page.getByRole("button", { name: "닫기" }).click();
+
+  // 털이 탭 → ChatGPT 창고(튜토리얼: 함정 없음)
+  await page.getByTestId("tab-raid").click();
+  await page.getByTestId("vault-chatgpt").click();
+  const canvas = page.getByTestId("raid-canvas").locator("canvas");
+  await expect(canvas).toBeVisible();
+  await canvas.click({ position: { x: 5, y: 5 } }).catch(() => {});
+  await page.waitForTimeout(400);
+  // 입구(3, 7.25) → 받침대 (2, 2): 위로 약 294px, 왼쪽 56px (179px/초)
+  await hold(page, "KeyW", 1750);
+  await hold(page, "KeyA", 380);
+  await expect(page.getByText(/들고 출구로/)).toBeVisible({ timeout: 3000 });
+  await hold(page, "KeyD", 380);
+  await hold(page, "KeyS", 2600);
+  await expect(page.getByRole("heading", { name: "털이 성공!" })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText(/번 중 \d+번 추천한/)).toBeVisible();
+  await page.getByRole("button", { name: "기지로 돌아가기" }).click();
+  await page.getByTestId("tab-base").click();
+  await expect(page.getByTestId("base-unit")).toHaveCount(2);
+});
+
+test("API: 세션 없이 행동하면 사람 말로 된 오류", async ({ request }) => {
+  const res = await request.post("/api/action", { data: { type: "buy", slot: 1 } });
+  expect(res.status()).toBe(401);
+  expect((await res.json()).error).toContain("새로고침");
+});

@@ -40,8 +40,19 @@ export const risingThreshold = (prev: number) => Math.max(3, Math.ceil(prev * 0.
 /** 하락 기준: 5계단 이상, 그리고 지난주 순위의 40% 이상 */
 export const fallingThreshold = (prev: number) => Math.max(5, Math.ceil(prev * 0.4));
 
-/** 순위 변화(previous_rank)와 AI별 차이(matrix)로 특성을 정한다 */
-export function traitsFor(item: Pick<RankingItem, "rank" | "previous_rank">, mentions: Record<string, number> | null): Trait[] {
+/**
+ * 만장일치 기준: AI 6곳 모두가 각자 질문의 10% 이상에서 추천.
+ * 기획안은 "6곳 모두 언급"이었지만 실제 데이터에서 전설의 81%·신화의 88%가 해당돼 특별하지 않았고,
+ * 시뮬레이션에서 100만 코인 도달이 목표(35분)보다 크게 빨랐다.
+ */
+export const UNANIMOUS_MIN_SHARE = 0.1;
+
+/** 순위 변화(previous_rank)와 AI별 차이(matrix)로 특성을 정한다. trials 는 6곳 합계 질문 수 */
+export function traitsFor(
+  item: Pick<RankingItem, "rank" | "previous_rank">,
+  mentions: Record<string, number> | null,
+  trials: number | null = null,
+): Trait[] {
   const traits: Trait[] = [];
   if (item.previous_rank === null) traits.push("new");
   else if (item.previous_rank - item.rank >= risingThreshold(item.previous_rank)) traits.push("rising");
@@ -49,7 +60,10 @@ export function traitsFor(item: Pick<RankingItem, "rank" | "previous_rank">, men
 
   if (mentions) {
     const mentioned = Object.values(mentions).filter((n) => n > 0).length;
-    if (mentioned === AI_SERVICES.length) traits.push("unanimous");
+    const perAi = trials ? trials / AI_SERVICES.length : 0;
+    const minNeeded = perAi ? Math.max(1, Math.ceil(perAi * UNANIMOUS_MIN_SHARE)) : 1;
+    const strong = AI_SERVICES.every((a) => (mentions[a.id] ?? 0) >= minNeeded);
+    if (mentioned === AI_SERVICES.length && strong) traits.push("unanimous");
     else if (mentioned === 1) traits.push("solo");
   }
   return traits;
@@ -65,9 +79,15 @@ export function incomeFor(rarity: Rarity, normScore: number, traits: Trait[]): n
   return round2(base * traitMultiplier(traits));
 }
 
+/**
+ * 가격: 특성이 붙으면 max(×1.5, 특성 배수×0.8).
+ * 기획안은 ×1.5였지만 실제 데이터에선 상위권 대부분이 만장일치(×3)라 회수 시간이 절반이 되어
+ * 시뮬레이션에서 100만 코인 도달이 20분으로 너무 빨랐다 → 특성 배수에 비례하게 보정.
+ */
 export function priceFor(rarity: Rarity, traits: Trait[]): number {
   const special = traits.some((t) => t !== "falling");
-  return Math.round(RARITY[rarity].price * (special ? ECONOMY.specialPriceMult : 1));
+  if (!special) return RARITY[rarity].price;
+  return Math.round(RARITY[rarity].price * Math.max(ECONOMY.specialPriceMult, traitMultiplier(traits)));
 }
 
 /** 같은 등급 안에서 점수를 0~1로 정규화 */
@@ -124,7 +144,7 @@ export function buildCategory(input: CategoryInput): CategorySnap {
   const brands: BrandSnap[] = rankings.map((it) => {
     const mentions = mentionsByAi(rows.get(it.id));
     const rarity = rarityFromRank(it.rank);
-    const traits = traitsFor(it, mentions);
+    const traits = traitsFor(it, mentions, rows.get(it.id)?.total.trials ?? null);
     return {
       key: `${config.key}:${it.id}`,
       id: it.id,
@@ -217,7 +237,7 @@ export function remapSnapshot<T extends { categories: CategorySnap[]; vaults: Va
       ...c,
       brands: c.brands.map((b) => {
         const rarity = rarityFromRank(b.rank);
-        const traits = traitsFor({ rank: b.rank, previous_rank: b.previousRank }, b.mentions);
+        const traits = traitsFor({ rank: b.rank, previous_rank: b.previousRank }, b.mentions, b.trials);
         return { ...b, rarity, traits, income: incomeFor(rarity, norm.get(b.id) ?? 0.5, traits), price: priceFor(rarity, traits) };
       }),
     };

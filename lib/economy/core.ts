@@ -250,7 +250,8 @@ export function buy(p: Player, s: Snapshot, idx: BrandIndex, slotNo: number, now
   if (!item || !brand) throw new GameError("missing", "브랜드 정보를 찾을 수 없어요");
   const slot = freeSlot(p);
   if (slot === null) throw new GameError("full", "기지 칸이 가득 찼어요. 팔거나 환생해서 칸을 늘리세요");
-  const free = !p.freeClaimed;
+  // 첫 브랜드 무료는 일반·레어만(전설을 공짜로 받으면 초반 경제가 깨진다)
+  const free = !p.freeClaimed && (item.rarity === "common" || item.rarity === "rare");
   if (!free && p.coins < item.price) throw new GameError("coins", "코인이 모자라요");
   if (free) p.freeClaimed = true;
   else p.coins -= item.price;
