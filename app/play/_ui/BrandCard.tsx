@@ -32,7 +32,7 @@ export function BrandCard() {
   return (
     <Modal onClose={close} label={`${name} 카드`}>
       <div className="flex items-center gap-3">
-        <BrandCharacter color={c?.color ?? "#999"} icon={c?.icon ?? "❓"} rarity={rarity} cosmetic={unit?.cosmetic} size={84} />
+        <BrandCharacter category={c?.key} name={name} color={c?.color} rarity={rarity} cosmetic={unit?.cosmetic} size={92} animate />
         <div className="min-w-0">
           <p className="text-[12px] text-ink/60">
             {c?.icon} {c?.label}

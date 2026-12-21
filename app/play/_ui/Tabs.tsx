@@ -52,7 +52,7 @@ export function DexTab() {
                       return (
                         <button key={b.key} onClick={() => openCard(b.key)} className={`flex flex-col items-center rounded-lg p-1 text-center ${has ? "bg-paper text-ink" : "bg-black/30 text-white/60"}`}>
                           <span className={has ? "" : "opacity-30 grayscale"}>
-                            <BrandCharacter color={c.color} icon={c.icon} rarity={b.rarity} size={36} seed={i} />
+                            <BrandCharacter category={c.key} name={b.name} color={c.color} rarity={b.rarity} size={36} seed={i} />
                           </span>
                           <span className="text-[10px] font-bold">{b.rank}위</span>
                           <span className="line-clamp-1 w-full text-[10px] leading-3">{b.name}</span>

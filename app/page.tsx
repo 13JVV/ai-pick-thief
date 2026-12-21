@@ -40,7 +40,7 @@ export default async function Home() {
             <ul className="mt-3 grid grid-cols-3 gap-2">
               {(show.length ? show : mythics.slice(0, 3)).map(({ c, b }, i) => (
                 <li key={b.key} className="flex flex-col items-center rounded-2xl bg-white/10 px-1 py-2 text-center">
-                  <BrandCharacter color={c.color} icon={c.icon} rarity="mythic" size={52} seed={i} />
+                  <BrandCharacter category={c.key} name={b.name} color={c.color} rarity="mythic" size={60} seed={i} animate />
                   <span className="mt-1 line-clamp-1 text-[13px] font-bold">{b.name}</span>
                   <span className="text-[11px] text-white/60">{c.label}</span>
                   <span className="mt-0.5 text-[11px]">{b.traits.map((t) => TRAIT[t].badge).join(" ")}</span>

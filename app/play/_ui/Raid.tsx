@@ -191,7 +191,7 @@ export function RaidModal() {
               <h2 className="mt-2 text-xl font-black">{won ? "털이 성공!" : result.result === "practice" ? "시험 주행 끝" : "털이 실패"}</h2>
               {won && result.brand && (
                 <div className="mt-3 flex flex-col items-center">
-                  <BrandCharacter color={c?.color ?? "#999"} icon={c?.icon ?? "❓"} rarity={result.brand.rarity} size={80} />
+                  <BrandCharacter category={result.brand.brandKey} name={result.brand.name} color={c?.color} rarity={result.brand.rarity} size={96} animate />
                   <RarityBadge rarity={result.brand.rarity} className="mt-1" />
                 </div>
               )}

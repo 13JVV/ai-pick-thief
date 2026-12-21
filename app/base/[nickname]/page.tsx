@@ -40,7 +40,7 @@ export default async function BasePage({ params }: Props) {
           const c = cat(u.category);
           return (
             <li key={i} className="flex flex-col items-center rounded-2xl bg-white/10 p-2 text-center">
-              <BrandCharacter color={c?.color ?? "#999"} icon={c?.icon ?? "❓"} rarity={u.rarity} cosmetic={u.cosmetic} size={56} seed={i} />
+              <BrandCharacter category={u.category} name={u.name} color={c?.color} rarity={u.rarity} cosmetic={u.cosmetic} size={64} seed={i} animate />
               <span className="mt-1 line-clamp-1 text-[13px] font-bold">{u.name}</span>
               <span className="text-[11px] text-white/60">{c?.label}</span>
               <span className="mt-0.5 flex items-center gap-0.5">

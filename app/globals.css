@@ -127,10 +127,60 @@ button:disabled {
   animation: skeleton 1.2s linear infinite;
 }
 
+/* 마스코트: 숨 쉬듯 들썩임, 전설·신화 오라 회전, 반짝임 */
+@keyframes m-bob {
+  0%,
+  100% {
+    transform: translateY(0) scale(1, 1);
+  }
+  50% {
+    transform: translateY(-2.5px) scale(1.02, 0.98);
+  }
+}
+.m-bob {
+  animation: m-bob 1.7s ease-in-out infinite;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+@keyframes m-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.m-spin {
+  animation: m-spin 14s linear infinite;
+}
+@keyframes m-twinkle {
+  0%,
+  100% {
+    opacity: 0.15;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.m-twinkle {
+  animation: m-twinkle 1.6s ease-in-out infinite;
+}
+.rarity-mythic {
+  background: linear-gradient(90deg, #f87171, #fb923c, #facc15, #4ade80, #38bdf8, #a78bfa);
+  background-size: 200% 100%;
+  animation: rainbow-slide 3s linear infinite;
+}
+@keyframes rainbow-slide {
+  to {
+    background-position: 200% 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .wobble,
   .shine,
-  .belt-floor {
+  .belt-floor,
+  .m-bob,
+  .m-spin,
+  .m-twinkle,
+  .rarity-mythic {
     animation: none;
   }
 }
