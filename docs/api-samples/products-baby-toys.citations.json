@@ -1,0 +1,262 @@
+{
+  "meta": {
+    "api_version": "v2",
+    "language": "ko",
+    "scope": "national",
+    "region_id": null,
+    "methodology_version": "7.2",
+    "week_start": "2026-12-20",
+    "measured_at": null,
+    "generated_at": "2026-12-21T05:40:31.342Z"
+  },
+  "category": {
+    "key": "products-baby-toys",
+    "name_ko": "장난감",
+    "name_en": "Toys",
+    "level": 3,
+    "geo_mode": null
+  },
+  "week_start": "2026-12-20",
+  "weeks": [
+    "2026-12-20",
+    "2026-12-13",
+    "2026-12-06",
+    "2026-11-29",
+    "2026-11-22",
+    "2026-11-15",
+    "2026-11-08",
+    "2026-11-01",
+    "2026-10-25",
+    "2026-09-27",
+    "2026-08-30"
+  ],
+  "answers": [
+    {
+      "model_id": "openai/gpt-6-luna",
+      "asked": 8,
+      "answers": 8,
+      "cited_answers": 8
+    },
+    {
+      "model_id": "serpapi/naver-ai-overview",
+      "asked": 8,
+      "answers": 8,
+      "cited_answers": 8
+    },
+    {
+      "model_id": "anthropic/claude-haiku-5.5",
+      "asked": 8,
+      "answers": 8,
+      "cited_answers": 8
+    },
+    {
+      "model_id": "google/gemini-3.5-flash-lite",
+      "asked": 8,
+      "answers": 8,
+      "cited_answers": 8
+    },
+    {
+      "model_id": "serpapi/google-ai-overview",
+      "asked": 8,
+      "answers": 8,
+      "cited_answers": 6
+    },
+    {
+      "model_id": "serpapi/naver-ai-mode",
+      "asked": 8,
+      "answers": 8,
+      "cited_answers": 8
+    }
+  ],
+  "types": [
+    {
+      "type": "portal",
+      "by_model": [
+        {
+          "model_id": "openai/gpt-6-luna",
+          "responses": 0,
+          "questions": 0,
+          "answers": 8
+        },
+        {
+          "model_id": "serpapi/naver-ai-overview",
+          "responses": 8,
+          "questions": 8,
+          "answers": 8
+        },
+        {
+          "model_id": "anthropic/claude-haiku-5.5",
+          "responses": 0,
+          "questions": 0,
+          "answers": 8
+        },
+        {
+          "model_id": "google/gemini-3.5-flash-lite",
+          "responses": 2,
+          "questions": 2,
+          "answers": 8
+        },
+        {
+          "model_id": "serpapi/google-ai-overview",
+          "responses": 6,
+          "questions": 6,
+          "answers": 8
+        },
+        {
+          "model_id": "serpapi/naver-ai-mode",
+          "responses": 1,
+          "questions": 1,
+          "answers": 8
+        }
+      ]
+    },
+    {
+      "type": "social",
+      "by_model": [
+        {
+          "model_id": "openai/gpt-6-luna",
+          "responses": 0,
+          "questions": 0,
+          "answers": 8
+        },
+        {
+          "model_id": "serpapi/naver-ai-overview",
+          "responses": 0,
+          "questions": 0,
+          "answers": 8
+        },
+        {
+          "model_id": "anthropic/claude-haiku-5.5",
+          "responses": 1,
+          "questions": 1,
+          "answers": 8
+        },
+        {
+          "model_id": "google/gemini-3.5-flash-lite",
+          "responses": 1,
+          "questions": 1,
+          "answers": 8
+        },
+        {
+          "model_id": "serpapi/google-ai-overview",
+          "responses": 1,
+          "questions": 1,
+          "answers": 8
+        },
+        {
+          "model_id": "serpapi/naver-ai-mode",
+          "responses": 0,
+          "questions": 0,
+          "answers": 8
+        }
+      ]
+    }
+  ],
+  "domains": [
+    {
+      "domain": "blog.naver.com",
+      "type": "portal",
+      "responses": 15,
+      "questions": 8,
+      "models": 3,
+      "urls": [
+        {
+          "url": "https://blog.naver.com/cool9122/224518555491",
+          "title": "아기 사운드북 추천,훈민출판사 터치터치 사운드북 내돈내산 찐후기! 돌무렵부터 20개월까지 매일 찾는 뽕뽑템",
+          "responses": 2
+        }
+      ],
+      "by_model": [
+        {
+          "model_id": "openai/gpt-6-luna",
+          "responses": 0,
+          "questions": 0,
+          "answers": 8
+        },
+        {
+          "model_id": "serpapi/naver-ai-overview",
+          "responses": 8,
+          "questions": 8,
+          "answers": 8
+        },
+        {
+          "model_id": "anthropic/claude-haiku-5.5",
+          "responses": 0,
+          "questions": 0,
+          "answers": 8
+        },
+        {
+          "model_id": "google/gemini-3.5-flash-lite",
+          "responses": 0,
+          "questions": 0,
+          "answers": 8
+        },
+        {
+          "model_id": "serpapi/google-ai-overview",
+          "responses": 6,
+          "questions": 6,
+          "answers": 8
+        },
+        {
+          "model_id": "serpapi/naver-ai-mode",
+          "responses": 1,
+          "questions": 1,
+          "answers": 8
+        }
+      ]
+    },
+    {
+      "domain": "product.shopping.naver.com",
+      "type": "shopping",
+      "responses": 8,
+      "questions": 8,
+      "models": 1,
+      "urls": [
+        {
+          "url": "https://product.shopping.naver.com/inflow/outlink/ai-tab?p=4658284467&tr=aitab",
+          "title": "숲소리 블럭 영유아블럭 22P 원목블럭장난감 원목장난감 원목퍼즐 원목교구 원목블럭",
+          "responses": 2
+        }
+      ],
+      "by_model": [
+        {
+          "model_id": "openai/gpt-6-luna",
+          "responses": 0,
+          "questions": 0,
+          "answers": 8
+        },
+        {
+          "model_id": "serpapi/naver-ai-overview",
+          "responses": 0,
+          "questions": 0,
+          "answers": 8
+        },
+        {
+          "model_id": "anthropic/claude-haiku-5.5",
+          "responses": 0,
+          "questions": 0,
+          "answers": 8
+        },
+        {
+          "model_id": "google/gemini-3.5-flash-lite",
+          "responses": 0,
+          "questions": 0,
+          "answers": 8
+        },
+        {
+          "model_id": "serpapi/google-ai-overview",
+          "responses": 0,
+          "questions": 0,
+          "answers": 8
+        },
+        {
+          "model_id": "serpapi/naver-ai-mode",
+          "responses": 8,
+          "questions": 8,
+          "answers": 8
+        }
+      ]
+    }
+  ],
+  "_note": "발췌본"
+}

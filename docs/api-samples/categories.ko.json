@@ -1,0 +1,144 @@
+{
+  "meta": {
+    "api_version": "v2",
+    "language": "ko",
+    "scope": "national",
+    "region_id": null,
+    "methodology_version": "7.2",
+    "week_start": null,
+    "measured_at": null,
+    "generated_at": "2026-12-21T05:35:40.136Z"
+  },
+  "total": 622,
+  "categories": [
+    {
+      "key": "people",
+      "name_ko": "인물",
+      "name_en": "People",
+      "level": 1,
+      "geo_mode": null,
+      "parent_key": null,
+      "questions": 104,
+      "regional_questions": 0,
+      "brands": 3453,
+      "leaders": [
+        {
+          "id": "30cdf4d3-501e-449f-8015-4b000020fe16",
+          "slug": "방탄소년단",
+          "name": "방탄소년단",
+          "score": 663.5155
+        },
+        {
+          "id": "b4aa18f4-70a4-43e3-8717-7fc07e804a56",
+          "slug": "임영웅",
+          "name": "임영웅",
+          "score": 396.4031
+        },
+        {
+          "id": "e3e50e4d-b868-4640-b0d7-cde1d36791e2",
+          "slug": "taylor-swift-2",
+          "name": "Taylor Swift",
+          "score": 384.7131
+        }
+      ],
+      "match": null
+    },
+    {
+      "key": "products",
+      "name_ko": "제품",
+      "name_en": "Products",
+      "level": 1,
+      "geo_mode": null,
+      "parent_key": null,
+      "questions": 996,
+      "regional_questions": 0,
+      "brands": 51570,
+      "leaders": [
+        {
+          "id": "47b65312-286a-45b9-9923-3ffcb93e0934",
+          "slug": "유니클로",
+          "name": "유니클로",
+          "score": 1200.7039
+        },
+        {
+          "id": "f27b24f0-80a4-42b9-90b9-96e2023144f9",
+          "slug": "무신사-스탠다드",
+          "name": "무신사 스탠다드",
+          "score": 874.7826
+        },
+        {
+          "id": "482b4141-201f-4304-850e-e4f6bdf3ae72",
+          "slug": "다이소",
+          "name": "다이소",
+          "score": 850.2235
+        }
+      ],
+      "match": null
+    },
+    {
+      "key": "software",
+      "name_ko": "소프트웨어 및 디지털 제품",
+      "name_en": "Software & Digital Products",
+      "level": 1,
+      "geo_mode": null,
+      "parent_key": null,
+      "questions": 432,
+      "regional_questions": 0,
+      "brands": 8352,
+      "leaders": [
+        {
+          "id": "82371df6-bbd8-4d4d-b0ee-3ccbd98bcd63",
+          "slug": "chatgpt-2",
+          "name": "ChatGPT",
+          "score": 1476.4499
+        },
+        {
+          "id": "b25d897d-876e-49a3-9d7d-8425d4c26b31",
+          "slug": "notion-2",
+          "name": "Notion",
+          "score": 1099.7301
+        },
+        {
+          "id": "5eef8fe8-6671-4efd-a8d4-083eefecef35",
+          "slug": "캔바-canva",
+          "name": "캔바 (Canva)",
+          "score": 1046.6407
+        }
+      ],
+      "match": null
+    },
+    {
+      "key": "products-baby-toys",
+      "name_ko": "장난감",
+      "name_en": "Toys",
+      "level": 3,
+      "geo_mode": null,
+      "parent_key": "products-baby",
+      "questions": 8,
+      "regional_questions": 0,
+      "brands": 535,
+      "leaders": [
+        {
+          "id": "5999146a-4789-4812-9506-2115e754c122",
+          "slug": "레고",
+          "name": "레고",
+          "score": 120.1748
+        },
+        {
+          "id": "56af00fd-b15e-41ea-b6af-62e4c8bc790e",
+          "slug": "스마트베어-튤립-사운드북",
+          "name": "스마트베어 튤립 사운드북",
+          "score": 115.8656
+        },
+        {
+          "id": "4dada018-b6f5-4fe8-8637-e4171bb13be5",
+          "slug": "피셔프라이스",
+          "name": "피셔프라이스",
+          "score": 87.9139
+        }
+      ],
+      "match": null
+    }
+  ],
+  "_note": "발췌본: 전체 622개 중 일부만 저장(지수 전체 재배포 금지)"
+}

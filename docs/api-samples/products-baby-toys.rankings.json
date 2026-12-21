@@ -1,0 +1,75 @@
+{
+  "meta": {
+    "api_version": "v2",
+    "language": "ko",
+    "scope": "national",
+    "region_id": null,
+    "methodology_version": "7.2",
+    "week_start": "2026-12-20",
+    "measured_at": null,
+    "generated_at": "2026-12-21T05:40:30.580Z"
+  },
+  "category": {
+    "key": "products-baby-toys",
+    "name_ko": "장난감",
+    "name_en": "Toys",
+    "level": 3,
+    "geo_mode": null
+  },
+  "week_start": "2026-12-20",
+  "previous_week": "2026-12-13",
+  "methodology_version": "7.2",
+  "total": 535,
+  "offset": 0,
+  "rankings": [
+    {
+      "id": "5999146a-4789-4812-9506-2115e754c122",
+      "slug": "레고",
+      "name": "레고",
+      "rank": 1,
+      "score": 120.1748,
+      "previous_rank": 2
+    },
+    {
+      "id": "56af00fd-b15e-41ea-b6af-62e4c8bc790e",
+      "slug": "스마트베어-튤립-사운드북",
+      "name": "스마트베어 튤립 사운드북",
+      "rank": 2,
+      "score": 115.8656,
+      "previous_rank": 1
+    },
+    {
+      "id": "4dada018-b6f5-4fe8-8637-e4171bb13be5",
+      "slug": "피셔프라이스",
+      "name": "피셔프라이스",
+      "rank": 3,
+      "score": 87.9139,
+      "previous_rank": 3
+    },
+    {
+      "id": "c97ed280-3484-418f-8fd4-e6858fed011d",
+      "slug": "플랜토이즈-plantoys",
+      "name": "플랜토이즈 (PlanToys)",
+      "rank": 4,
+      "score": 75.2179,
+      "previous_rank": 6
+    },
+    {
+      "id": "e210ccd0-a8e7-49f2-944c-76f049e2c973",
+      "slug": "하페",
+      "name": "하페",
+      "rank": 5,
+      "score": 75.1932,
+      "previous_rank": 5
+    },
+    {
+      "id": "765e92b9-de66-4467-85a5-366333458d91",
+      "slug": "본토이-트레블러",
+      "name": "본토이 트레블러",
+      "rank": 73,
+      "score": 8.4548,
+      "previous_rank": null
+    }
+  ],
+  "_note": "발췌본"
+}

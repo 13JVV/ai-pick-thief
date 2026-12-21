@@ -1,0 +1,18 @@
+# 비밀값: GenRank API 키 등 (절대 커밋 금지)
+.env*
+!.env.example
+
+# 로컬 데이터·캐시 (GenRank 원본 응답·스냅숏은 저장소에 올리지 않음: 지수 전체 재배포 금지)
+.cache/
+.data/
+
+.DS_Store
+node_modules/
+.next/
+out/
+coverage/
+test-results/
+playwright-report/
+*.tsbuildinfo
+next-env.d.ts
+.vercel
