@@ -10,6 +10,7 @@ import { RaidModal, RaidTab } from "./Raid";
 import { DefenseTab } from "./Defense";
 import { DexTab, MenuTab, RankTab } from "./Tabs";
 import { OfflinePopup, TutorialBar, WeeklyEventPopup } from "./Popups";
+import { RevealOverlay } from "./Reveal";
 import { Modal } from "./Modal";
 
 const TABS: { id: Tab; icon: string; label: string }[] = [
@@ -159,6 +160,7 @@ export function Game({ raidTarget }: { raidTarget?: string }) {
 
       <BrandCard />
       <RaidModal />
+      <RevealOverlay />
       <WeeklyEventPopup />
       <OfflinePopup />
       {invite && (

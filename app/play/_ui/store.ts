@@ -5,6 +5,8 @@ import type { ClientSnapshot } from "@/lib/genrank/client-snapshot";
 import type { BrandSnap, Snapshot } from "@/lib/genrank/snapshot";
 import type { RaidEndResponse, RaidStartResponse, RaidTargetsResponse, StateResponse, WeeklyEvent } from "@/lib/server/game";
 import type { DataStatus } from "@/lib/server/snapshot-service";
+import type { Cosmetic, Rarity } from "@/lib/economy/constants";
+import * as fmt from "@/lib/client/format";
 import { sfx } from "@/lib/client/sound";
 
 export type Tab = "base" | "raid" | "defense" | "dex" | "rank" | "menu";
@@ -13,6 +15,17 @@ export interface Toast {
   id: number;
   text: string;
   tone: "info" | "good" | "bad";
+}
+
+/** 등급 공개 연출에 넘기는 것 */
+export interface RevealItem {
+  brandKey: string;
+  name: string;
+  category: string;
+  rarity: Rarity;
+  cosmetic: Cosmetic;
+  /** 이번 주 세트 도장을 새로 찍었는지 */
+  stamped: boolean;
 }
 
 export interface ApiError {
@@ -43,6 +56,7 @@ interface GameStore {
   raid: RaidStartResponse["raid"] | null;
   raidResult: Omit<RaidEndResponse, "state"> | null;
   targets: RaidTargetsResponse | null;
+  reveal: RevealItem | null;
   sound: boolean;
   lastFailed: (() => Promise<unknown>) | null;
 
@@ -58,6 +72,7 @@ interface GameStore {
   closeRaid(): void;
   dismissEvent(): void;
   dismissOffline(): void;
+  showReveal(r: RevealItem | null): void;
   toggleSound(): void;
   retry(): Promise<void>;
   now(): number;
@@ -83,9 +98,18 @@ async function call<T>(url: string, init?: RequestInit, onSlow?: (slow: boolean)
 
 export const useGame = create<GameStore>((set, get) => {
   const applyState = (s: StateResponse) => {
+    const prev = get().state;
     set({ state: s, offset: s.now - Date.now(), receivedAt: Date.now(), offline: false });
     if (s.event) set({ event: s.event });
-    if (s.offline && s.offline.coins > 0) set({ offlineGain: s.offline });
+    if (s.offline) set({ offlineGain: s.offline });
+    // 플레이 중에 누가 털러 왔다 갔으면 바로 알려 준다(자리 비운 사이 리포트가 없을 때만)
+    else if (prev) {
+      const last = prev.player.log[0]?.at ?? 0;
+      for (const l of s.player.log.filter((x) => x.at > last).slice(0, 2)) {
+        if (l.kind === "stolen") get().toast(`😱 ${l.byNickname}에게 '${l.unitName}'을(를) 털렸어요`, "bad");
+        else get().toast(`🛡️ ${l.byNickname}의 털이를 막았어요${l.reward ? ` +${fmt.coins(l.reward)}코인` : ""}`, "good");
+      }
+    }
   };
   const onSlow = (slow: boolean) => set({ slow });
 
@@ -110,6 +134,7 @@ export const useGame = create<GameStore>((set, get) => {
     raid: null,
     raidResult: null,
     targets: null,
+    reveal: null,
     sound: typeof localStorage !== "undefined" ? localStorage.getItem("apt_sound") !== "off" : true,
     lastFailed: null,
 
@@ -224,6 +249,9 @@ export const useGame = create<GameStore>((set, get) => {
     },
     dismissOffline() {
       set({ offlineGain: null });
+    },
+    showReveal(reveal) {
+      set({ reveal });
     },
     toggleSound() {
       const sound = !get().sound;

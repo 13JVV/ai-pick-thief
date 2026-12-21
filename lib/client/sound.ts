@@ -54,6 +54,14 @@ export const sfx = {
   step() {
     tone(180, 0.03, "triangle", 0.02);
   },
+  /** 등급 공개 사다리: 단계마다 한 음씩 올라감 */
+  tick(level: number) {
+    tone(392 * 2 ** (level * 0.25), 0.09, "triangle", 0.05);
+  },
+  heartbeat() {
+    tone(70, 0.12, "sine", 0.18);
+    tone(60, 0.14, "sine", 0.14, 0.16);
+  },
   rare() {
     [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.1, "triangle", 0.05, i * 0.06));
   },

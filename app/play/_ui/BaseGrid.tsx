@@ -105,7 +105,7 @@ function useIncomeTicker() {
       const at = fx.centerOf(el);
       if (!at || at.y < 0 || at.y > innerHeight) return;
       const earned = (u.income * STEP * list.length) / 1000;
-      void fx.floatText({ x: at.x, y: at.y - 16 }, `+${fmt.rate(earned)}`, { size: 12, rise: 26 });
+      void fx.floatText({ x: at.x, y: at.y - 6 }, `+${fmt.rate(earned)}`, { size: 12, rise: 22 });
       fx.squash(document.getElementById("hud-coin"), 0.35);
     }, STEP);
     return () => clearInterval(id);
@@ -120,7 +120,7 @@ export function RebirthPanel() {
   const pct = Math.min(1, coins / p.rebirth.cost);
   const ready = coins >= p.rebirth.cost && p.rebirth.hasMythic;
   return (
-    <section className="mx-3 mt-3 rounded-2xl bg-black/25 p-3 text-white">
+    <section id="rebirth" className="mx-3 mt-3 rounded-2xl bg-black/25 p-3 text-white">
       <div className="flex items-center justify-between text-[13px]">
         <b>🔁 환생 {p.rebirths + 1}회차</b>
         <span className="text-white/70">

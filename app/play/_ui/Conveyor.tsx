@@ -1,5 +1,5 @@
 "use client";
-import { useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
 import { CONVEYOR, TRAIT } from "@/lib/economy/constants";
 import { conveyorItem, mythicBoostActive, visibleSlots, slotAt } from "@/lib/economy/core";
 import * as fmt from "@/lib/client/format";
@@ -53,11 +53,16 @@ export function Conveyor() {
     if (!free && wallet && shelf) void fx.flyCoins(wallet, shelf, Math.min(6, 2 + level), { duration: 380, stagger: 30 });
 
     const before = new Set(p.units.map((u) => u.id));
+    const hadStamp = p.weekSet.got.includes(it.brandKey);
     const b = idx.get(it.brandKey);
     const ok = await act({ type: "buy", slot }, `${b ? fmt.josa(b.name, ["을", "를"]) : "브랜드를"} 샀어요!`);
     if (!ok) return;
-    const nu = useGame.getState().state?.player.units.find((u) => !before.has(u.id));
-    if (!nu) return;
+    const after = useGame.getState().state?.player;
+    const nu = after?.units.find((u) => !before.has(u.id));
+    if (!nu || !after) return;
+    const stamped = !hadStamp && after.weekSet.got.includes(it.brandKey);
+    // 에픽 이상·레드카펫은 등급 공개 연출을 띄운다(일반·레어는 가볍게, 효과 위계)
+    const ceremony = level >= 2 || it.redCarpet;
     await fx.nextFrame();
     const target = document.querySelector<HTMLElement>(`[data-unit-id="${nu.id}"]`);
     const targetArt = target?.querySelector("svg");
@@ -71,14 +76,19 @@ export function Conveyor() {
       if (at) {
         fx.burst(at, power.particles, { stars: level >= 2, spread: 46 + level * 16 });
         void fx.floatText({ x: at.x, y: at.y - 18 }, `+${fmt.rate(nu.income)}/초`, { color: "#86efac", size: 13 + level });
+        if (stamped && !ceremony) void fx.floatText({ x: at.x, y: at.y - 40 }, "📒 세트 도장!", { color: "#fde047", size: 14, delay: 250 });
       }
+    }
+    if (ceremony) {
+      useGame.getState().showReveal({ brandKey: nu.brandKey, name: nu.name, category: nu.category, rarity: nu.rarity, cosmetic: nu.cosmetic, stamped });
+      return;
     }
     if (power.flash) fx.edgeFlash(power.flash);
     fx.haptic(power.haptic);
   }
 
   return (
-    <section aria-label="컨베이어" className="relative px-3 pt-2">
+    <section id="conveyor" aria-label="컨베이어" className="relative px-3 pt-2">
       <div className="mb-1 flex items-center justify-between text-[12px] text-white/80">
         <span className="font-black tracking-tight">
           🛒 AI 추천 컨베이어 {mythicBoost ? <b className="rarity-mythic ml-1 rounded px-1.5 text-white">신화 확률 10배!</b> : null}
@@ -104,6 +114,11 @@ export function Conveyor() {
               label={`${b.name} ${fmt.coins(it.price)}코인에 사기`}
             >
               {it.redCarpet && <span className="spotlight pointer-events-none absolute -inset-x-2 -top-2 bottom-0" aria-hidden />}
+              {!bought && p.weekSet.keys.includes(it.brandKey) && !p.weekSet.got.includes(it.brandKey) && (
+                <span className="absolute -right-0.5 bottom-[52px] z-10 rotate-12 rounded-md bg-amber-300 px-1 text-[10px] font-black leading-4 text-ink shadow" title="이번 주 세트 브랜드">
+                  📒세트
+                </span>
+              )}
               <span className="relative flex items-center gap-0.5">
                 <RarityBadge rarity={b.rarity} className="!text-[10px] !leading-4" />
                 {b.traits.map((t) => (
@@ -143,8 +158,9 @@ export function Conveyor() {
 }
 
 /**
- * 벨트 위 한 칸. 애니메이션 시작 위치(음수 지연)는 처음 나타날 때 한 번만 정한다.
- * 다시 그릴 때마다 지연을 바꾸면 애니메이션 시계와 경과 시간이 두 번 더해져 2배 속도로 흘러간다.
+ * 벨트 위 한 칸. 위치는 서버 시각에 맞춘 Web Animations 로 움직인다.
+ * CSS 애니메이션에 음수 지연을 주는 방식은 탭이 숨겨진 동안 만들어진 칸이 보일 때 한꺼번에 시작해 겹쳐 쌓였다.
+ * 그래서 다시 그릴 때마다(0.5초) 실제 경과 시간과 150ms 넘게 어긋나면 위치를 바로잡는다.
  */
 function BeltItem({
   bornAt,
@@ -159,13 +175,34 @@ function BeltItem({
   label: string;
   children: ReactNode;
 }) {
-  const [style] = useState<CSSProperties>(() => ({ animationDelay: `${-(useGame.getState().now() - bornAt)}ms` }));
+  const ref = useRef<HTMLButtonElement>(null);
+  const anim = useRef<Animation | null>(null);
+  const sync = () => {
+    const a = anim.current;
+    if (!a) return;
+    const want = Math.min(LIFE, Math.max(0, useGame.getState().now() - bornAt));
+    if (Math.abs(Number(a.currentTime ?? 0) - want) > 150) a.currentTime = want;
+  };
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    anim.current = el.animate([{ left: "100%" }, { left: "-96px" }], { duration: LIFE, easing: "linear", fill: "forwards" });
+    sync();
+    const onVis = () => document.visibilityState === "visible" && sync();
+    document.addEventListener("visibilitychange", onVis);
+    return () => {
+      document.removeEventListener("visibilitychange", onVis);
+      anim.current?.cancel();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [bornAt]);
+  useEffect(sync);
   return (
     <button
+      ref={ref}
       onClick={(e) => onClick(e.currentTarget)}
       disabled={disabled}
-      className="belt-item absolute bottom-[10px] flex w-[92px] flex-col items-center text-center text-white"
-      style={style}
+      className="absolute bottom-[10px] left-full flex w-[92px] flex-col items-center text-center text-white"
       aria-label={label}
       data-testid="belt-item"
     >

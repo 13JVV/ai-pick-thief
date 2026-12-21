@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { RAID } from "@/lib/economy/constants";
+import { RAID, RARITIES, RARITY, type Rarity } from "@/lib/economy/constants";
+import type { PlayerView } from "@/lib/server/game";
 import * as fx from "@/lib/client/fx";
 import { CoinIcon } from "@/app/_components/CoinIcon";
 import * as fmt from "@/lib/client/format";
 import { SourceLine } from "@/app/_components/Source";
-import { useGame } from "./store";
+import { useGame, type Tab } from "./store";
 import { useCategory, useLiveCoins, useNow } from "./hooks";
 
 export function Hud() {
@@ -58,6 +59,7 @@ export function Hud() {
           </span>
         )}
       </div>
+      <GoalChip p={p} coins={live} />
     </header>
   );
 }
@@ -113,4 +115,80 @@ function useCoinDelta(serverCoins: number, numRef: React.RefObject<HTMLDivElemen
       { duration: 420, easing: "ease-out" },
     );
   }, [serverCoins, receivedAt, income, numRef]);
+}
+
+// ───────────── 다음 목표 칩(리서치 문서 U7) ─────────────
+
+interface Goal {
+  id: string;
+  icon: string;
+  text: string;
+  progress: number;
+  tab: Tab;
+  scrollTo?: string;
+}
+
+/**
+ * 후보(다음 등급 사기·주간 세트·환생) 중 완료에 가장 가까운 목표 하나만 보여 준다.
+ * 목표에 가까울수록 더 열심히 한다는 목표 기울기 효과(Kivetz 2006)를 쓰되, 한 번에 하나만 보여 화면을 어지럽히지 않는다.
+ */
+export function nextGoal(p: PlayerView, coins: number): Goal {
+  if (!p.units.length) return { id: "first", icon: "🎁", text: "컨베이어에서 첫 브랜드를 골라요(무료)", progress: 0, tab: "base", scrollTo: "conveyor" };
+  const goals: Goal[] = [];
+  const owned = new Set<Rarity>(p.units.map((u) => u.rarity));
+  const best = Math.max(...p.units.map((u) => RARITIES.indexOf(u.rarity)));
+  const next = (["epic", "legendary", "mythic"] as Rarity[]).find((r) => RARITIES.indexOf(r) > best && !owned.has(r));
+  if (next) {
+    const price = RARITY[next].price;
+    goals.push({
+      id: `buy-${next}`,
+      icon: "🛒",
+      text: coins >= price ? `${RARITY[next].label} 브랜드를 살 수 있어요!` : `${RARITY[next].label} 사기까지 ${fmt.coins(price - coins)}코인`,
+      progress: Math.min(1, coins / price),
+      tab: "base",
+      scrollTo: "conveyor",
+    });
+  }
+  const set = p.weekSet;
+  if (!set.done) {
+    const got = set.got.length;
+    goals.push({ id: "set", icon: "📒", text: `이번 주 세트 ${got}/${set.keys.length} → 수입 ×${set.mult}`, progress: got / set.keys.length, tab: "dex" });
+  }
+  if (p.rebirth.hasMythic || coins >= p.rebirth.cost * 0.3) {
+    const pct = Math.min(1, coins / p.rebirth.cost);
+    goals.push({
+      id: "rebirth",
+      icon: "🔁",
+      text: p.rebirth.hasMythic ? (p.rebirth.ok ? "환생할 수 있어요!" : `환생까지 ${Math.floor(pct * 100)}%`) : `환생까지 ${Math.floor(pct * 100)}% · 신화 1개 필요`,
+      progress: p.rebirth.hasMythic ? pct : pct * 0.9,
+      tab: "base",
+      scrollTo: "rebirth",
+    });
+  }
+  if (!goals.length) return { id: "done", icon: "🏆", text: "이번 주 순위표 1위에 도전!", progress: 1, tab: "rank" };
+  return goals.sort((a, b) => b.progress - a.progress)[0];
+}
+
+function GoalChip({ p, coins }: { p: PlayerView; coins: number }) {
+  const setTab = useGame((s) => s.setTab);
+  const tab = useGame((s) => s.tab);
+  const g = nextGoal(p, coins);
+  const hot = g.progress >= 0.8;
+  return (
+    <button
+      onClick={() => {
+        if (tab !== g.tab) setTab(g.tab);
+        if (g.scrollTo) requestAnimationFrame(() => document.getElementById(g.scrollTo!)?.scrollIntoView({ behavior: "smooth", block: "center" }));
+      }}
+      className={`goal-chip relative mt-1.5 flex h-8 w-full items-center gap-1.5 overflow-hidden rounded-full px-3 text-left text-[12px] font-bold ${hot ? "goal-hot bg-amber-300 text-ink" : "bg-white/10 text-white"}`}
+      style={{ ["--g" as string]: `${Math.round(g.progress * 100)}%` }}
+      aria-label={`다음 목표: ${g.text}`}
+      data-testid="goal"
+    >
+      <span className={`absolute inset-y-0 left-0 w-[var(--g)] transition-[width] duration-700 ${hot ? "bg-amber-200" : "bg-emerald-400/25"}`} aria-hidden />
+      <span className="relative">{g.icon}</span>
+      <span className="relative min-w-0 flex-1 truncate">{g.text}</span>
+      <span className="relative shrink-0 text-[11px] opacity-70">다음 목표 ›</span>
+    </button>
+  );
 }
