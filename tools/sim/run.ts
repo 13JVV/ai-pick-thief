@@ -28,7 +28,7 @@ function newPlayer(t: number): Player {
     id: "sim", nickname: "sim", createdAt: t, coins: ECONOMY.startCoins, lastCollectedAt: t, lastSeenAt: t, rebirths: 0,
     tickets: RAID.maxTickets, ticketsAt: t, revengeTargets: [], shieldUntil: 0, units: [], defenses: [], collection: [],
     completedCategories: [], log: [], week: snap.week, weeklyRaidWins: 0, totalRaidWins: 0, dailyTargets: {}, boughtSlots: [],
-    tutorialStep: 0, freeClaimed: false, seenEventWeek: snap.week, version: 0,
+    tutorialStep: 0, freeClaimed: false, seenEventWeek: snap.week, weekSetWeek: "", weekSet: [], weekSetDone: false, lossDay: "", lossCount: 0, version: 0,
   };
 }
 

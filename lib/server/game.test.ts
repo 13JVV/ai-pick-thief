@@ -97,4 +97,66 @@ describe("플레이어 간 털이", () => {
     expect(state.offline?.coins).toBeGreaterThan(0);
     expect(state.player.coins).toBeGreaterThan(before);
   });
+
+  it("막아 내면 주인에게 보상, 다시 들어오면 자리 비운 사이 리포트", async () => {
+    await game.createPlayer("fay");
+    await game.createPlayer("gus");
+    const { visibleSlots } = await import("../economy/core");
+    await game.actions.buy("fay", visibleSlots(Date.now())[5]);
+    advance(31 * 60_000);
+    await game.actions.state("fay");
+    const before = (await store.getPlayer("fay"))!.coins;
+    const { raid } = await game.startRaid("gus", "player:fay");
+    advance(6_000);
+    const res = await game.endRaid("gus", { raidId: raid.id, pedestal: raid.units[0].pedestal, outcome: "caught" });
+    expect(res.result).toBe("lost");
+    const fay = (await store.getPlayer("fay"))!;
+    expect(fay.log.at(-1)?.reward).toBeGreaterThanOrEqual(20);
+    expect(fay.coins).toBeGreaterThan(before);
+    advance(10 * 60_000);
+    const { state } = await game.actions.state("fay");
+    expect(state.offline?.defended).toBe(1);
+    expect(state.offline?.reward).toBeGreaterThanOrEqual(20);
+  });
+
+  it("한 기지는 하루 3번까지만 털린다", async () => {
+    const { loadSnapshot } = await import("./snapshot-service");
+    const { idx } = await loadSnapshot();
+    // 저장소의 플레이어를 직접 고친다(보호막은 이 테스트에서 끄고 상한만 확인)
+    const tweak = async (id: string, f: (p: import("../economy/types").Player) => void) => {
+      const p = (await store.getPlayer(id))!;
+      f(p);
+      await store.savePlayer(p, game.summarize(p, idx), p.version);
+    };
+    await game.createPlayer("hana");
+    await tweak("hana", (p) => (p.coins = 1e6));
+    const { visibleSlots } = await import("../economy/core");
+    for (let i = 0; i < 5; i++) {
+      await game.actions.buy("hana", visibleSlots(Date.now())[5]);
+      advance(3_000);
+    }
+    advance(31 * 60_000);
+    const thieves = ["t1", "t2", "t3", "t4"];
+    for (const t of thieves) await game.createPlayer(t);
+    for (const t of thieves.slice(0, 3)) {
+      await tweak("hana", (p) => (p.shieldUntil = 0));
+      const { raid } = await game.startRaid(t, "player:hana");
+      advance(9_000);
+      const r = await game.endRaid(t, { raidId: raid.id, pedestal: raid.units[0].pedestal, outcome: "escaped" });
+      expect(r.result).toBe("won");
+    }
+    expect((await store.getPlayer("hana"))!.lossCount).toBe(3);
+    await tweak("hana", (p) => (p.shieldUntil = 0));
+    await expect(game.startRaid("t4", "player:hana")).rejects.toThrow("쉬는 중");
+    const targets = await game.raidTargets("t4");
+    expect(targets.players.find((p) => p.id === "hana")?.capped).toBe(true);
+    const { state } = await game.actions.state("hana");
+    expect(state.player.losses).toEqual({ today: 3, max: 3 });
+  });
+
+  it("상태에 이번 주 세트 12칸과 선물 2칸이 실린다", async () => {
+    const { state } = await game.actions.state("hana");
+    expect(state.player.weekSet.keys).toHaveLength(12);
+    expect(state.player.weekSet.got.slice(0, 2)).toEqual(state.player.weekSet.gift);
+  });
 });

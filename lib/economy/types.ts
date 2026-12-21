@@ -33,6 +33,8 @@ export interface RaidLogEntry {
   byNickname: string;
   unitName?: string;
   revengeUsed?: boolean;
+  /** 막아 내서 받은 코인 */
+  reward?: number;
 }
 
 export interface Player {
@@ -64,5 +66,12 @@ export interface Player {
   tutorialStep: number;
   freeClaimed: boolean;
   seenEventWeek: string;
+  /** 주간 도감 세트: 어느 주 세트인지, 도장 찍은 브랜드, 완성 여부 */
+  weekSetWeek: string;
+  weekSet: string[];
+  weekSetDone: boolean;
+  /** 하루 털린 횟수(한국 날짜 기준) */
+  lossDay: string;
+  lossCount: number;
   version: number;
 }

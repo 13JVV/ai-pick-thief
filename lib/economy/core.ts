@@ -1,6 +1,6 @@
 // 경제 규칙 순수 함수. 서버 API(서버 권위)와 화면(예측 표시)이 같이 쓴다.
 import type { BrandSnap, Snapshot } from "../genrank/snapshot.ts";
-import { COSMETIC, CONVEYOR, ECONOMY, RAID, RARITY, REBIRTH, RARITIES, BASE_GRID, type Cosmetic, type Rarity, type Trait } from "./constants.ts";
+import { COSMETIC, CONVEYOR, ECONOMY, RAID, RARITY, REBIRTH, RARITIES, BASE_GRID, WEEK_SET, type Cosmetic, type Rarity, type Trait } from "./constants.ts";
 import { seeded } from "./random.ts";
 import type { Player, Unit } from "./types.ts";
 
@@ -51,6 +51,7 @@ export function unitIncome(u: Unit, p: Player, idx: BrandIndex, boostCategory: s
   let r = s.baseIncome * COSMETIC[u.cosmetic].mult * incomeMultiplier(p);
   if (p.completedCategories.includes(u.category)) r *= ECONOMY.collectionMult;
   if (boostCategory && u.category === boostCategory) r *= 1.2;
+  if (p.weekSetDone) r *= WEEK_SET.mult;
   return r;
 }
 
@@ -65,6 +66,78 @@ export function unitPrice(u: Pick<Unit, "brandKey" | "cosmetic">, idx: BrandInde
 
 export function netWorth(p: Player, idx: BrandIndex): number {
   return Math.floor(p.coins + p.units.reduce((s, u) => s + unitPrice(u, idx), 0));
+}
+
+// ───────────── 주간 도감 세트 ─────────────
+
+const setCache = new WeakMap<Snapshot, BrandSnap[]>();
+
+/**
+ * 이번 주 세트 브랜드 12개(일반 → 전설 순). 주 이름을 시드로 쓰므로 서버와 화면이 같은 세트를 얻는다.
+ * 카테고리는 되도록 겹치지 않게 고른다.
+ */
+export function weeklySetBrands(s: Snapshot): BrandSnap[] {
+  const hit = setCache.get(s);
+  if (hit) return hit;
+  const rand = seeded(s.week, "weekset");
+  const cats = s.categories.filter((c) => c.brands.length);
+  for (let i = cats.length - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    [cats[i], cats[j]] = [cats[j], cats[i]];
+  }
+  const used = new Set<string>();
+  const picked: BrandSnap[] = [];
+  const fits = (b: BrandSnap, r: Rarity) => b.rarity === r && (r !== "common" || b.rank <= WEEK_SET.commonMaxRank) && !picked.includes(b);
+  for (const r of WEEK_SET.mix) {
+    const fresh = cats.filter((c) => !used.has(c.key) && c.brands.some((b) => fits(b, r)));
+    const pool = fresh.length ? fresh : cats.filter((c) => c.brands.some((b) => fits(b, r)));
+    if (!pool.length) continue;
+    const cat = pool[Math.floor(rand() * pool.length)];
+    const choices = cat.brands.filter((b) => fits(b, r));
+    picked.push(choices[Math.floor(rand() * choices.length)]);
+    used.add(cat.key);
+  }
+  const order = (r: Rarity) => RARITIES.indexOf(r);
+  const out = picked.sort((a, b) => order(a.rarity) - order(b.rarity) || a.rank - b.rank);
+  setCache.set(s, out);
+  return out;
+}
+
+export const weeklySet = (s: Snapshot) => weeklySetBrands(s).map((b) => b.key);
+
+/** 새 주가 되면 세트를 바꾸고 환영 선물 2칸을 찍어 준다 */
+export function ensureWeekSet(p: Player, s: Snapshot) {
+  if (p.weekSetWeek === s.week) return;
+  p.weekSetWeek = s.week;
+  p.weekSet = weeklySet(s).slice(0, WEEK_SET.gift);
+  p.weekSetDone = false;
+}
+
+/** 세트 브랜드를 얻으면 도장. 새로 찍었으면 true */
+export function stampWeekSet(p: Player, s: Snapshot, brandKey: string): boolean {
+  ensureWeekSet(p, s);
+  const set = weeklySet(s);
+  if (!set.includes(brandKey) || p.weekSet.includes(brandKey)) return false;
+  p.weekSet.push(brandKey);
+  if (set.every((k) => p.weekSet.includes(k))) p.weekSetDone = true;
+  return true;
+}
+
+/** 저장된 옛 플레이어 기록에 새 필드가 없을 때 기본값 */
+export function normalizePlayer(p: Player): Player {
+  p.weekSetWeek ??= "";
+  p.weekSet ??= [];
+  p.weekSetDone ??= false;
+  p.lossDay ??= "";
+  p.lossCount ??= 0;
+  return p;
+}
+
+/** 한국 날짜(YYYY-MM-DD) */
+export const kstDay = (t: number) => new Date(t + 9 * 3600_000).toISOString().slice(0, 10);
+
+export function lossesToday(p: Pick<Player, "lossDay" | "lossCount">, now: number): number {
+  return p.lossDay === kstDay(now) ? p.lossCount : 0;
 }
 
 // ───────────── 소문 부스터 (인용 출처) ─────────────
@@ -185,6 +258,7 @@ export function conveyorItem(s: Snapshot, slot: number): ConveyorItem | null {
   const rand = seeded(s.week, "conveyor", slot);
   const redCarpet = slot % CONVEYOR.redCarpetEverySlots === 0;
   let rarity: Rarity = redCarpet ? "legendary" : pickRarity(rand(), slot);
+  const setRoll = rand();
   const cats = s.categories.filter((c) => c.brands.length);
   if (!cats.length) return null;
   // 레드카펫은 이번 주 급상승 브랜드를 먼저
@@ -193,6 +267,8 @@ export function conveyorItem(s: Snapshot, slot: number): ConveyorItem | null {
     pool = cats.flatMap((c) => c.brands.filter((b) => b.traits.includes("rising") && b.rank <= 10));
     if (pool.length) rarity = pool[0].rarity;
   }
+  // 같은 등급 안에서 일정 확률로 이번 주 세트 브랜드(등급 확률은 그대로)
+  if (!pool.length && setRoll < WEEK_SET.conveyorShare) pool = weeklySetBrands(s).filter((b) => b.rarity === rarity);
   if (!pool.length) {
     const cat = cats[Math.floor(rand() * cats.length)];
     pool = cat.brands.filter((b) => b.rarity === rarity);
@@ -234,6 +310,7 @@ export function makeUnit(b: BrandSnap, slot: number, cosmetic: Cosmetic, via: Un
 
 export function addToCollection(p: Player, s: Snapshot, brandKey: string) {
   if (!p.collection.includes(brandKey)) p.collection.push(brandKey);
+  stampWeekSet(p, s, brandKey);
   const cat = s.categories.find((c) => brandKey.startsWith(c.key + ":"));
   if (!cat || p.completedCategories.includes(cat.key)) return;
   const top = cat.brands.filter((b) => b.rank <= ECONOMY.collectionTopN);

@@ -96,6 +96,25 @@ export const RAID = {
   /** 사람이 맵을 가장 빨리 돌아도 걸리는 시간(서버 검증) */
   minDurationMs: 3_500,
   matchRange: 0.5,
+  /** 한 기지가 하루(한국 시각)에 털릴 수 있는 최대 횟수(어린 플레이어 스트레스 줄이기, 리서치 X1) */
+  maxLossesPerDay: 3,
+  /** 털이를 막아 내면 내 초당 수입 × 이 초만큼 보상 */
+  defendRewardSec: 60,
+  defendRewardMin: 20,
+} as const;
+
+/**
+ * 주간 도감 세트: 매주 브랜드 12개(일반 6·레어 3·에픽 2·전설 1)를 정하고, 모두 모으면 그 주 동안 수입 ×1.25.
+ * 처음 2칸은 환영 선물로 미리 찍어 준다(부여된 진척, Nunes & Drèze 2006).
+ * 컨베이어는 굴린 등급 안에서 30% 확률로 세트 브랜드를 내보내 일주일 안에 모을 수 있게 한다.
+ */
+export const WEEK_SET = {
+  mix: ["legendary", "epic", "epic", "rare", "rare", "rare", "common", "common", "common", "common", "common", "common"] as Rarity[],
+  gift: 2,
+  mult: 1.25,
+  conveyorShare: 0.3,
+  /** 일반 등급 세트 브랜드는 이 순위 안에서만(이름을 들어 본 브랜드 위주) */
+  commonMaxRank: 60,
 } as const;
 
 export type DefenseType = "lockDoor" | "laser" | "guardBot" | "sticky" | "alarm";

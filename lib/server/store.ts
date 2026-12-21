@@ -14,6 +14,9 @@ export interface PlayerSummary {
   collectionCount: number;
   week: string;
   shieldUntil: number;
+  /** 하루 털림 상한 확인용 */
+  lossDay?: string;
+  lossCount?: number;
   rebirths: number;
   topUnits: { name: string; category: string; brandKey: string; cosmetic: string }[];
 }

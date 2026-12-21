@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { demoSnapshot } from "../genrank/demo";
 import { brandIndex } from "../genrank/snapshot";
-import { CONVEYOR, ECONOMY, RAID, RARITY } from "./constants";
+import { CONVEYOR, ECONOMY, RAID, RARITY, WEEK_SET } from "./constants";
 import {
   addToCollection,
   buy,
@@ -20,6 +20,11 @@ import {
   setVault,
   slotCount,
   visibleSlots,
+  ensureWeekSet,
+  stampWeekSet,
+  weeklySet,
+  weeklySetBrands,
+  unitIncome,
 } from "./core";
 import { checkNickname } from "./nickname";
 import { aiVaultLayout, minRunMs, playerBaseLayout, validateDefenses } from "./raid";
@@ -34,7 +39,7 @@ function newPlayer(over: Partial<Player> = {}): Player {
     id: "p1", nickname: "테스트", createdAt: T0, coins: ECONOMY.startCoins, lastCollectedAt: T0, lastSeenAt: T0,
     rebirths: 0, tickets: RAID.maxTickets, ticketsAt: T0, revengeTargets: [], shieldUntil: 0, units: [], defenses: [],
     collection: [], completedCategories: [], log: [], week: snap.week, weeklyRaidWins: 0, totalRaidWins: 0, dailyTargets: {},
-    boughtSlots: [], tutorialStep: 0, freeClaimed: false, seenEventWeek: snap.week, version: 0, ...over,
+    boughtSlots: [], tutorialStep: 0, freeClaimed: false, seenEventWeek: snap.week, weekSetWeek: "", weekSet: [], weekSetDone: false, lossDay: "", lossCount: 0, version: 0, ...over,
   };
 }
 const common = snap.categories[0].brands.find((b) => b.rarity === "common" && !b.traits.length)!;
@@ -176,5 +181,50 @@ describe("닉네임", () => {
     expect(checkNickname("시 발")).toMatch(/2~10|한글/);
     expect(checkNickname("시발왕")).toMatch("쓸 수 없는");
     expect(checkNickname("레고왕", ["레고"])).toMatch("브랜드");
+  });
+});
+
+describe("주간 도감 세트", () => {
+  it("주마다 같은 12개, 등급 구성 고정, 카테고리는 겹치지 않게", () => {
+    const set = weeklySetBrands(snap);
+    expect(set).toHaveLength(12);
+    expect(weeklySet(demoSnapshot())).toEqual(set.map((b) => b.key)); // 새로 만든 스냅숏 객체여도 같은 세트
+    expect(set.map((b) => b.rarity).sort()).toEqual([...WEEK_SET.mix].sort());
+    expect(new Set(set.map((b) => b.category)).size).toBe(12);
+    expect(set.filter((b) => b.rarity === "common").every((b) => b.rank <= WEEK_SET.commonMaxRank)).toBe(true);
+    const other = weeklySet({ ...snap, week: "2027-01" });
+    expect(other).not.toEqual(set.map((b) => b.key));
+  });
+
+  it("처음 2칸은 선물로 찍혀 있고, 다 모으면 그 주 수입 ×1.25", () => {
+    const p = newPlayer();
+    ensureWeekSet(p, snap);
+    expect(p.weekSet).toHaveLength(WEEK_SET.gift);
+    const keys = weeklySet(snap);
+    const u = makeUnit(idx.get(keys[0])!, 0, "none", "buy", T0, snap.week);
+    p.units.push(u);
+    const before = unitIncome(u, p, idx);
+    for (const k of keys.slice(WEEK_SET.gift)) expect(stampWeekSet(p, snap, k)).toBe(true);
+    expect(stampWeekSet(p, snap, keys[5])).toBe(false); // 두 번 찍지 않음
+    expect(p.weekSetDone).toBe(true);
+    expect(unitIncome(u, p, idx)).toBeCloseTo(before * WEEK_SET.mult);
+    // 새 주가 되면 다시 시작
+    ensureWeekSet(p, { ...snap, week: "2027-01" });
+    expect(p.weekSetDone).toBe(false);
+  });
+
+  it("컨베이어에 세트 브랜드가 충분히 자주 나온다(등급 확률은 그대로)", () => {
+    const keys = new Set(weeklySet(snap));
+    let hits = 0;
+    const N = 20_000;
+    const counts: Record<string, number> = {};
+    for (let s = 1; s <= N; s++) {
+      const it = conveyorItem(snap, s)!;
+      if (keys.has(it.brandKey)) hits++;
+      if (s % CONVEYOR.redCarpetEverySlots !== 0) counts[it.rarity] = (counts[it.rarity] ?? 0) + 1;
+    }
+    expect(hits / N).toBeGreaterThan(0.2);
+    expect(hits / N).toBeLessThan(0.4);
+    expect(counts.common / N).toBeGreaterThan(0.6);
   });
 });

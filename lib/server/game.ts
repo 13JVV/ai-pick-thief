@@ -1,20 +1,24 @@
 // 서버 권위 게임 서비스: 모든 경제 행동은 여기서 검증하고 저장한다.
 import { AI_SERVICES } from "../genrank/config.ts";
 import type { BrandSnap, Snapshot } from "../genrank/snapshot.ts";
-import { DEFENSE, ECONOMY, RAID, RARITY, type DefenseType, type Rarity, type Trait } from "../economy/constants.ts";
+import { DEFENSE, ECONOMY, RAID, RARITY, WEEK_SET, type DefenseType, type Rarity, type Trait } from "../economy/constants.ts";
 import {
   addToCollection,
   buy,
   canRebirth,
   collect,
   defenseSlotCount,
+  ensureWeekSet,
   freeSlot,
   GameError,
   incomeRate,
+  kstDay,
+  lossesToday,
   makeUnit,
   moveUnit,
   netWorth,
   newId,
+  normalizePlayer,
   rebirth,
   refreshTickets,
   rumorBoostAt,
@@ -24,6 +28,7 @@ import {
   unitIncome,
   unitPrice,
   unitStats,
+  weeklySet,
   type BrandIndex,
 } from "../economy/core.ts";
 import { checkNickname, randomNickname } from "../economy/nickname.ts";
@@ -76,12 +81,25 @@ export interface PlayerView {
   freeClaimed: boolean;
   rebirth: { cost: number; hasMythic: boolean; ok: boolean };
   boughtSlots: number[];
+  /** 이번 주 도감 세트: 12개 브랜드 key(일반 → 전설), 도장 찍은 것, 환영 선물 칸, 완성 여부 */
+  weekSet: { keys: string[]; got: string[]; gift: string[]; done: boolean; mult: number };
+  /** 오늘 털린 횟수 / 하루 상한 */
+  losses: { today: number; max: number };
+}
+
+/** 자리를 비운 사이 일어난 일(다시 들어왔을 때 한 번 보여 줌) */
+export interface AwayReport {
+  coins: number;
+  ms: number;
+  stolen: { by: string; byNickname: string; unitName: string; canRevenge: boolean }[];
+  defended: number;
+  reward: number;
 }
 
 export interface StateResponse {
   now: number;
   player: PlayerView;
-  offline?: { coins: number; ms: number };
+  offline?: AwayReport;
   event?: WeeklyEvent;
   boost: { category: string; until: number } | null;
 }
@@ -104,6 +122,8 @@ export function summarize(p: Player, idx: BrandIndex): PlayerSummary {
     collectionCount: p.collection.length,
     week: p.week,
     shieldUntil: p.shieldUntil,
+    lossDay: p.lossDay,
+    lossCount: p.lossCount,
     rebirths: p.rebirths,
     topUnits: top.map((u) => ({ name: u.name, category: u.category, brandKey: u.brandKey, cosmetic: u.cosmetic })),
   };
@@ -135,6 +155,11 @@ function newPlayer(id: string, now: number, week: string): Player {
     tutorialStep: 0,
     freeClaimed: false,
     seenEventWeek: week,
+    weekSetWeek: "",
+    weekSet: [],
+    weekSetDone: false,
+    lossDay: "",
+    lossCount: 0,
     version: 0,
   };
 }
@@ -212,6 +237,14 @@ function view(p: Player, snap: Snapshot, idx: BrandIndex, now: number, revengeNa
     freeClaimed: p.freeClaimed,
     rebirth: { cost: rb.needCoins, hasMythic: rb.hasMythic, ok: rb.ok },
     boughtSlots: p.boughtSlots,
+    weekSet: {
+      keys: weeklySet(snap),
+      got: p.weekSet,
+      gift: weeklySet(snap).slice(0, WEEK_SET.gift),
+      done: p.weekSetDone,
+      mult: WEEK_SET.mult,
+    },
+    losses: { today: lossesToday(p, now), max: RAID.maxLossesPerDay },
   };
 }
 
@@ -228,12 +261,15 @@ export async function withPlayer<T>(
   for (let attempt = 0; attempt < 5; attempt++) {
     const p = await store.getPlayer(id);
     if (!p) throw new GameError("no_player", "플레이어 정보를 찾을 수 없어요. 새로고침해 주세요", 401);
+    normalizePlayer(p);
     const version = p.version;
     const now = Date.now();
-    const wasOfflineMs = now - p.lastSeenAt;
+    const lastSeen = p.lastSeenAt;
+    const wasOfflineMs = now - lastSeen;
     const got = collect(p, idx, snap, now);
     refreshTickets(p, now);
     const event = applyWeek(p, snap, idx);
+    ensureWeekSet(p, snap);
     const result = await fn(p, { snap, idx, now });
     if (await store.savePlayer(p, summarize(p, idx), version)) {
       const names = new Map<string, string>();
@@ -247,7 +283,7 @@ export async function withPlayer<T>(
         state: {
           now,
           player: view(p, snap, idx, now, names),
-          ...(got.offline > 0 && wasOfflineMs > ECONOMY.onlineGraceMs ? { offline: { coins: Math.floor(got.offline + got.online), ms: wasOfflineMs } } : {}),
+          ...(wasOfflineMs > ECONOMY.onlineGraceMs ? awayReport(p, lastSeen, Math.floor(got.offline + got.online), wasOfflineMs) : {}),
           ...(event ? { event } : {}),
           boost: boost ? { category: boost.category, until: boost.until } : null,
         },
@@ -255,6 +291,16 @@ export async function withPlayer<T>(
     }
   }
   throw new GameError("busy", "동시에 여러 요청이 들어와 처리하지 못했어요. 다시 시도해 주세요", 409);
+}
+
+function awayReport(p: Player, since: number, coins: number, ms: number): { offline?: AwayReport } {
+  const events = p.log.filter((l) => l.at > since);
+  if (coins <= 0 && !events.length) return {};
+  const stolen = events
+    .filter((l) => l.kind === "stolen")
+    .map((l) => ({ by: l.by, byNickname: l.byNickname, unitName: l.unitName ?? "브랜드", canRevenge: p.revengeTargets.includes(l.by) }));
+  const blocked = events.filter((l) => l.kind !== "stolen");
+  return { offline: { coins, ms, stolen, defended: blocked.length, reward: blocked.reduce((s, l) => s + (l.reward ?? 0), 0) } };
 }
 
 // ───────────── 행동 ─────────────
@@ -316,7 +362,7 @@ export const actions = {
 
 export interface RaidTargetsResponse {
   ai: { aiId: string; label: string; modelName: string; difficulty: number; color: string; top: { name: string; rarity: Rarity }[]; tutorial: boolean }[];
-  players: { id: string; nickname: string; netWorth: number; topUnits: PlayerSummary["topUnits"]; shielded: boolean; reason: "match" | "rich" | "revenge" }[];
+  players: { id: string; nickname: string; netWorth: number; topUnits: PlayerSummary["topUnits"]; shielded: boolean; capped: boolean; reason: "match" | "rich" | "revenge" }[];
 }
 
 export async function raidTargets(id: string): Promise<RaidTargetsResponse> {
@@ -330,7 +376,8 @@ export async function raidTargets(id: string): Promise<RaidTargetsResponse> {
   const tutorial = me.totalRaidWins === 0;
   const pick = new Map<string, RaidTargetsResponse["players"][number]>();
   const add = (s: PlayerSummary, reason: "match" | "rich" | "revenge") => {
-    if (!pick.has(s.id)) pick.set(s.id, { id: s.id, nickname: s.nickname, netWorth: s.netWorth, topUnits: s.topUnits, shielded: s.shieldUntil > now, reason });
+    if (!pick.has(s.id))
+      pick.set(s.id, { id: s.id, nickname: s.nickname, netWorth: s.netWorth, topUnits: s.topUnits, shielded: s.shieldUntil > now, capped: lossesToday({ lossDay: s.lossDay ?? "", lossCount: s.lossCount ?? 0 }, now) >= RAID.maxLossesPerDay, reason });
   };
   for (const rid of me.revengeTargets) {
     const s = all.find((x) => x.id === rid);
@@ -358,7 +405,7 @@ export async function raidTargets(id: string): Promise<RaidTargetsResponse> {
   };
 }
 
-const today = (now: number) => new Date(now + 9 * 3600_000).toISOString().slice(0, 10);
+const today = kstDay;
 
 export interface RaidStartResponse {
   raid: Pick<RaidRecord, "id" | "targetType" | "targetNickname" | "layout" | "units" | "startedAt">;
@@ -399,6 +446,8 @@ export async function startRaid(id: string, target: string): Promise<RaidStartRe
       if (targetId === p.id) throw new GameError("bad", "내 기지는 '방어 시험'에서 달려 볼 수 있어요");
       const victim = await store.getPlayer(targetId);
       if (!victim) throw new GameError("bad", "그 기지를 찾을 수 없어요");
+      normalizePlayer(victim);
+      if (lossesToday(victim, now) >= RAID.maxLossesPerDay) throw new GameError("loss_cap", `오늘 ${RAID.maxLossesPerDay}번 털린 기지라 쉬는 중이에요. 내일 다시 털 수 있어요`);
       const revenge = p.revengeTargets.includes(victim.id);
       if (!revenge && victim.shieldUntil > now) throw new GameError("shield", "방금 털려서 보호막이 켜져 있어요");
       if (victim.createdAt + RAID.newbieShieldMs > now) throw new GameError("newbie", "막 시작한 플레이어는 30분 동안 보호받아요");
@@ -476,6 +525,7 @@ export async function endRaid(id: string, body: { raidId: string; pedestal: numb
     for (let i = 0; i < 5; i++) {
       const victim = await store.getPlayer(raid.targetId);
       if (!victim) break;
+      normalizePlayer(victim);
       const v = victim.version;
       const seen = victim.lastSeenAt;
       collect(victim, idx, snap, now); // 브랜드가 빠지기 전까지 수입을 먼저 정산
@@ -485,16 +535,25 @@ export async function endRaid(id: string, body: { raidId: string; pedestal: numb
         if (!u) {
           won = false;
           reason = "그 사이 주인이 옮겼어요";
+        } else if (lossesToday(victim, now) >= RAID.maxLossesPerDay) {
+          won = false;
+          reason = "그 사이 다른 도둑이 다녀가서 오늘은 쉬는 기지가 됐어요";
         } else {
           victim.units = victim.units.filter((x) => x.id !== u.id);
           stolen = u;
+          victim.lossCount = lossesToday(victim, now) + 1;
+          victim.lossDay = today(now);
           victim.shieldUntil = now + RAID.shieldMs;
           if (!victim.revengeTargets.includes(id)) victim.revengeTargets = [...victim.revengeTargets, id].slice(-5);
           victim.log = [...victim.log, { at: now, kind: "stolen" as const, by: id, byNickname: attacker?.nickname ?? "누군가", unitName: u.name }].slice(-50);
         }
-      } else {
+      }
+      if (!stolen) {
+        // 막아 낸 주인에게 1분치 수입을 보상(방어물을 놓을 이유)
         const alarm = victim.defenses.some((d) => d.type === "alarm");
-        victim.log = [...victim.log, { at: now, kind: alarm ? ("alarm" as const) : ("defended" as const), by: id, byNickname: attacker?.nickname ?? "누군가" }].slice(-50);
+        const reward = Math.max(RAID.defendRewardMin, Math.round(incomeRate(victim, idx) * RAID.defendRewardSec));
+        victim.coins += reward;
+        victim.log = [...victim.log, { at: now, kind: alarm ? ("alarm" as const) : ("defended" as const), by: id, byNickname: attacker?.nickname ?? "누군가", reward }].slice(-50);
       }
       if (await store.savePlayer(victim, summarize(victim, idx), v)) break;
       stolen = null;
