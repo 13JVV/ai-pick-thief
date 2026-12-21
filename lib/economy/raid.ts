@@ -34,6 +34,8 @@ export interface Hazard {
   period?: number;
   phase?: number;
   vertical?: boolean;
+  /** guardBot: 이 반지름(칸)으로 (x, y) 주위를 돈다(신화 받침대 보스 경비) */
+  orbit?: number;
 }
 
 export interface RaidLayout {
@@ -61,6 +63,8 @@ export function aiVaultLayout(difficulty: number, seed: string): RaidLayout {
   const r = seeded(seed, "ai", difficulty);
   const hazards: Hazard[] = [];
   const botSpeed = 1.2 + difficulty * 0.25;
+  // 0번 받침대(신화)는 모든 AI 창고에서 보스 경비가 빙글빙글 지킨다
+  if (difficulty >= 1) hazards.push({ type: "guardBot", x: PEDESTALS[0].x, y: PEDESTALS[0].y, orbit: 1.05, speed: 2.4 + difficulty * 0.35, phase: r() });
   if (difficulty >= 1) hazards.push({ type: "guardBot", x: 0.5, y: 4.5, span: 5, speed: botSpeed, phase: r() });
   if (difficulty >= 2) {
     hazards.push({ type: "sticky", x: 1 + Math.floor(r() * 2), y: 6 });

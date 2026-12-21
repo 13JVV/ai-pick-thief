@@ -1,0 +1,214 @@
+"use client";
+// 도감 · 순위 · 메뉴(기록·닉네임·공유·설정)
+import { useEffect, useState } from "react";
+import Link from "next/link";
+import { ECONOMY } from "@/lib/economy/constants";
+import * as fmt from "@/lib/client/format";
+import { BrandCharacter } from "@/app/_components/BrandCharacter";
+import { DISCLAIMER, SourceLine } from "@/app/_components/Source";
+import { useGame } from "./store";
+import { useNow } from "./hooks";
+import { shareLink } from "./share";
+
+export function DexTab() {
+  const snap = useGame((s) => s.snap)!;
+  const state = useGame((s) => s.state)!;
+  const openCard = useGame((s) => s.openCard);
+  const [open, setOpen] = useState<string | null>(null);
+  const owned = new Set(state.player.collection);
+  const total = snap.categories.reduce((n, c) => n + c.brands.length, 0);
+
+  return (
+    <section className="px-3 pt-3 text-white">
+      <h2 className="text-lg font-black">📖 도감</h2>
+      <p className="mt-1 text-[13px] text-white/70">
+        모은 브랜드 {state.player.collection.length} / {total}. 카테고리 상위 {ECONOMY.collectionTopN}개를 모두 모으면 그 카테고리 수입이 영구 ×{ECONOMY.collectionMult}!
+      </p>
+      <ul className="mt-3 space-y-2">
+        {snap.categories.map((c) => {
+          const top = c.brands.filter((b) => b.rank <= ECONOMY.collectionTopN);
+          const got = top.filter((b) => owned.has(b.key)).length;
+          const done = state.player.completedCategories.includes(c.key);
+          return (
+            <li key={c.key} className="rounded-2xl bg-white/10">
+              <button className="flex w-full items-center gap-2 p-2.5 text-left" onClick={() => setOpen(open === c.key ? null : c.key)} aria-expanded={open === c.key}>
+                <span className="text-2xl">{c.icon}</span>
+                <span className="min-w-0 flex-1">
+                  <b>{c.label}</b> {done && <span className="rounded bg-amber-400 px-1 text-[11px] font-black text-ink">완성 ×{ECONOMY.collectionMult}</span>}
+                  <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-white/15">
+                    <span className="block h-full bg-emerald-400" style={{ width: `${(got / Math.max(1, top.length)) * 100}%` }} />
+                  </span>
+                </span>
+                <span className="text-[13px] tabular-nums">
+                  {got}/{top.length}
+                </span>
+              </button>
+              {open === c.key && (
+                <div className="px-2.5 pb-2.5">
+                  {c.topCitation && <p className="mb-2 text-[12px] text-white/70">📣 AI가 가장 많이 인용한 곳: {c.topCitation.domain}</p>}
+                  <div className="grid grid-cols-5 gap-1.5">
+                    {top.map((b, i) => {
+                      const has = owned.has(b.key);
+                      return (
+                        <button key={b.key} onClick={() => openCard(b.key)} className={`flex flex-col items-center rounded-lg p-1 text-center ${has ? "bg-paper text-ink" : "bg-black/30 text-white/60"}`}>
+                          <span className={has ? "" : "opacity-30 grayscale"}>
+                            <BrandCharacter color={c.color} icon={c.icon} rarity={b.rarity} size={36} seed={i} />
+                          </span>
+                          <span className="text-[10px] font-bold">{b.rank}위</span>
+                          <span className="line-clamp-1 w-full text-[10px] leading-3">{b.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  );
+}
+
+interface Board {
+  weekLabel: string;
+  netWorth: { id: string; nickname: string; value: number; rebirths: number }[];
+  raids: { id: string; nickname: string; value: number }[];
+  collection: { id: string; nickname: string; value: number }[];
+  totalBrands: number;
+}
+
+export function RankTab() {
+  const me = useGame((s) => s.state?.player.id);
+  const [board, setBoard] = useState<Board | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [kind, setKind] = useState<"netWorth" | "raids" | "collection">("netWorth");
+  useEffect(() => {
+    fetch("/api/leaderboard")
+      .then(async (r) => {
+        const b = await r.json();
+        if (!r.ok) throw new Error(b.error);
+        setBoard(b);
+      })
+      .catch((e) => setErr(e.message || "순위를 불러오지 못했어요"));
+  }, []);
+  const rows = board?.[kind] ?? [];
+  const unit = kind === "netWorth" ? "코인" : kind === "raids" ? "회" : "개";
+  return (
+    <section className="px-3 pt-3 text-white">
+      <h2 className="text-lg font-black">🏆 주간 리더보드</h2>
+      <p className="text-[12px] text-white/60">{board?.weekLabel} · 매주 GenRank 갱신 날 초기화(도감은 누적)</p>
+      <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-black/30 p-1 text-[13px]">
+        {(
+          [
+            ["netWorth", "순자산"],
+            ["raids", "털이 성공"],
+            ["collection", "도감"],
+          ] as const
+        ).map(([k, l]) => (
+          <button key={k} onClick={() => setKind(k)} className={`h-10 rounded-lg font-bold ${kind === k ? "bg-amber-400 text-ink" : ""}`}>
+            {l}
+          </button>
+        ))}
+      </div>
+      {err && <p className="mt-3 text-rose-300">{err}</p>}
+      {!board && !err && <div className="skeleton mt-3 h-40 rounded-2xl" />}
+      {board && rows.length === 0 && <p className="mt-4 text-center text-white/60">아직 기록이 없어요. 첫 1등이 되어 보세요!</p>}
+      <ol className="mt-3 space-y-1.5">
+        {rows.map((r, i) => (
+          <li key={r.id} className={`flex items-center gap-2 rounded-xl px-3 py-2 ${r.id === me ? "bg-amber-400/30" : "bg-white/10"}`}>
+            <b className="w-7 text-center">{i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}</b>
+            <Link href={`/base/${encodeURIComponent(r.nickname)}`} className="min-w-0 flex-1 truncate font-bold underline-offset-2 hover:underline">
+              {r.nickname}
+            </Link>
+            <span className="tabular-nums">
+              {kind === "netWorth" ? fmt.coins(r.value) : r.value}
+              {unit}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+export function MenuTab() {
+  const state = useGame((s) => s.state)!;
+  const snap = useGame((s) => s.snap)!;
+  const act = useGame((s) => s.act);
+  const startRaid = useGame((s) => s.startRaid);
+  const sound = useGame((s) => s.sound);
+  const toggleSound = useGame((s) => s.toggleSound);
+  const now = useNow(10000);
+  const p = state.player;
+  const [name, setName] = useState(p.nickname);
+
+  return (
+    <section className="space-y-4 px-3 pt-3 text-white">
+      <div className="rounded-2xl bg-white/10 p-3">
+        <h2 className="font-black">📨 내 창고 털어봐 링크</h2>
+        <p className="mt-1 text-[13px] text-white/70">친구가 링크를 누르면 바로 내 기지를 털러 올 수 있어요. 방어물을 먼저 놓아 두세요!</p>
+        <button onClick={() => shareLink(p.nickname, `AI가 추천한 브랜드로 가득한 내 창고, 털 수 있으면 털어 봐! 순자산 ${fmt.coins(p.netWorth)}코인`)} className="mt-2 h-12 w-full rounded-xl bg-amber-400 font-black text-ink">
+          공유하기
+        </button>
+      </div>
+
+      <div className="rounded-2xl bg-white/10 p-3">
+        <h2 className="font-black">🕵️ 기록 · 복수</h2>
+        {p.log.length === 0 ? (
+          <p className="mt-1 text-[13px] text-white/60">아직 누가 털러 오지 않았어요.</p>
+        ) : (
+          <ul className="mt-2 space-y-1.5 text-[13px]">
+            {p.log.slice(0, 10).map((l, i) => {
+              const canRevenge = p.revengeTargets.some((r) => r.id === l.by);
+              return (
+                <li key={i} className="flex items-center gap-2">
+                  <span className="min-w-0 flex-1">
+                    {l.kind === "stolen" ? `😱 ${l.byNickname}에게 '${l.unitName}'을(를) 털렸어요` : l.kind === "alarm" ? `🚨 경보! ${l.byNickname}이(가) 털러 왔다가 잡혔어요` : `🛡️ ${l.byNickname}의 털이를 막았어요`}
+                    <span className="ml-1 text-white/50">{fmt.ago(now - l.at)}</span>
+                  </span>
+                  {l.kind === "stolen" && canRevenge && (
+                    <button onClick={() => startRaid(`player:${l.by}`)} className="h-10 shrink-0 rounded-lg bg-rose-500 px-2 font-bold">
+                      복수
+                    </button>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </div>
+
+      <form
+        className="rounded-2xl bg-white/10 p-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void act({ type: "nickname", name }, "닉네임을 바꿨어요");
+        }}
+      >
+        <h2 className="font-black">✏️ 닉네임</h2>
+        <div className="mt-2 flex gap-2">
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={10} className="h-11 min-w-0 flex-1 rounded-xl bg-white px-3 text-ink" aria-label="닉네임" />
+          <button className="h-11 rounded-xl bg-white/20 px-4 font-bold">저장</button>
+        </div>
+        <p className="mt-1 text-[11px] text-white/50">2~10자 한글·영문·숫자. 욕설·브랜드 이름은 쓸 수 없어요.</p>
+      </form>
+
+      <div className="rounded-2xl bg-white/10 p-3">
+        <h2 className="font-black">⚙️ 설정</h2>
+        <button onClick={toggleSound} className="mt-2 h-11 w-full rounded-xl bg-white/15 font-bold">
+          소리 {sound ? "켜짐 🔊" : "꺼짐 🔇"}
+        </button>
+        <p className="mt-2 text-[12px] text-white/60">기록은 이 기기에 저장돼요. 브라우저 쿠키를 지우면 새로 시작해요.</p>
+      </div>
+
+      <div className="space-y-1 rounded-2xl bg-white/10 p-3 text-[12px] text-white/70">
+        <SourceLine weekLabel={snap.weekLabel} demo={snap.source === "demo"} />
+        <p>{DISCLAIMER}</p>
+        <Link href="/about" className="underline">
+          데이터 사용·AI 도구 공개·출처 안내
+        </Link>
+      </div>
+    </section>
+  );
+}

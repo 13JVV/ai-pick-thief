@@ -1,0 +1,136 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --color-ink: #1e1b2e;
+  --color-paper: #fff8ec;
+  --color-belt: #3b3355;
+  --color-coin: #f5b301;
+}
+
+html,
+body {
+  background: #2a2340;
+  color: var(--color-ink);
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+body {
+  font-size: 16px;
+}
+
+button {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* 컨베이어: 오른쪽에서 왼쪽으로 18초(6칸 × 3초). 화면 시각에 맞춰 음수 delay 로 위치를 맞춘다 */
+@keyframes belt-move {
+  from {
+    left: 100%;
+  }
+  to {
+    left: -96px;
+  }
+}
+.belt-item {
+  animation: belt-move 18s linear forwards;
+}
+@keyframes belt-stripes {
+  from {
+    background-position: 0 0;
+  }
+  to {
+    background-position: -40px 0;
+  }
+}
+.belt-floor {
+  background: repeating-linear-gradient(90deg, #4a4166 0 20px, #3b3355 20px 40px);
+  animation: belt-stripes 1.5s linear infinite;
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(0.6);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(1.08);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.pop {
+  animation: pop 0.35s ease-out both;
+}
+
+@keyframes float-up {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-36px);
+    opacity: 0;
+  }
+}
+.float-up {
+  animation: float-up 1s ease-out forwards;
+}
+
+@keyframes wobble {
+  0%,
+  100% {
+    transform: rotate(-3deg);
+  }
+  50% {
+    transform: rotate(3deg);
+  }
+}
+.wobble {
+  animation: wobble 1.6s ease-in-out infinite;
+}
+
+@keyframes shine {
+  0% {
+    opacity: 0.2;
+  }
+  50% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0.2;
+  }
+}
+.shine {
+  animation: shine 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton {
+  0% {
+    background-position: -200px 0;
+  }
+  100% {
+    background-position: 200px 0;
+  }
+}
+.skeleton {
+  background: linear-gradient(90deg, #3b3355 0%, #4f4670 50%, #3b3355 100%);
+  background-size: 400px 100%;
+  animation: skeleton 1.2s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wobble,
+  .shine,
+  .belt-floor {
+    animation: none;
+  }
+}

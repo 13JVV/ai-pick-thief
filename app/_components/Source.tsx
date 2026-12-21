@@ -1,0 +1,15 @@
+// 모든 화면 공통 출처·측정 주 표기 (공모전 예선 조건)
+export function SourceLine({ weekLabel, className = "", demo = false }: { weekLabel: string | null; className?: string; demo?: boolean }) {
+  return (
+    <p className={`text-xs ${className}`}>
+      {demo ? <b className="mr-1 rounded bg-rose-500 px-1 text-white">데모 데이터</b> : null}
+      {weekLabel ? `${weekLabel} AI 추천 기준 · ` : ""}
+      <a href="https://www.genrank.com/ko-kr" target="_blank" rel="noopener" className="underline underline-offset-2">
+        출처: GenRank.com
+      </a>
+    </p>
+  );
+}
+
+export const DISCLAIMER = "AI 추천 순위이며 품질·판매 순위가 아닙니다. GenRank가 특정 브랜드를 보증하지 않습니다.";
+export const GAME_VALUE_NOTE = "게임 수입·가격은 GenRank 순위·점수로 게임에서 계산한 값이며 GenRank의 공식 수치가 아닙니다.";

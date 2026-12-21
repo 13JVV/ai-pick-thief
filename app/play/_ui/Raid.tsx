@@ -1,0 +1,230 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { RARITY } from "@/lib/economy/constants";
+import * as fmt from "@/lib/client/format";
+import { sfx } from "@/lib/client/sound";
+import { BrandCharacter, RarityBadge } from "@/app/_components/BrandCharacter";
+import { useGame } from "./store";
+import { useCategory, useNow } from "./hooks";
+import { Modal } from "./Modal";
+import { shareLink } from "./share";
+
+// ───────────── 털이 대상 고르기 ─────────────
+
+export function RaidTab() {
+  const targets = useGame((s) => s.targets);
+  const state = useGame((s) => s.state)!;
+  const startRaid = useGame((s) => s.startRaid);
+  const loadTargets = useGame((s) => s.loadTargets);
+  const now = useNow(1000);
+  const [friend, setFriend] = useState("");
+  const p = state.player;
+
+  useEffect(() => {
+    if (!targets) void loadTargets();
+  }, [targets, loadTargets]);
+
+  return (
+    <section className="px-3 pt-3 text-white">
+      <div className="flex items-center justify-between">
+        <h2 className="text-lg font-black">🦝 털이</h2>
+        <span className="text-[13px]">
+          🎟️ 티켓 {p.tickets}장 {p.nextTicketAt ? `· 다음 충전 ${fmt.duration(p.nextTicketAt - now)}` : ""}
+        </span>
+      </div>
+      <p className="mt-1 text-[13px] text-white/70">받침대의 브랜드를 집어 출구로 탈출하세요. 들고 있으면 느려지고(신화 −45%), 로봇·레이저에 닿으면 실패해요.</p>
+
+      <h3 className="mt-4 text-[15px] font-bold">AI 창고 6곳 <span className="text-[12px] font-normal text-white/60">· 그 AI가 유독 많이 추천한 브랜드가 있어요</span></h3>
+      {!targets ? (
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          {Array.from({ length: 6 }, (_, i) => (
+            <div key={i} className="skeleton h-28 rounded-2xl" />
+          ))}
+        </div>
+      ) : (
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          {targets.ai.map((a) => (
+            <button
+              key={a.aiId}
+              onClick={() => startRaid(`ai:${a.aiId}`)}
+              className="flex flex-col items-start rounded-2xl p-2.5 text-left shadow-[0_4px_0_rgba(0,0,0,0.35)] active:translate-y-0.5"
+              style={{ background: `linear-gradient(160deg, ${a.color}, #2a2340 130%)` }}
+              data-testid={`vault-${a.aiId}`}
+            >
+              <span className="text-[15px] font-black">{a.label} 창고</span>
+              <span className="text-[11px] text-white/80">
+                {a.tutorial ? "🎓 첫 털이: 함정 없음, 티켓 무료" : `난이도 ${"★".repeat(a.difficulty)}${"☆".repeat(6 - a.difficulty)}`}
+              </span>
+              <span className="mt-1 line-clamp-2 text-[11px] leading-4 text-white/90">
+                {a.top.map((t) => `${RARITY[t.rarity].label} ${t.name}`).join(" · ")}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      <h3 className="mt-5 text-[15px] font-bold">다른 플레이어 기지</h3>
+      {targets && targets.players.length === 0 && <p className="mt-1 text-[13px] text-white/60">아직 털 만한 기지가 없어요. AI 창고부터 털어 보세요!</p>}
+      <ul className="mt-2 space-y-2">
+        {targets?.players.map((t) => (
+          <li key={t.id} className="flex items-center gap-2 rounded-2xl bg-white/10 p-2.5">
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-bold">
+                {t.reason === "revenge" ? "😤 복수: " : t.reason === "rich" ? "💰 " : ""}
+                {t.nickname}
+              </p>
+              <p className="truncate text-[12px] text-white/70">
+                순자산 🪙{fmt.coins(t.netWorth)} · {t.topUnits.map((u) => u.name).join(", ")}
+              </p>
+            </div>
+            <button
+              onClick={() => startRaid(`player:${t.id}`)}
+              disabled={t.shielded && t.reason !== "revenge"}
+              className="h-11 shrink-0 rounded-xl bg-amber-400 px-3 font-black text-ink disabled:bg-sky-300/40 disabled:text-white"
+            >
+              {t.shielded && t.reason !== "revenge" ? "🛡️ 보호막" : t.reason === "revenge" ? "복수(무료)" : "털기"}
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      <form
+        className="mt-4 flex gap-2"
+        onSubmit={async (e) => {
+          e.preventDefault();
+          const name = friend.trim();
+          if (!name) return;
+          const r = await fetch(`/api/base/${encodeURIComponent(name)}`);
+          const b = await r.json();
+          if (!r.ok) return useGame.getState().toast(b.error ?? "그 기지를 찾을 수 없어요", "bad");
+          await startRaid(`player:${b.id}`);
+        }}
+      >
+        <input
+          value={friend}
+          onChange={(e) => setFriend(e.target.value)}
+          placeholder="친구 닉네임으로 털기"
+          className="h-11 min-w-0 flex-1 rounded-xl bg-white px-3 text-ink"
+          maxLength={10}
+        />
+        <button className="h-11 rounded-xl bg-white/20 px-4 font-bold">찾기</button>
+      </form>
+    </section>
+  );
+}
+
+// ───────────── 미니게임 ─────────────
+
+export function RaidModal() {
+  const raid = useGame((s) => s.raid);
+  const result = useGame((s) => s.raidResult);
+  const endRaid = useGame((s) => s.endRaid);
+  const closeRaid = useGame((s) => s.closeRaid);
+  const sound = useGame((s) => s.sound);
+  const state = useGame((s) => s.state);
+  const cat = useCategory();
+  const host = useRef<HTMLDivElement>(null);
+  const [hud, setHud] = useState({ remaining: 0, carrying: false, locked: false });
+  const [picked, setPicked] = useState<string | null>(null);
+  const [ending, setEnding] = useState(false);
+  const ended = useRef(false);
+  const finish = (pedestal: number | null, outcome: "escaped" | "caught" | "timeout") => {
+    if (ended.current) return;
+    ended.current = true;
+    setEnding(true);
+    void endRaid(pedestal, outcome);
+  };
+
+  useEffect(() => {
+    if (!raid || !host.current) return;
+    ended.current = false;
+    let destroy: (() => void) | null = null;
+    let alive = true;
+    setPicked(null);
+    setEnding(false);
+    const silent = { pickup() {}, caught() {}, step() {} };
+    void import("@/game/raid-game").then(async ({ createRaidGame }) => {
+      if (!alive || !host.current) return;
+      destroy = await createRaidGame(host.current, {
+        layout: raid.layout,
+        units: raid.units.map((u) => ({ ...u, color: cat(u.category)?.color ?? "#999", icon: cat(u.category)?.icon ?? "❓" })),
+        onPick: (u) => setPicked(u.name),
+        onTick: (remaining, carrying, locked) => setHud((h) => (Math.ceil(h.remaining / 100) === Math.ceil(remaining / 100) && h.carrying === carrying && h.locked === locked ? h : { remaining, carrying, locked })),
+        onEnd: (pedestal, outcome) => finish(pedestal, outcome),
+        sound: sound ? { pickup: sfx.pickup, caught: sfx.caught, step: sfx.step } : silent,
+      });
+      if (!alive) destroy();
+    });
+    return () => {
+      alive = false;
+      destroy?.();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [raid?.id]);
+
+  if (!raid) return null;
+  const won = result?.result === "won";
+  const brandKey = result?.brand?.brandKey;
+  const c = brandKey ? cat(brandKey) : undefined;
+
+  return (
+    <div className="fixed inset-0 z-50 flex flex-col bg-[#14101f] text-white" role="dialog" aria-modal="true" aria-label="털이 미니게임">
+      <div className="flex items-center gap-2 px-3 pb-1 pt-[max(env(safe-area-inset-top),8px)]">
+        <b className="min-w-0 flex-1 truncate">🦝 {raid.targetNickname}</b>
+        <span className={`rounded-lg px-2 font-black tabular-nums ${hud.remaining < 5000 ? "bg-rose-500" : "bg-white/15"}`}>⏱ {(Math.max(0, hud.remaining) / 1000).toFixed(1)}초</span>
+      </div>
+      <div className="mx-3 h-2 overflow-hidden rounded-full bg-white/10">
+        <div className="h-full bg-amber-400" style={{ width: `${Math.max(0, hud.remaining / raid.layout.timeLimitMs) * 100}%` }} />
+      </div>
+      <p className="px-3 py-1 text-center text-[13px] text-white/80">
+        {hud.locked ? "🔒 출구가 잠겨 있어요(5초)" : hud.carrying ? `🎒 '${picked}' 들고 출구로! (느려졌어요)` : "브랜드가 놓인 받침대에 닿으면 집어요 · 화면을 끌거나 WASD/방향키"}
+      </p>
+      <div ref={host} className="relative min-h-0 flex-1 touch-none select-none" data-testid="raid-canvas" />
+
+      {(result || ending) && (
+        <Modal label="털이 결과" dark>
+          {!result ? (
+            <p className="py-8 text-center">서버가 결과를 확인하는 중…</p>
+          ) : (
+            <div className="text-center">
+              <p className="text-5xl">{won ? "🎉" : result.result === "practice" ? "🧪" : "🚨"}</p>
+              <h2 className="mt-2 text-xl font-black">{won ? "털이 성공!" : result.result === "practice" ? "시험 주행 끝" : "털이 실패"}</h2>
+              {won && result.brand && (
+                <div className="mt-3 flex flex-col items-center">
+                  <BrandCharacter color={c?.color ?? "#999"} icon={c?.icon ?? "❓"} rarity={result.brand.rarity} size={80} />
+                  <RarityBadge rarity={result.brand.rarity} className="mt-1" />
+                </div>
+              )}
+              <p className="mt-2 text-[15px] leading-relaxed">{result.message}</p>
+              <div className="mt-4 grid gap-2">
+                {won && state && (
+                  <button
+                    onClick={() =>
+                      shareLink(state.player.nickname, `${result.message} 내 창고도 털어 봐! (AI 픽 도둑)`)
+                    }
+                    className="h-12 rounded-xl bg-amber-400 font-black text-ink"
+                  >
+                    자랑하기 · 내 창고 털어봐 링크
+                  </button>
+                )}
+                <button onClick={closeRaid} className="h-12 rounded-xl bg-white/15 font-bold">
+                  기지로 돌아가기
+                </button>
+              </div>
+            </div>
+          )}
+        </Modal>
+      )}
+      {!result && !ending && (
+        <button
+          onClick={() => {
+            if (confirm("털이를 포기할까요? 티켓은 돌려받지 못해요.")) finish(null, "caught");
+          }}
+          className="absolute bottom-[max(env(safe-area-inset-bottom),12px)] right-3 h-11 rounded-xl bg-white/10 px-3 text-[13px]"
+        >
+          포기
+        </button>
+      )}
+    </div>
+  );
+}

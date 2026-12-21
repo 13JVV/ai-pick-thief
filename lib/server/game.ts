@@ -349,7 +349,9 @@ export async function raidTargets(id: string): Promise<RaidTargetsResponse> {
       modelName: v.modelName,
       difficulty: v.difficulty,
       color: v.color,
-      top: v.brandKeys.slice(0, 3).map((k) => ({ name: idx.get(k)?.name ?? "?", rarity: idx.get(k)?.rarity ?? "common" })),
+      top: (tutorial && v.aiId === "chatgpt" ? v.brandKeys.filter((k) => ["common", "rare"].includes(idx.get(k)?.rarity ?? "")) : v.brandKeys)
+        .slice(0, 3)
+        .map((k) => ({ name: idx.get(k)?.name ?? "?", rarity: idx.get(k)?.rarity ?? "common" })),
       tutorial: tutorial && v.aiId === "chatgpt",
     })),
     players: [...pick.values()].slice(0, 12),
@@ -381,10 +383,13 @@ export async function startRaid(id: string, target: string): Promise<RaidStartRe
         if (p.tickets === RAID.maxTickets - 1) p.ticketsAt = now;
       }
       const ai = AI_SERVICES.find((a) => a.id === v.aiId)!;
-      const units: RaidTargetUnit[] = v.brandKeys.flatMap((k, i) => {
+      // 튜토리얼 털이는 성공 보장이지만 경제가 깨지지 않게 일반·레어만 놓는다
+      const keys = tutorial ? v.brandKeys.filter((k) => ["common", "rare"].includes(idx.get(k)?.rarity ?? "")).slice(0, 3) : v.brandKeys;
+      const tutorialKeys = keys.length ? keys : v.brandKeys.slice(-2);
+      const units: RaidTargetUnit[] = tutorialKeys.flatMap((k, i) => {
         const b = idx.get(k);
         if (!b) return [];
-        return [{ unitId: k, brandKey: k, name: b.name, category: b.category, rarity: b.rarity, cosmetic: "none", pedestal: i, mentions: b.mentions?.[ai.id], trials: b.trials ? Math.round(b.trials / 6) : undefined }];
+        return [{ unitId: k, brandKey: k, name: b.name, category: b.category, rarity: b.rarity, cosmetic: "none", pedestal: tutorial ? i + 1 : i, mentions: b.mentions?.[ai.id], trials: b.trials ? Math.round(b.trials / 6) : undefined }];
       });
       raid = {
         id: raidId, attacker: p.id, targetType: "ai", targetId: v.aiId, targetNickname: `${v.label} 창고`, revenge: false,

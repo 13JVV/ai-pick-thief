@@ -17,3 +17,4 @@ playwright-report/
 next-env.d.ts
 .vercel
 .data-e2e/
+.claude/
