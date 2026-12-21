@@ -1,9 +1,15 @@
 "use client";
-import { ECONOMY, TRAIT } from "@/lib/economy/constants";
+import { useEffect, useRef } from "react";
+import { ECONOMY, RARITY, TRAIT } from "@/lib/economy/constants";
 import * as fmt from "@/lib/client/format";
-import { BrandCharacter, RarityBadge } from "@/app/_components/BrandCharacter";
+import * as fx from "@/lib/client/fx";
+import { BrandCharacter } from "@/app/_components/BrandCharacter";
+import { CoinIcon } from "@/app/_components/CoinIcon";
 import { useGame } from "./store";
 import { useCategory, useLiveCoins } from "./hooks";
+
+/** 환생할수록 간판이 바뀐다: 나무 → 은 → 금 → 네온 */
+const SIGNS = ["sign-wood", "sign-silver", "sign-gold", "sign-neon"] as const;
 
 export function BaseGrid() {
   const state = useGame((s) => s.state)!;
@@ -11,48 +17,99 @@ export function BaseGrid() {
   const cat = useCategory();
   const p = state.player;
   const bySlot = new Map(p.units.map((u) => [u.slot, u]));
+  const firstEmpty = Array.from({ length: p.slotCount }, (_, i) => i).find((i) => !bySlot.has(i));
+  useIncomeTicker();
 
   return (
     <section aria-label="내 기지" className="px-3 pt-3">
-      <div className="mb-1.5 flex items-center justify-between text-white">
-        <h2 className="text-[15px] font-black">
-          🏠 {p.nickname}의 가게 <span className="text-[12px] font-semibold text-white/60">({p.units.length}/{p.slotCount}칸)</span>
-        </h2>
-        <span className="text-[12px] text-white/70">순자산 🪙{fmt.coins(p.netWorth)}</span>
-      </div>
-      <div className="grid grid-cols-5 gap-1.5" data-testid="base-grid">
-        {Array.from({ length: p.slotCount }, (_, i) => {
-          const u = bySlot.get(i);
-          if (!u)
+      <div className="shop-wall relative overflow-hidden rounded-3xl px-2 pb-2 pt-3">
+        <div className="flex justify-center">
+          <h2 className={`${SIGNS[Math.min(p.rebirths, SIGNS.length - 1)]} relative rounded-xl px-4 py-1 text-center text-[15px] font-black leading-5`}>
+            {p.nickname}의 가게
+            {p.rebirths > 0 && <span className="ml-1 text-[11px]">★{p.rebirths}</span>}
+          </h2>
+        </div>
+        <div className="mt-1.5 flex items-center justify-between px-1 text-[11px] font-semibold text-white/75">
+          <span>
+            진열대 {p.units.length}/{p.slotCount}칸
+          </span>
+          <span className="inline-flex items-center gap-0.5">
+            순자산 <CoinIcon size={12} /> {fmt.coins(p.netWorth)}
+          </span>
+        </div>
+        <div className="mt-1 grid grid-cols-5 gap-x-1 gap-y-2" data-testid="base-grid">
+          {Array.from({ length: p.slotCount }, (_, i) => {
+            const u = bySlot.get(i);
+            if (!u)
+              return (
+                <div key={i} className="flex aspect-[4/5] flex-col items-center justify-end" aria-label="빈 진열대">
+                  <span className={`mb-1 text-[18px] font-black ${i === firstEmpty ? "next-slot text-amber-200" : "text-white/15"}`}>+</span>
+                  <span className="pedestal pedestal-empty" />
+                </div>
+              );
+            const c = cat(u.category);
+            const rare = u.rarity !== "common";
             return (
-              <div key={i} className="flex aspect-[4/5] items-center justify-center rounded-xl border-2 border-dashed border-white/15 text-[11px] text-white/30">
-                빈 칸
-              </div>
+              <button
+                key={u.id}
+                onClick={() => openCard(u.brandKey, u.id)}
+                className="relative flex aspect-[4/5] flex-col items-center justify-end text-center"
+                aria-label={`${u.name} 정보 보기`}
+                data-testid="base-unit"
+                data-unit-id={u.id}
+              >
+                {u.traits.length > 0 && (
+                  <span className="absolute left-0 top-0 z-10 text-[10px] leading-none">{u.traits.map((t) => TRAIT[t].badge).join("")}</span>
+                )}
+                {u.vault && (
+                  <span className="vault-dome pointer-events-none absolute inset-x-0.5 bottom-[14px] top-0.5 z-10" title="금고: 털리지 않아요">
+                    <span className="absolute right-0.5 top-0 text-[11px]">🔒</span>
+                  </span>
+                )}
+                <span className="relative z-[1] -mb-2">
+                  <BrandCharacter category={u.category} name={u.name} color={c?.color} rarity={u.rarity} cosmetic={u.cosmetic} size={50} seed={i} sleepy={!u.inSnapshot} animate={u.inSnapshot} />
+                </span>
+                <span className="pedestal" style={rare ? { ["--rim" as string]: RARITY[u.rarity].color } : undefined} />
+                <span className="name-plate mt-0.5 line-clamp-1 w-full rounded px-0.5 text-[10px] font-bold leading-[14px]">{u.name}</span>
+                <span className="text-[10px] font-black leading-3 text-emerald-300 tabular-nums">+{fmt.rate(u.income)}/초</span>
+              </button>
             );
-          const c = cat(u.category);
-          return (
-            <button
-              key={u.id}
-              onClick={() => openCard(u.brandKey, u.id)}
-              className="pop relative flex aspect-[4/5] flex-col items-center justify-start rounded-xl bg-paper px-0.5 pt-0.5 text-center shadow-[0_3px_0_rgba(0,0,0,0.35)]"
-              aria-label={`${u.name} 정보 보기`}
-              data-testid="base-unit"
-            >
-              {u.vault && <span className="absolute right-0.5 top-0.5 text-[12px]" title="금고">🔐</span>}
-              <BrandCharacter color={c?.color ?? "#999"} icon={c?.icon ?? "❓"} rarity={u.rarity} cosmetic={u.cosmetic} size={42} seed={i} sleepy={!u.inSnapshot} />
-              <span className="line-clamp-1 w-full text-[11px] font-bold leading-4">{u.name}</span>
-              <span className="flex items-center gap-0.5">
-                <RarityBadge rarity={u.rarity} className="!text-[10px] !leading-4" />
-                <span className="text-[10px]">{u.traits.map((t) => TRAIT[t].badge).join("")}</span>
-              </span>
-              <span className="text-[10px] font-bold text-emerald-700 tabular-nums">+{fmt.rate(u.income)}/초</span>
-            </button>
-          );
-        })}
+          })}
+        </div>
       </div>
-      <p className="mt-1.5 text-[11px] text-white/50">브랜드를 누르면 AI 6곳의 추천 수·8주 순위·금고·판매를 볼 수 있어요. 금고 {ECONOMY.vaultSlots}칸은 털리지 않아요.</p>
+      {p.units.length <= 2 && (
+        <p className="mt-1.5 text-[11px] text-white/50">브랜드를 누르면 AI 6곳의 추천 수와 8주 순위를 볼 수 있어요. 금고 {ECONOMY.vaultSlots}칸은 털리지 않아요.</p>
+      )}
     </section>
   );
+}
+
+/**
+ * 방치형 수입을 눈으로: 진열대 브랜드를 돌아가며 "+N"을 띄운다.
+ * N 은 그 브랜드가 지난번 표시 뒤로 실제로 번 코인이라 화면에 뜬 숫자의 합이 실제 수입과 같다.
+ */
+function useIncomeTicker() {
+  const units = useGame((s) => s.state?.player.units ?? []);
+  const tab = useGame((s) => s.tab);
+  const ref = useRef({ units, i: 0 });
+  ref.current.units = units;
+  useEffect(() => {
+    if (tab !== "base") return;
+    const STEP = 650;
+    const id = setInterval(() => {
+      if (document.visibilityState !== "visible" || fx.reducedMotion()) return;
+      const list = ref.current.units.filter((u) => u.inSnapshot && u.income > 0);
+      if (!list.length) return;
+      const u = list[ref.current.i++ % list.length];
+      const el = document.querySelector(`[data-unit-id="${u.id}"] svg`);
+      const at = fx.centerOf(el);
+      if (!at || at.y < 0 || at.y > innerHeight) return;
+      const earned = (u.income * STEP * list.length) / 1000;
+      void fx.floatText({ x: at.x, y: at.y - 16 }, `+${fmt.rate(earned)}`, { size: 12, rise: 26 });
+      fx.squash(document.getElementById("hud-coin"), 0.35);
+    }, STEP);
+    return () => clearInterval(id);
+  }, [tab]);
 }
 
 export function RebirthPanel() {

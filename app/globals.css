@@ -10,7 +10,8 @@
 
 html,
 body {
-  background: #2a2340;
+  background: radial-gradient(900px 520px at 50% -120px, #4a3a7a 0%, rgba(42, 35, 64, 0) 70%), #2a2340;
+  background-attachment: fixed;
   color: var(--color-ink);
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
@@ -52,6 +53,114 @@ button:disabled {
 .belt-floor {
   background: repeating-linear-gradient(90deg, #4a4166 0 20px, #3b3355 20px 40px);
   animation: belt-stripes 1.5s linear infinite;
+}
+
+/* 컨베이어 기계: 어두운 진열장 + 아래 벨트(움직이는 줄무늬와 롤러) */
+.belt-machine {
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.08), transparent 60%),
+    linear-gradient(#352c58, #241d3e);
+  box-shadow:
+    inset 0 0 0 2px #1a1430,
+    inset 0 6px 14px rgba(0, 0, 0, 0.35),
+    0 4px 0 #1a1430;
+}
+.belt-track {
+  background:
+    linear-gradient(#5b5280, #5b5280) top / 100% 2px no-repeat,
+    radial-gradient(circle at 10px 16px, #6c6491 0 3px, #2a2342 3.5px, transparent 4px) 0 0 / 20px 22px repeat-x,
+    repeating-linear-gradient(90deg, #3f3762 0 14px, #352e55 14px 28px);
+  box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.25);
+  animation: belt-stripes 1.5s linear infinite;
+}
+.spotlight {
+  background: radial-gradient(60% 75% at 50% 100%, rgba(253, 224, 71, 0.5), rgba(253, 224, 71, 0) 70%);
+}
+
+/* 가게: 줄무늬 벽지 + 나무 바닥 */
+.shop-wall {
+  background:
+    linear-gradient(transparent 0 70%, rgba(0, 0, 0, 0.18)),
+    repeating-linear-gradient(90deg, #3e3366 0 18px, #393062 18px 36px);
+  box-shadow:
+    inset 0 0 0 2px #1a1430,
+    0 4px 0 #1a1430;
+}
+.sign-wood {
+  color: #fff6e0;
+  background: linear-gradient(#b9773d, #8b5427);
+  box-shadow:
+    inset 0 2px 0 rgba(255, 255, 255, 0.25),
+    0 0 0 2px #241a38,
+    0 3px 0 #241a38;
+}
+.sign-silver {
+  color: #1e1b2e;
+  background: linear-gradient(#f1f5f9, #a8b3c4);
+  box-shadow:
+    inset 0 2px 0 #fff,
+    0 0 0 2px #241a38,
+    0 3px 0 #241a38;
+}
+.sign-gold {
+  color: #3b2300;
+  background: linear-gradient(#fde68a, #e0a10e);
+  box-shadow:
+    inset 0 2px 0 #fff7cc,
+    0 0 0 2px #241a38,
+    0 3px 0 #241a38,
+    0 0 16px rgba(253, 224, 71, 0.5);
+}
+.sign-neon {
+  color: #fff;
+  background: #1b1233;
+  text-shadow:
+    0 0 6px #f0abfc,
+    0 0 14px #c084fc;
+  box-shadow:
+    0 0 0 2px #f0abfc,
+    0 0 18px #c084fc,
+    inset 0 0 12px rgba(192, 132, 252, 0.6);
+}
+.pedestal {
+  display: block;
+  width: 86%;
+  height: 12px;
+  border-radius: 50%;
+  background: linear-gradient(#efe4ff, #b9a9dc);
+  box-shadow:
+    0 0 0 2px #241a38,
+    0 3px 0 2px var(--rim, #6b5a96);
+}
+.pedestal-empty {
+  background: rgba(255, 255, 255, 0.08);
+  box-shadow:
+    0 0 0 2px rgba(255, 255, 255, 0.12),
+    0 3px 0 2px rgba(0, 0, 0, 0.2);
+}
+.name-plate {
+  color: #241a38;
+  background: #fff8ec;
+  box-shadow: 0 1px 0 #241a38;
+}
+.vault-dome {
+  border-radius: 999px 999px 10px 10px;
+  border: 2px solid rgba(165, 243, 252, 0.7);
+  background: linear-gradient(120deg, rgba(165, 243, 252, 0.22), rgba(165, 243, 252, 0.05) 45%, rgba(255, 255, 255, 0.18) 55%, rgba(165, 243, 252, 0.06));
+}
+@keyframes next-slot {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.5;
+  }
+  50% {
+    transform: scale(1.25);
+    opacity: 1;
+  }
+}
+.next-slot {
+  animation: next-slot 1.4s ease-in-out infinite;
 }
 
 @keyframes pop {
@@ -180,7 +289,9 @@ button:disabled {
   .m-bob,
   .m-spin,
   .m-twinkle,
-  .rarity-mythic {
+  .rarity-mythic,
+  .belt-track,
+  .next-slot {
     animation: none;
   }
 }
