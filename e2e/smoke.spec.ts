@@ -49,12 +49,13 @@ test("튜토리얼: 무료 브랜드 구매 → 첫 털이 성공", async ({ pag
   await expect(canvas).toBeVisible();
   await canvas.click({ position: { x: 5, y: 5 } }).catch(() => {});
   await page.waitForTimeout(400);
-  // 입구(3, 7.25) → 받침대 (2, 2): 위로 약 294px, 왼쪽 56px (179px/초)
-  await hold(page, "KeyW", 1750);
-  await hold(page, "KeyA", 380);
+  // 입구(3, 7.25) → 받침대 (2, 2). 키를 누른 시간은 조금씩 어긋나므로 거리를 맞추지 않고
+  // 받침대 줄(x≈2)로 옮긴 뒤 위로 끝까지 달려 지나가며 집고, 벽에 막혀 멈춘다(179px/초, 집기 반경 26px).
+  await hold(page, "KeyA", 300);
+  await hold(page, "KeyW", 2600);
   await expect(page.getByText(/들고 출구로/)).toBeVisible({ timeout: 3000 });
-  await hold(page, "KeyD", 380);
-  await hold(page, "KeyS", 2600);
+  await hold(page, "KeyD", 300);
+  await hold(page, "KeyS", 3400);
   await expect(page.getByRole("heading", { name: "털이 성공!" })).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText(/번 중 \d+번 추천한/)).toBeVisible();
   await page.getByRole("button", { name: "기지로 돌아가기" }).click();

@@ -1,8 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { RARITY } from "@/lib/economy/constants";
+import { RARITY, type Cosmetic } from "@/lib/economy/constants";
 import * as fmt from "@/lib/client/format";
 import { sfx } from "@/lib/client/sound";
+import { reducedMotion } from "@/lib/client/fx";
+import { loadImage, svgToDataUrl } from "@/lib/client/mascot-image";
 import { BrandCharacter, RarityBadge } from "@/app/_components/BrandCharacter";
 import { useGame } from "./store";
 import { useCategory, useNow } from "./hooks";
@@ -125,6 +127,7 @@ export function RaidModal() {
   const state = useGame((s) => s.state);
   const cat = useCategory();
   const host = useRef<HTMLDivElement>(null);
+  const artHost = useRef<HTMLDivElement>(null);
   const [hud, setHud] = useState({ remaining: 0, carrying: false, locked: false });
   const [picked, setPicked] = useState<string | null>(null);
   const [ending, setEnding] = useState(false);
@@ -143,16 +146,25 @@ export function RaidModal() {
     let alive = true;
     setPicked(null);
     setEnding(false);
-    const silent = { pickup() {}, caught() {}, step() {} };
-    void import("@/game/raid-game").then(async ({ createRaidGame }) => {
+    const silent = { pickup() {}, caught() {}, step() {}, heartbeat() {} };
+    // 화면에 숨겨 그린 마스코트를 이미지로 바꿔 털이 장면 받침대에 올린다(실패하면 카테고리 아이콘)
+    const arts = Promise.all(
+      raid.units.map(async (u) => {
+        const svg = artHost.current?.querySelector<SVGSVGElement>(`[data-art="${CSS.escape(u.unitId)}"] svg`);
+        if (!svg) return undefined;
+        return loadImage(svgToDataUrl(svg, 128)).catch(() => undefined);
+      }),
+    );
+    void Promise.all([import("@/game/raid-game"), arts]).then(async ([{ createRaidGame }, images]) => {
       if (!alive || !host.current) return;
       destroy = await createRaidGame(host.current, {
         layout: raid.layout,
-        units: raid.units.map((u) => ({ ...u, color: cat(u.category)?.color ?? "#999", icon: cat(u.category)?.icon ?? "❓" })),
+        units: raid.units.map((u, i) => ({ ...u, color: cat(u.category)?.color ?? "#999", icon: cat(u.category)?.icon ?? "❓", art: images[i] })),
+        reducedMotion: reducedMotion(),
         onPick: (u) => setPicked(u.name),
         onTick: (remaining, carrying, locked) => setHud((h) => (Math.ceil(h.remaining / 100) === Math.ceil(remaining / 100) && h.carrying === carrying && h.locked === locked ? h : { remaining, carrying, locked })),
         onEnd: (pedestal, outcome) => finish(pedestal, outcome),
-        sound: sound ? { pickup: sfx.pickup, caught: sfx.caught, step: sfx.step } : silent,
+        sound: sound ? { pickup: sfx.pickup, caught: sfx.caught, step: sfx.step, heartbeat: sfx.heartbeat } : silent,
       });
       if (!alive) destroy();
     });
@@ -181,6 +193,13 @@ export function RaidModal() {
         {hud.locked ? "🔒 출구가 잠겨 있어요(5초)" : hud.carrying ? `🎒 '${picked}' 들고 출구로! (느려졌어요)` : "브랜드가 놓인 받침대에 닿으면 집어요 · 화면을 끌거나 WASD/방향키"}
       </p>
       <div ref={host} className="relative min-h-0 flex-1 touch-none select-none" data-testid="raid-canvas" />
+      <div ref={artHost} className="pointer-events-none fixed -left-[9999px] top-0" aria-hidden>
+        {raid.units.map((u) => (
+          <span key={u.unitId} data-art={u.unitId}>
+            <BrandCharacter category={u.category} name={u.name} color={cat(u.category)?.color} rarity={u.rarity} cosmetic={u.cosmetic as Cosmetic} size={96} />
+          </span>
+        ))}
+      </div>
 
       {(result || ending) && (
         <Modal label="털이 결과" dark>
