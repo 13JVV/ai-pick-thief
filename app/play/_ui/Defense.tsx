@@ -3,6 +3,7 @@ import { useState } from "react";
 import { BASE_GRID, DEFENSE, type DefenseType } from "@/lib/economy/constants";
 import { MAP, PEDESTALS } from "@/lib/economy/raid";
 import * as fmt from "@/lib/client/format";
+import { CoinIcon } from "@/app/_components/CoinIcon";
 import { useGame } from "./store";
 import { useLiveCoins } from "./hooks";
 
@@ -31,7 +32,7 @@ export function DefenseTab() {
       return;
     }
     setSelected(null);
-    if (!pick) return useGame.getState().toast("아래에서 방어물을 먼저 고르세요");
+    if (!pick) return useGame.getState().toast("위에서 방어물을 먼저 고르세요");
     if (await act({ type: "defense", action: "buy", defense: pick, x, y }, `${DEFENSE[pick].label}를 놓았어요`)) setPick(null);
   }
 
@@ -43,9 +44,36 @@ export function DefenseTab() {
           슬롯 {p.defenses.length}/{p.defenseSlotCount}
         </span>
       </div>
-      <p className="mt-1 text-[13px] text-white/70">다른 플레이어가 내 기지를 털러 오면 이 맵에서 뛰어요. 가운데 4줄(밝은 칸)에 놓을 수 있어요.</p>
+      <p className="mt-1 text-[13px] text-white/70">방어물을 고른 뒤 맵의 밝은 칸을 누르세요. 털러 온 사람은 이 맵에서 뛰어요.</p>
 
-      <div className="mx-auto mt-3 grid max-w-[336px] grid-cols-6 overflow-hidden rounded-xl border-4 border-[#1b1630]" style={{ aspectRatio: `${BASE_GRID.cols}/${BASE_GRID.rows}` }} data-testid="defense-grid">
+      <ul className="mt-2 grid grid-cols-5 gap-1.5" aria-label="방어물 고르기">
+        {(Object.keys(DEFENSE) as DefenseType[]).map((t) => {
+          const info = DEFENSE[t];
+          const afford = coins >= info.price;
+          return (
+            <li key={t}>
+              <button
+                onClick={() => setPick(pick === t ? null : t)}
+                disabled={full}
+                aria-pressed={pick === t}
+                className={`flex h-[76px] w-full flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-center ${pick === t ? "bg-amber-400 text-ink" : "bg-white/10"} disabled:opacity-40`}
+              >
+                <span className="text-xl leading-6">{info.icon}</span>
+                <b className="text-[12px] leading-4">{info.label}</b>
+                <span className={`flex items-center gap-0.5 text-[12px] font-black leading-4 ${afford || pick === t ? "" : "text-rose-300"}`}>
+                  <CoinIcon size={12} />
+                  {fmt.coins(info.price)}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+      <p className="mt-1.5 min-h-5 text-center text-[13px] text-amber-200" aria-live="polite">
+        {full ? "슬롯이 가득 찼어요. 환생하면 1개 늘어요." : pick ? `${DEFENSE[pick].label}: ${DEFENSE[pick].desc}` : ""}
+      </p>
+
+      <div className="mx-auto mt-1 grid max-w-[296px] grid-cols-6 overflow-hidden rounded-xl border-4 border-[#1b1630]" style={{ aspectRatio: `${BASE_GRID.cols}/${BASE_GRID.rows}` }} data-testid="defense-grid">
         {Array.from({ length: MAP.rows }, (_, y) =>
           Array.from({ length: MAP.cols }, (_, x) => {
             const i = at.get(`${x},${y}`);
@@ -57,10 +85,10 @@ export function DefenseTab() {
                 key={`${x},${y}`}
                 onClick={() => onCell(x, y)}
                 disabled={!ok}
-                className={`relative flex aspect-square items-center justify-center text-xl ${(x + y) % 2 ? "bg-[#3b3355]" : "bg-[#433a60]"} ${ok ? "ring-1 ring-inset ring-white/10" : "opacity-60"} ${moving === i || selected === i ? "ring-2 ring-amber-300" : ""}`}
+                className={`relative flex aspect-square items-center justify-center text-xl ${(x + y) % 2 ? "bg-[#3b3355]" : "bg-[#433a60]"} ${ok ? (pick || moving !== null ? "ring-1 ring-inset ring-amber-300/60" : "ring-1 ring-inset ring-white/10") : "opacity-60"} ${moving === i || selected === i ? "ring-2 ring-amber-300" : ""}`}
                 aria-label={d ? DEFENSE[d.type].label : ok ? `빈 칸 ${x + 1},${y + 1}` : "놓을 수 없는 칸"}
               >
-                {d ? DEFENSE[d.type].icon : ped ? <span className="text-[11px] text-white/40">받침대</span> : y === MAP.rows - 1 && x === 3 ? <span className="text-[11px] text-emerald-300">출구</span> : ""}
+                {d ? DEFENSE[d.type].icon : ped ? <span className="text-[11px] text-white/60">받침대</span> : y === MAP.rows - 1 && x === 3 ? <span className="text-[11px] text-emerald-300">출구</span> : ""}
               </button>
             );
           }),
@@ -93,29 +121,6 @@ export function DefenseTab() {
         </div>
       )}
 
-      <ul className="mt-4 grid grid-cols-1 gap-2">
-        {(Object.keys(DEFENSE) as DefenseType[]).map((t) => {
-          const info = DEFENSE[t];
-          const afford = coins >= info.price;
-          return (
-            <li key={t}>
-              <button
-                onClick={() => setPick(pick === t ? null : t)}
-                disabled={full}
-                className={`flex w-full items-center gap-3 rounded-2xl p-2.5 text-left ${pick === t ? "bg-amber-400 text-ink" : "bg-white/10"} disabled:opacity-40`}
-              >
-                <span className="text-2xl">{info.icon}</span>
-                <span className="min-w-0 flex-1">
-                  <b>{info.label}</b>
-                  <span className="block text-[12px] opacity-80">{info.desc}</span>
-                </span>
-                <span className={`font-black ${afford ? "" : "text-rose-300"}`}>🪙{fmt.coins(info.price)}</span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-      {full && <p className="mt-2 text-[13px] text-white/70">슬롯이 가득 찼어요. 환생하면 슬롯이 1개 늘어요.</p>}
       <button onClick={() => startRaid("self:me")} className="mt-4 h-12 w-full rounded-xl bg-white/15 font-bold">
         🧪 내 기지 시험 주행 (티켓 안 씀)
       </button>
