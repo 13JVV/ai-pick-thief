@@ -32,9 +32,9 @@ export default async function OG() {
 
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: "linear-gradient(160deg, #4a3a7a, #241d3e 70%)", color: "white", padding: "40px 56px 32px", fontFamily: "KR" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: "linear-gradient(160deg, #ffd3b8, #fff6ea 62%)", color: "#3d2a24", padding: "40px 56px 32px", fontFamily: "KR" }}>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-          <div style={{ fontSize: 92, color: "#fcd34d" }}>{title}</div>
+          <div style={{ fontSize: 92, color: "#b8461f" }}>{title}</div>
           <div style={{ display: "flex", flexDirection: "column", alignItems: "flex-end", fontSize: 32 }}>
             {lines.map((l) => (
               <div key={l}>{l}</div>
@@ -43,17 +43,17 @@ export default async function OG() {
         </div>
         <div style={{ display: "flex", gap: 24, marginTop: 24 }}>
           {top.map((t) => (
-            <div key={t.label} style={{ display: "flex", flex: 1, flexDirection: "column", alignItems: "center", background: "rgba(0,0,0,0.28)", borderRadius: 28, padding: "12px 6px 14px", border: `5px solid ${RARITY.mythic.color}` }}>
+            <div key={t.label} style={{ display: "flex", flex: 1, flexDirection: "column", alignItems: "center", background: "#ffffff", borderRadius: 28, padding: "12px 6px 14px", border: `5px solid ${RARITY.mythic.color}` }}>
               {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
               <img src={t.art} width={200} height={200} />
               <div style={{ fontSize: 32, marginTop: 4 }}>{t.name}</div>
-              <div style={{ fontSize: 24, color: "#fcd34d" }}>{t.label}</div>
+              <div style={{ fontSize: 24, color: "#b8461f" }}>{t.label}</div>
             </div>
           ))}
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "auto" }}>
-          <div style={{ fontSize: 22, color: "rgba(255,255,255,0.75)" }}>{foot}</div>
-          <div style={{ display: "flex", background: "#fbbf24", color: "#1e1b2e", fontSize: 30, borderRadius: 20, padding: "12px 24px" }}>{cta}</div>
+          <div style={{ fontSize: 22, color: "#6f5a51" }}>{foot}</div>
+          <div style={{ display: "flex", background: "#ffb08a", color: "#3a2620", fontSize: 30, borderRadius: 20, padding: "12px 24px" }}>{cta}</div>
         </div>
       </div>
     ),

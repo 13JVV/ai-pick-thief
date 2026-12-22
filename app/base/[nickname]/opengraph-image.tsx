@@ -44,8 +44,8 @@ export default async function OG({ params }: { params: Promise<{ nickname: strin
 
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: "linear-gradient(160deg, #4a3a7a, #241d3e 70%)", color: "white", padding: "44px 56px 32px", fontFamily: "KR" }}>
-        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 30, color: "#fcd34d" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", background: "linear-gradient(160deg, #ffd3b8, #fff6ea 62%)", color: "#3d2a24", padding: "44px 56px 32px", fontFamily: "KR" }}>
+        <div style={{ display: "flex", justifyContent: "space-between", fontSize: 30, color: "#b8461f" }}>
           <div>{sub}</div>
           <div>AI 픽 도둑</div>
         </div>
@@ -54,7 +54,7 @@ export default async function OG({ params }: { params: Promise<{ nickname: strin
         <div style={{ display: "flex", marginTop: 20, justifyContent: "space-between" }}>
           <div style={{ display: "flex", gap: 18 }}>
             {top.map((u, i) => (
-              <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 214, background: "rgba(0,0,0,0.28)", borderRadius: 26, padding: "14px 6px 12px", border: `5px solid ${u.color}` }}>
+              <div key={i} style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 214, background: "#ffffff", borderRadius: 26, padding: "14px 6px 12px", border: `5px solid ${u.color}` }}>
                 {/* eslint-disable-next-line @next/next/no-img-element, jsx-a11y/alt-text */}
                 <img src={u.art} width={170} height={170} />
                 <div style={{ fontSize: 24, marginTop: 6 }}>{u.name}</div>
@@ -65,25 +65,25 @@ export default async function OG({ params }: { params: Promise<{ nickname: strin
           <div style={{ display: "flex", flexDirection: "column", width: 360 }}>
             {stats.map(([k, v]) => (
               <div key={k} style={{ display: "flex", justifyContent: "space-between", fontSize: 28, marginBottom: 6 }}>
-                <div style={{ color: "rgba(255,255,255,0.7)" }}>{k}</div>
+                <div style={{ color: "#6f5a51" }}>{k}</div>
                 <div>{v}</div>
               </div>
             ))}
             <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
               {cells.map((c, i) => {
                 const s = cells.length > 15 ? 22 : 34;
-                return <div key={i} style={{ width: (360 - 24) / 5, height: s, borderRadius: 8, background: c || "rgba(0,0,0,0.35)" }} />;
+                return <div key={i} style={{ width: (360 - 24) / 5, height: s, borderRadius: 8, background: c || "#f3dcca" }} />;
               })}
             </div>
           </div>
         </div>
 
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginTop: "auto" }}>
-          <div style={{ display: "flex", flexDirection: "column", fontSize: 22, color: "rgba(255,255,255,0.75)" }}>
+          <div style={{ display: "flex", flexDirection: "column", fontSize: 22, color: "#6f5a51" }}>
             <div>{leader}</div>
             <div style={{ marginTop: 4 }}>{foot}</div>
           </div>
-          <div style={{ display: "flex", background: "#fbbf24", color: "#1e1b2e", fontSize: 30, borderRadius: 20, padding: "12px 24px" }}>{cta}</div>
+          <div style={{ display: "flex", background: "#ffb08a", color: "#3a2620", fontSize: 30, borderRadius: 20, padding: "12px 24px" }}>{cta}</div>
         </div>
       </div>
     ),
