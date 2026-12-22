@@ -22,9 +22,11 @@ import {
   rebirth,
   refreshTickets,
   rumorBoostAt,
+  rushAvailable,
   sell,
   setVault,
   slotCount,
+  startRush,
   unitIncome,
   unitPrice,
   unitStats,
@@ -50,9 +52,16 @@ export interface UnitView extends Unit {
 export interface WeeklyEvent {
   week: string;
   weekLabel: string;
-  promoted: { name: string; from: Rarity; to: Rarity }[];
-  demoted: { name: string; from: Rarity; to: Rarity }[];
-  newLeaders: { category: string; label: string; name: string; previous: string | null }[];
+  promoted: RankChange[];
+  demoted: RankChange[];
+}
+
+export interface RankChange {
+  name: string;
+  category: string;
+  cosmetic: Unit["cosmetic"];
+  from: Rarity;
+  to: Rarity;
 }
 
 export interface PlayerView {
@@ -85,6 +94,8 @@ export interface PlayerView {
   weekSet: { keys: string[]; got: string[]; gift: string[]; done: boolean; mult: number };
   /** 오늘 털린 횟수 / 하루 상한 */
   losses: { today: number; max: number };
+  /** 급상승 러시: 이번 주에 쓸 수 있는지, 진행 구간 */
+  rush: { available: boolean; from: number; until: number };
 }
 
 /** 자리를 비운 사이 일어난 일(다시 들어왔을 때 한 번 보여 줌) */
@@ -98,6 +109,8 @@ export interface AwayReport {
 
 export interface StateResponse {
   now: number;
+  /** 서버가 쓰는 스냅숏의 주. 화면이 들고 있는 것과 다르면 스냅숏을 다시 받는다 */
+  week: string;
   player: PlayerView;
   offline?: AwayReport;
   event?: WeeklyEvent;
@@ -160,6 +173,9 @@ function newPlayer(id: string, now: number, week: string): Player {
     weekSetDone: false,
     lossDay: "",
     lossCount: 0,
+    rushWeek: "",
+    rushFrom: 0,
+    rushUntil: 0,
     version: 0,
   };
 }
@@ -182,22 +198,15 @@ export async function createPlayer(id: string): Promise<Player> {
 /** 주간 시즌 교체: 보유 브랜드 등급을 이번 주 데이터로 재평가하고 주간 기록을 초기화 */
 function applyWeek(p: Player, snap: Snapshot, idx: BrandIndex): WeeklyEvent | undefined {
   if (p.seenEventWeek === snap.week) return undefined;
-  const ev: WeeklyEvent = { week: snap.week, weekLabel: snap.weekLabel, promoted: [], demoted: [], newLeaders: [] };
+  const ev: WeeklyEvent = { week: snap.week, weekLabel: snap.weekLabel, promoted: [], demoted: [] };
   const order: Rarity[] = ["common", "rare", "epic", "legendary", "mythic"];
   for (const u of p.units) {
     const r = unitStats(u, idx).rarity;
     if (r !== u.lastRarity) {
-      (order.indexOf(r) > order.indexOf(u.lastRarity) ? ev.promoted : ev.demoted).push({ name: u.name, from: u.lastRarity, to: r });
+      (order.indexOf(r) > order.indexOf(u.lastRarity) ? ev.promoted : ev.demoted).push({ name: u.name, category: u.category, cosmetic: u.cosmetic, from: u.lastRarity, to: r });
     }
     u.lastRarity = r;
     u.lastWeek = snap.week;
-  }
-  for (const c of snap.categories) {
-    const lead = c.brands.find((b) => b.rank === 1);
-    if (lead && lead.previousRank !== 1) {
-      const prev = c.brands.find((b) => b.previousRank === 1);
-      ev.newLeaders.push({ category: c.key, label: c.label, name: lead.name, previous: prev?.name ?? null });
-    }
   }
   p.seenEventWeek = snap.week;
   p.week = snap.week;
@@ -245,6 +254,7 @@ function view(p: Player, snap: Snapshot, idx: BrandIndex, now: number, revengeNa
       mult: WEEK_SET.mult,
     },
     losses: { today: lossesToday(p, now), max: RAID.maxLossesPerDay },
+    rush: { available: rushAvailable(p, snap.week), from: p.rushFrom, until: p.rushUntil },
   };
 }
 
@@ -282,6 +292,7 @@ export async function withPlayer<T>(
         result,
         state: {
           now,
+          week: snap.week,
           player: view(p, snap, idx, now, names),
           ...(wasOfflineMs > ECONOMY.onlineGraceMs ? awayReport(p, lastSeen, Math.floor(got.offline + got.online), wasOfflineMs) : {}),
           ...(event ? { event } : {}),
@@ -318,6 +329,7 @@ export const actions = {
   vault: (id: string, unitId: string, on: boolean) => withPlayer(id, (p) => setVault(p, unitId, on)),
   move: (id: string, unitId: string, slot: number) => withPlayer(id, (p) => moveUnit(p, unitId, slot)),
   rebirth: (id: string) => withPlayer(id, (p, { idx, now }) => rebirth(p, idx, now)),
+  rush: (id: string) => withPlayer(id, (p, { snap, now }) => startRush(p, snap.week, now)),
   tutorial: (id: string, step: number) =>
     withPlayer(id, (p) => {
       if (Number.isInteger(step) && step > p.tutorialStep && step <= 99) p.tutorialStep = step;

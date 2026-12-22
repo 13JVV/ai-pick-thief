@@ -159,4 +159,29 @@ describe("플레이어 간 털이", () => {
     expect(state.player.weekSet.keys).toHaveLength(12);
     expect(state.player.weekSet.got.slice(0, 2)).toEqual(state.player.weekSet.gift);
   });
+
+  it("새 주가 오면 발표 이벤트에 내 브랜드 승급이 실리고, 러시는 주 1번만 시작된다", async () => {
+    const { loadSnapshot, clearSnapshotCache } = await import("./snapshot-service");
+    const { snap } = await loadSnapshot();
+    const before = (await game.actions.state("hana")).state;
+    const unit = before.player.units.find((u) => u.rarity !== "mythic")!;
+    // 내 브랜드 하나가 1위가 된 다음 주 스냅숏
+    const next = structuredClone(snap!);
+    next.week = "2099-01-04";
+    next.weekLabel = "2099-01주";
+    for (const c of next.categories) for (const b of c.brands) if (b.key === unit.brandKey) b.rarity = "mythic";
+    await store.saveSnapshot(next);
+    clearSnapshotCache();
+    const { state } = await game.actions.state("hana");
+    expect(state.week).toBe(next.week);
+    expect(state.event?.promoted).toContainEqual(expect.objectContaining({ name: unit.name, to: "mythic" }));
+    expect((await game.actions.state("hana")).state.event).toBeUndefined();
+
+    await expect(game.actions.rush("hana")).rejects.toThrow("첫 털이");
+    await game.actions.tutorial("hana", 3);
+    const rush = (await game.actions.rush("hana")).state.player.rush;
+    expect(rush.available).toBe(false);
+    expect(rush.until - rush.from).toBe(30 * 60_000);
+    await expect(game.actions.rush("hana")).rejects.toThrow("이미");
+  });
 });

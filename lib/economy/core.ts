@@ -1,6 +1,6 @@
 // 경제 규칙 순수 함수. 서버 API(서버 권위)와 화면(예측 표시)이 같이 쓴다.
 import type { BrandSnap, Snapshot } from "../genrank/snapshot.ts";
-import { COSMETIC, CONVEYOR, ECONOMY, RAID, RARITY, REBIRTH, RARITIES, BASE_GRID, WEEK_SET, type Cosmetic, type Rarity, type Trait } from "./constants.ts";
+import { COSMETIC, CONVEYOR, ECONOMY, RAID, RARITY, REBIRTH, RARITIES, RUSH, BASE_GRID, WEEK_SET, type Cosmetic, type Rarity, type Trait } from "./constants.ts";
 import { seeded } from "./random.ts";
 import type { Player, Unit } from "./types.ts";
 
@@ -130,6 +130,9 @@ export function normalizePlayer(p: Player): Player {
   p.weekSetDone ??= false;
   p.lossDay ??= "";
   p.lossCount ??= 0;
+  p.rushWeek ??= "";
+  p.rushFrom ??= 0;
+  p.rushUntil ??= 0;
   return p;
 }
 
@@ -138,6 +141,46 @@ export const kstDay = (t: number) => new Date(t + 9 * 3600_000).toISOString().sl
 
 export function lossesToday(p: Pick<Player, "lossDay" | "lossCount">, now: number): number {
   return p.lossDay === kstDay(now) ? p.lossCount : 0;
+}
+
+// ───────────── 주간 발표·급상승 러시 ─────────────
+
+export interface Leader {
+  category: string;
+  label: string;
+  key: string;
+  name: string;
+  /** 지난주 1위(100위 밖으로 나갔으면 null) */
+  previous: string | null;
+  changed: boolean;
+}
+
+/** 카테고리별 이번 주 1위. 1위가 바뀐 카테고리를 먼저 보여 준다 */
+export function weeklyLeaders(s: Pick<Snapshot, "categories">): Leader[] {
+  const all = s.categories.flatMap((c) => {
+    const lead = c.brands.find((b) => b.rank === 1);
+    if (!lead) return [];
+    const prev = c.brands.find((b) => b.previousRank === 1);
+    return [{ category: c.key, label: c.label, key: lead.key, name: lead.name, previous: prev?.name ?? null, changed: lead.previousRank !== 1 }];
+  });
+  return [...all.filter((l) => l.changed), ...all.filter((l) => !l.changed)];
+}
+
+export const rushAvailable = (p: Pick<Player, "rushWeek" | "tutorialStep">, week: string) => p.rushWeek !== week && p.tutorialStep >= RUSH.minTutorialStep;
+
+/** 그 칸이 내 러시 구간에 나온 칸인지. 서버의 구매 검증과 화면이 같은 식을 쓴다 */
+export const rushSlot = (p: Pick<Player, "rushFrom" | "rushUntil">, slot: number) => {
+  const t = slot * CONVEYOR.intervalMs;
+  return t >= p.rushFrom && t < p.rushUntil;
+};
+
+export function startRush(p: Player, week: string, now: number) {
+  if (p.tutorialStep < RUSH.minTutorialStep) throw new GameError("rush_locked", "첫 털이에 성공하면 급상승 러시를 시작할 수 있어요");
+  if (p.rushWeek === week) throw new GameError("rush_used", "이번 주 급상승 러시는 이미 썼어요. 다음 주에 또 만나요");
+  p.rushWeek = week;
+  // 이미 벨트 위에 보이는 칸은 바꾸지 않고 다음 칸부터
+  p.rushFrom = (slotAt(now) + 1) * CONVEYOR.intervalMs;
+  p.rushUntil = p.rushFrom + RUSH.lengthMs;
 }
 
 // ───────────── 소문 부스터 (인용 출처) ─────────────
@@ -253,8 +296,8 @@ export function pickRarity(r: number, slot: number): Rarity {
   return "common";
 }
 
-/** 컨베이어 칸 번호 → 그 칸에 흐르는 브랜드. 모든 플레이어에게 같은 결과(서버가 구매를 검증할 수 있음). */
-export function conveyorItem(s: Snapshot, slot: number): ConveyorItem | null {
+/** 컨베이어 칸 번호 → 그 칸에 흐르는 브랜드. 같은 입력이면 늘 같은 결과(서버가 구매를 검증할 수 있음). rush 는 내 급상승 러시 구간인지 */
+export function conveyorItem(s: Snapshot, slot: number, rush = false): ConveyorItem | null {
   const rand = seeded(s.week, "conveyor", slot);
   const redCarpet = slot % CONVEYOR.redCarpetEverySlots === 0;
   let rarity: Rarity = redCarpet ? "legendary" : pickRarity(rand(), slot);
@@ -266,6 +309,10 @@ export function conveyorItem(s: Snapshot, slot: number): ConveyorItem | null {
   if (redCarpet) {
     pool = cats.flatMap((c) => c.brands.filter((b) => b.traits.includes("rising") && b.rank <= 10));
     if (pool.length) rarity = pool[0].rarity;
+  }
+  // 러시: 등급은 그대로 두고 그 등급의 급상승 브랜드로 바꿔 준다(없으면 평소대로)
+  if (!pool.length && rush && seeded(s.week, "rush", slot)() < RUSH.share) {
+    pool = cats.flatMap((c) => c.brands.filter((b) => b.rarity === rarity && b.traits.includes("rising")));
   }
   // 같은 등급 안에서 일정 확률로 이번 주 세트 브랜드(등급 확률은 그대로)
   if (!pool.length && setRoll < WEEK_SET.conveyorShare) pool = weeklySetBrands(s).filter((b) => b.rarity === rarity);
@@ -322,7 +369,7 @@ export function buy(p: Player, s: Snapshot, idx: BrandIndex, slotNo: number, now
   // 네트워크 지연을 생각해 벨트에서 막 사라진 칸 1개까지 허용
   if (slotNo < visible[0] - 1 || slotNo > visible[visible.length - 1]) throw new GameError("gone", "벨트에서 이미 지나갔어요");
   if (p.boughtSlots.includes(slotNo)) throw new GameError("bought", "이미 산 브랜드예요");
-  const item = conveyorItem(s, slotNo);
+  const item = conveyorItem(s, slotNo, rushSlot(p, slotNo));
   const brand = item && idx.get(item.brandKey);
   if (!item || !brand) throw new GameError("missing", "브랜드 정보를 찾을 수 없어요");
   const slot = freeSlot(p);

@@ -9,7 +9,8 @@ import { BrandCard } from "./BrandCard";
 import { RaidModal, RaidTab } from "./Raid";
 import { DefenseTab } from "./Defense";
 import { DexTab, MenuTab, RankTab } from "./Tabs";
-import { OfflinePopup, TutorialBar, WeeklyEventPopup } from "./Popups";
+import { OfflinePopup, TutorialBar } from "./Popups";
+import { WeeklyShowOverlay } from "./WeeklyShow";
 import { RevealOverlay } from "./Reveal";
 import { Modal } from "./Modal";
 
@@ -161,8 +162,8 @@ export function Game({ raidTarget }: { raidTarget?: string }) {
       <BrandCard />
       <RaidModal />
       <RevealOverlay />
-      <WeeklyEventPopup />
       <OfflinePopup />
+      <WeeklyShowOverlay />
       {invite && (
         <Modal label="친구 기지 털기" onClose={() => setInvite(null)}>
           <p className="text-4xl">🦝</p>

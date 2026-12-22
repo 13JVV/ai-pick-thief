@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { demoSnapshot } from "../genrank/demo";
 import { brandIndex } from "../genrank/snapshot";
-import { CONVEYOR, ECONOMY, RAID, RARITY, WEEK_SET } from "./constants";
+import { CONVEYOR, ECONOMY, RAID, RARITY, RUSH, WEEK_SET } from "./constants";
 import {
   addToCollection,
   buy,
@@ -25,6 +25,11 @@ import {
   weeklySet,
   weeklySetBrands,
   unitIncome,
+  rushAvailable,
+  rushSlot,
+  slotAt,
+  startRush,
+  weeklyLeaders,
 } from "./core";
 import { checkNickname } from "./nickname";
 import { aiVaultLayout, minRunMs, playerBaseLayout, validateDefenses } from "./raid";
@@ -39,7 +44,7 @@ function newPlayer(over: Partial<Player> = {}): Player {
     id: "p1", nickname: "테스트", createdAt: T0, coins: ECONOMY.startCoins, lastCollectedAt: T0, lastSeenAt: T0,
     rebirths: 0, tickets: RAID.maxTickets, ticketsAt: T0, revengeTargets: [], shieldUntil: 0, units: [], defenses: [],
     collection: [], completedCategories: [], log: [], week: snap.week, weeklyRaidWins: 0, totalRaidWins: 0, dailyTargets: {},
-    boughtSlots: [], tutorialStep: 0, freeClaimed: false, seenEventWeek: snap.week, weekSetWeek: "", weekSet: [], weekSetDone: false, lossDay: "", lossCount: 0, version: 0, ...over,
+    boughtSlots: [], tutorialStep: 0, freeClaimed: false, seenEventWeek: snap.week, weekSetWeek: "", weekSet: [], weekSetDone: false, lossDay: "", lossCount: 0, rushWeek: "", rushFrom: 0, rushUntil: 0, version: 0, ...over,
   };
 }
 const common = snap.categories[0].brands.find((b) => b.rarity === "common" && !b.traits.length)!;
@@ -226,5 +231,41 @@ describe("주간 도감 세트", () => {
     expect(hits / N).toBeGreaterThan(0.2);
     expect(hits / N).toBeLessThan(0.4);
     expect(counts.common / N).toBeGreaterThan(0.6);
+  });
+});
+
+describe("주간 발표와 급상승 러시", () => {
+  it("1위가 바뀐 카테고리를 먼저 발표한다", () => {
+    const l = weeklyLeaders(snap);
+    expect(l).toHaveLength(snap.categories.length);
+    const lastChanged = l.map((x) => x.changed).lastIndexOf(true);
+    const firstKept = l.findIndex((x) => !x.changed);
+    if (lastChanged >= 0 && firstKept >= 0) expect(lastChanged).toBeLessThan(firstKept);
+    for (const x of l) expect(idx.get(x.key)?.rank).toBe(1);
+  });
+
+  it("러시는 첫 털이 뒤 주 1번, 다음 칸부터 30분", () => {
+    const p = newPlayer();
+    expect(() => startRush(p, snap.week, T0)).toThrow("첫 털이");
+    p.tutorialStep = 3;
+    startRush(p, snap.week, T0);
+    expect(rushSlot(p, slotAt(T0))).toBe(false);
+    expect(rushSlot(p, slotAt(T0) + 1)).toBe(true);
+    expect(rushSlot(p, slotAt(T0) + 1 + RUSH.lengthMs / CONVEYOR.intervalMs)).toBe(false);
+    expect(() => startRush(p, snap.week, T0 + 1)).toThrow("이미");
+    expect(rushAvailable(p, "다음 주")).toBe(true);
+  });
+
+  it("러시는 급상승 브랜드를 늘리고 등급 확률은 바꾸지 않는다", () => {
+    let normal = 0;
+    let rush = 0;
+    for (let s = 1; s < 4000; s++) {
+      const a = conveyorItem(snap, s)!;
+      const b = conveyorItem(snap, s, true)!;
+      if (idx.get(a.brandKey)!.traits.includes("rising")) normal++;
+      if (idx.get(b.brandKey)!.traits.includes("rising")) rush++;
+      expect(b.rarity).toBe(a.rarity);
+    }
+    expect(rush).toBeGreaterThan(normal * 1.5);
   });
 });

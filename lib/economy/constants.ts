@@ -79,6 +79,17 @@ export const CONVEYOR = {
   mythicBoostMult: 10,
 } as const;
 
+/**
+ * 급상승 러시: 일주일에 한 번, 각자 원할 때 시작하는 30분. 컨베이어가 굴린 등급 안에서 절반은 급상승 브랜드로 채운다.
+ * 정해진 시각에 접속해야 하는 "약속 플레이"를 피하려고 전체 동시 이벤트로 만들지 않았다(리서치 X4). 등급 확률은 그대로다.
+ */
+export const RUSH = {
+  lengthMs: 30 * 60 * 1000,
+  share: 0.5,
+  /** 첫 털이(튜토리얼 3단계)를 끝낸 뒤부터 */
+  minTutorialStep: 3,
+} as const;
+
 export const REBIRTH = {
   /** n번째 환생(0부터)에 필요한 코인 */
   cost: (n: number) => 1_000_000 * 10 ** n,

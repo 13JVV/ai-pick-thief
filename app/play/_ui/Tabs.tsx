@@ -151,6 +151,9 @@ export function RankTab() {
     <section className="px-3 pt-3 text-white">
       <h2 className="text-lg font-black">🏆 주간 리더보드</h2>
       <p className="text-[12px] text-white/60">{board?.weekLabel} · 매주 GenRank 갱신 날 초기화(도감은 누적)</p>
+      <button onClick={() => useGame.getState().replayWeekly()} className="mt-2 h-11 w-full rounded-xl bg-white/15 text-[14px] font-black" data-testid="weekly-replay">
+        📺 이번 주 AI 순위 발표 보기
+      </button>
       <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-black/30 p-1 text-[13px]">
         {(
           [

@@ -28,6 +28,9 @@ export interface RevealItem {
   stamped: boolean;
 }
 
+/** 주간 발표 쇼. replay 는 순위 탭에서 다시 볼 때(내 브랜드 변화 없음) */
+export type WeeklyShow = WeeklyEvent & { replay?: boolean };
+
 export interface ApiError {
   error: string;
   code: string;
@@ -51,7 +54,7 @@ interface GameStore {
   toasts: Toast[];
   cardKey: string | null;
   cardUnitId: string | null;
-  event: WeeklyEvent | null;
+  event: WeeklyShow | null;
   offlineGain: StateResponse["offline"] | null;
   raid: RaidStartResponse["raid"] | null;
   raidResult: Omit<RaidEndResponse, "state"> | null;
@@ -71,6 +74,7 @@ interface GameStore {
   endRaid(pedestal: number | null, outcome: "escaped" | "caught" | "timeout"): Promise<void>;
   closeRaid(): void;
   dismissEvent(): void;
+  replayWeekly(): void;
   dismissOffline(): void;
   showReveal(r: RevealItem | null): void;
   toggleSound(): void;
@@ -97,10 +101,23 @@ async function call<T>(url: string, init?: RequestInit, onSlow?: (slow: boolean)
 }
 
 export const useGame = create<GameStore>((set, get) => {
+  const loadSnap = async () => {
+    const snap = (await call<ClientSnapshot>("/api/snapshot", undefined, onSlow)) as unknown as Snapshot;
+    const idx = new Map<string, BrandSnap>();
+    for (const c of snap.categories) for (const b of c.brands) idx.set(b.key, b);
+    set({ snap, idx });
+  };
   const applyState = (s: StateResponse) => {
     const prev = get().state;
     set({ state: s, offset: s.now - Date.now(), receivedAt: Date.now(), offline: false });
-    if (s.event) set({ event: s.event });
+    // 켜 둔 채로 주가 바뀌면 새 스냅숏을 먼저 받고 발표 쇼를 연다(옛 순위로 발표하거나 컨베이어가 서버와 어긋나지 않게)
+    const event = s.event;
+    const snap = get().snap;
+    if (snap && snap.week !== s.week)
+      void Promise.all([loadSnap(), call<DataStatus>("/api/status")])
+        .then(([, status]) => set({ status, ...(event ? { event } : {}) }))
+        .catch(() => {});
+    else if (event) set({ event });
     if (s.offline) set({ offlineGain: s.offline });
     // 플레이 중에 누가 털러 왔다 갔으면 바로 알려 준다(자리 비운 사이 리포트가 없을 때만)
     else if (prev) {
@@ -147,10 +164,8 @@ export const useGame = create<GameStore>((set, get) => {
           call<DataStatus>("/api/status", undefined, onSlow),
           call<StateResponse>("/api/state", undefined, onSlow),
         ]);
-        const snap = (await call<ClientSnapshot>("/api/snapshot", undefined, onSlow)) as unknown as Snapshot;
-        const idx = new Map<string, BrandSnap>();
-        for (const c of snap.categories) for (const b of c.brands) idx.set(b.key, b);
-        set({ status, snap, idx });
+        await loadSnap();
+        set({ status });
         applyState(state);
         set({ loading: false });
       } catch (e) {
@@ -246,6 +261,10 @@ export const useGame = create<GameStore>((set, get) => {
 
     dismissEvent() {
       set({ event: null });
+    },
+    replayWeekly() {
+      const snap = get().snap;
+      if (snap) set({ event: { week: snap.week, weekLabel: snap.weekLabel, promoted: [], demoted: [], replay: true } });
     },
     dismissOffline() {
       set({ offlineGain: null });

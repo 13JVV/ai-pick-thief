@@ -72,6 +72,10 @@ export interface Player {
   weekSetDone: boolean;
   /** 하루 털린 횟수(한국 날짜 기준) */
   lossDay: string;
+  /** 급상승 러시를 마지막으로 쓴 주와 진행 구간 */
+  rushWeek: string;
+  rushFrom: number;
+  rushUntil: number;
   lossCount: number;
   version: number;
 }

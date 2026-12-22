@@ -10,6 +10,7 @@ type Body =
   | { type: "vault"; unitId: string; on: boolean }
   | { type: "move"; unitId: string; slot: number }
   | { type: "rebirth" }
+  | { type: "rush" }
   | { type: "tutorial"; step: number }
   | { type: "nickname"; name: string }
   | { type: "defense"; action: "buy" | "remove" | "move"; defense?: string; index?: number; x?: number; y?: number };
@@ -29,6 +30,8 @@ export async function POST(req: Request) {
         return actions.move(id, String(b.unitId), Number(b.slot));
       case "rebirth":
         return actions.rebirth(id);
+      case "rush":
+        return actions.rush(id);
       case "tutorial":
         return actions.tutorial(id, Number(b.step));
       case "nickname":

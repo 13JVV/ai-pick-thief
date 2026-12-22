@@ -1,52 +1,10 @@
 "use client";
-import { ECONOMY, RARITY } from "@/lib/economy/constants";
+import { ECONOMY } from "@/lib/economy/constants";
 import { CoinIcon } from "@/app/_components/CoinIcon";
 import * as fmt from "@/lib/client/format";
 import { useGame } from "./store";
 import { Modal } from "./Modal";
 import { shareLink } from "./share";
-
-/** 주간 시즌 교체 "AI 리포트 데이" */
-export function WeeklyEventPopup() {
-  const ev = useGame((s) => s.event);
-  const dismiss = useGame((s) => s.dismissEvent);
-  if (!ev) return null;
-  return (
-    <Modal onClose={dismiss} label="AI 리포트 데이">
-      <p className="text-4xl">📰</p>
-      <h2 className="mt-1 text-xl font-black">AI 리포트 데이! {ev.weekLabel}</h2>
-      <p className="mt-1 text-[14px]">GenRank 새 주 순위가 나왔어요. 내 브랜드 등급이 실제 순위대로 바뀌었어요.</p>
-      {ev.newLeaders.length > 0 && (
-        <ul className="mt-3 space-y-1 text-[13px]">
-          {ev.newLeaders.slice(0, 5).map((l) => (
-            <li key={l.category} className="rounded-lg bg-amber-100 px-2 py-1">
-              👑 {l.label} 1위가 {l.previous ? `${l.previous} → ` : ""}
-              <b>{l.name}</b>(으)로 바뀌었어요
-            </li>
-          ))}
-        </ul>
-      )}
-      {(ev.promoted.length > 0 || ev.demoted.length > 0) && (
-        <ul className="mt-3 space-y-1 text-[13px]">
-          {ev.promoted.map((u, i) => (
-            <li key={`p${i}`}>
-              ⬆️ {u.name}: {RARITY[u.from].label} → <b>{RARITY[u.to].label}</b>
-            </li>
-          ))}
-          {ev.demoted.map((u, i) => (
-            <li key={`d${i}`}>
-              ⬇️ {u.name}: {RARITY[u.from].label} → {RARITY[u.to].label}
-            </li>
-          ))}
-        </ul>
-      )}
-      <p className="mt-3 text-[12px] text-ink/60">주간 리더보드가 초기화됐어요. 이번 주 급상승 브랜드가 레드카펫에 먼저 나와요.</p>
-      <button onClick={dismiss} className="mt-3 h-12 w-full rounded-xl bg-ink font-black text-white">
-        확인
-      </button>
-    </Modal>
-  );
-}
 
 /** 자리 비운 사이 리포트(리서치 문서 U9): 오프라인 수입 + 털린 것·막아 낸 것. 알림은 보내지 않고 다시 들어왔을 때만 보여 준다 */
 export function OfflinePopup() {

@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from "react";
-import { CONVEYOR, TRAIT } from "@/lib/economy/constants";
-import { conveyorItem, mythicBoostActive, visibleSlots, slotAt } from "@/lib/economy/core";
+import { CONVEYOR, RUSH, TRAIT } from "@/lib/economy/constants";
+import { conveyorItem, mythicBoostActive, rushSlot, visibleSlots, slotAt } from "@/lib/economy/core";
 import * as fmt from "@/lib/client/format";
 import * as fx from "@/lib/client/fx";
 import { sfx } from "@/lib/client/sound";
@@ -29,8 +29,10 @@ export function Conveyor() {
   const nextRed = (Math.floor(slotAt(now) / CONVEYOR.redCarpetEverySlots) + 1) * CONVEYOR.redCarpetEverySlots * CONVEYOR.intervalMs;
   const mythicBoost = mythicBoostActive(slotAt(now));
 
+  const itemAt = (slot: number) => conveyorItem(snap, slot, rushSlot({ rushFrom: p.rush.from, rushUntil: p.rush.until }, slot));
+
   async function buy(slot: number, btn: HTMLButtonElement) {
-    const it = conveyorItem(snap, slot);
+    const it = itemAt(slot);
     if (!it) return;
     if (p.boughtSlots.includes(slot)) return toast("이미 산 브랜드예요");
     if (full) {
@@ -95,10 +97,23 @@ export function Conveyor() {
         </span>
         <span className="rounded-full bg-black/25 px-2 py-0.5">🎬 레드카펫 {fmt.duration(nextRed - now)}</span>
       </div>
+      {p.rush.until > now ? (
+        <p className="mb-1 rounded-xl bg-gradient-to-r from-orange-500 to-rose-500 px-3 py-1.5 text-center text-[12px] font-black text-white" data-testid="rush-on">
+          🔥 급상승 러시! 이번 주 순위가 오른 브랜드가 자주 나와요 · {fmt.duration(p.rush.until - now)}
+        </p>
+      ) : p.rush.available ? (
+        <button
+          onClick={() => act({ type: "rush" }, "🔥 급상승 러시 시작!")}
+          className="mb-1 flex h-11 w-full items-center justify-center rounded-xl bg-orange-500/90 px-3 text-[13px] font-black text-white"
+          data-testid="rush-start"
+        >
+          🔥 급상승 러시 {RUSH.lengthMs / 60000}분 시작하기 <span className="ml-1 text-[11px] font-semibold">· 이번 주 아무 때나 1번</span>
+        </button>
+      ) : null}
       <div className="belt-machine relative h-[164px] overflow-hidden rounded-2xl" data-testid="conveyor">
         <div className="belt-track absolute inset-x-0 bottom-0 h-[22px]" />
         {slots.map((slot) => {
-          const it = conveyorItem(snap, slot);
+          const it = itemAt(slot);
           const b = it && idx.get(it.brandKey);
           if (!it || !b) return null;
           const c = cat(b.category);
@@ -127,7 +142,7 @@ export function Conveyor() {
                   </span>
                 ))}
               </span>
-              <span className="relative mt-0.5 line-clamp-2 h-[26px] w-full px-0.5 text-[11px] font-bold leading-[13px] [text-shadow:0_1px_0_#241a38]">{b.name}</span>
+              <span className="relative mt-0.5 line-clamp-2 h-[26px] w-[74px] text-[11px] font-bold leading-[13px] [text-shadow:0_1px_0_#241a38]">{b.name}</span>
               <span
                 className={`price-tag relative mt-0.5 inline-flex items-center gap-0.5 rounded-md px-1.5 text-[12px] font-black tabular-nums leading-5 ${
                   bought ? "bg-white/20 text-white/70" : free ? "bg-emerald-400 text-ink" : afford ? "bg-amber-300 text-ink" : "bg-slate-500/70 text-white/80"
