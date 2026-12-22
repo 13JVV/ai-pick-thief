@@ -37,10 +37,10 @@ export interface TraitInfo {
 }
 
 export const TRAIT: Record<Trait, TraitInfo> = {
-  rising: { label: "급상승", badge: "🔥", mult: 2, why: "지난주보다 순위가 3계단 이상 올랐어요" },
+  rising: { label: "급상승", badge: "🔥", mult: 2, why: "지난주보다 순위가 크게 올랐어요" },
   new: { label: "신규 진입", badge: "🆕", mult: 1.5, why: "지난주 순위에 없다가 이번 주 새로 들어왔어요" },
-  falling: { label: "하락", badge: "📉", mult: 0.7, why: "이번 주 AI 추천이 줄었어요(5계단 이상 하락)" },
-  unanimous: { label: "만장일치", badge: "🌈", mult: 3, why: "AI 6곳이 모두 한 번 이상 추천했어요" },
+  falling: { label: "하락", badge: "📉", mult: 0.7, why: "지난주보다 순위가 크게 떨어졌어요" },
+  unanimous: { label: "만장일치", badge: "🌈", mult: 3, why: "AI 6곳이 모두 자주 추천했어요(질문 10번에 1번 이상)" },
   solo: { label: "단독픽", badge: "🎯", mult: 2.5, why: "AI 딱 1곳만 추천했어요" },
 };
 
