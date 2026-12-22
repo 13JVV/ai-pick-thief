@@ -46,10 +46,12 @@ export function unitStats(u: Pick<Unit, "brandKey">, idx: BrandIndex): UnitStats
   return { rarity: b.rarity, traits: b.traits, baseIncome: b.income, price: b.price, inSnapshot: true, brand: b };
 }
 
+export const tierMult = (tier: number) => (tier > 0 ? ECONOMY.collectionTiers[tier - 1].mult : 1);
+
 export function unitIncome(u: Unit, p: Player, idx: BrandIndex, boostCategory: string | null = null): number {
   const s = unitStats(u, idx);
   let r = s.baseIncome * COSMETIC[u.cosmetic].mult * incomeMultiplier(p);
-  if (p.completedCategories.includes(u.category)) r *= ECONOMY.collectionMult;
+  r *= tierMult(p.categoryTiers[u.category] ?? 0);
   if (boostCategory && u.category === boostCategory) r *= 1.2;
   if (p.weekSetDone) r *= WEEK_SET.mult;
   return r;
@@ -125,6 +127,8 @@ export function stampWeekSet(p: Player, s: Snapshot, brandKey: string): boolean 
 
 /** 저장된 옛 플레이어 기록에 새 필드가 없을 때 기본값 */
 export function normalizePlayer(p: Player): Player {
+  // 예전에는 10개를 다 모은 카테고리만 목록으로 저장했다
+  p.categoryTiers ??= Object.fromEntries(((p as { completedCategories?: string[] }).completedCategories ?? []).map((c) => [c, ECONOMY.collectionTiers.length]));
   p.weekSetWeek ??= "";
   p.weekSet ??= [];
   p.weekSetDone ??= false;
@@ -365,9 +369,10 @@ export function addToCollection(p: Player, s: Snapshot, brandKey: string) {
   if (!p.collection.includes(brandKey)) p.collection.push(brandKey);
   stampWeekSet(p, s, brandKey);
   const cat = s.categories.find((c) => brandKey.startsWith(c.key + ":"));
-  if (!cat || p.completedCategories.includes(cat.key)) return;
-  const top = cat.brands.filter((b) => b.rank <= ECONOMY.collectionTopN);
-  if (top.length && top.every((b) => p.collection.includes(b.key))) p.completedCategories.push(cat.key);
+  if (!cat) return;
+  const got = cat.brands.filter((b) => b.rank <= ECONOMY.collectionTopN && p.collection.includes(b.key)).length;
+  const tier = ECONOMY.collectionTiers.filter((t) => got >= t.need).length;
+  if (tier > (p.categoryTiers[cat.key] ?? 0)) p.categoryTiers[cat.key] = tier;
 }
 
 export function buy(p: Player, s: Snapshot, idx: BrandIndex, slotNo: number, now: number): Unit {

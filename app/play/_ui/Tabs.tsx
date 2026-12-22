@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { CONVEYOR, COSMETIC, ECONOMY, RARITIES, RARITY, RUSH, WEEK_SET } from "@/lib/economy/constants";
-import { rarityOdds } from "@/lib/economy/core";
+import { rarityOdds, tierMult } from "@/lib/economy/core";
 import * as fmt from "@/lib/client/format";
 import { BrandCharacter, RarityBadge } from "@/app/_components/BrandCharacter";
 import { DISCLAIMER, SourceLine } from "@/app/_components/Source";
@@ -24,22 +24,27 @@ export function DexTab() {
       <WeekSetAlbum />
       <h2 className="mt-5 text-lg font-black">📖 누적 도감</h2>
       <p className="mt-1 text-[13px] text-white/70">
-        모은 브랜드 {state.player.collection.length} / {total}. 카테고리 상위 {ECONOMY.collectionTopN}개를 모두 모으면 그 카테고리 수입이 영구 ×{ECONOMY.collectionMult}!
+        모은 브랜드 {state.player.collection.length} / {total}. 카테고리 상위 {ECONOMY.collectionTopN}개 중 {ECONOMY.collectionTiers.map((t) => `${t.need}개 ×${t.mult}`).join(", ")}로 그 카테고리 수입이 영구히 올라요.
       </p>
       <ul className="mt-3 space-y-2">
         {snap.categories.map((c) => {
           const top = c.brands.filter((b) => b.rank <= ECONOMY.collectionTopN);
           const got = top.filter((b) => owned.has(b.key)).length;
-          const done = state.player.completedCategories.includes(c.key);
+          const tier = state.player.categoryTiers[c.key] ?? 0;
+          const next = ECONOMY.collectionTiers[tier];
           return (
             <li key={c.key} className="rounded-2xl bg-white/10">
               <button className="flex w-full items-center gap-2 p-2.5 text-left" onClick={() => setOpen(open === c.key ? null : c.key)} aria-expanded={open === c.key}>
                 <span className="text-2xl">{c.icon}</span>
                 <span className="min-w-0 flex-1">
-                  <b>{c.label}</b> {done && <span className="rounded bg-amber-400 px-1 text-[11px] font-black text-ink">완성 ×{ECONOMY.collectionMult}</span>}
-                  <span className="mt-1 block h-1.5 overflow-hidden rounded-full bg-white/15">
+                  <b>{c.label}</b> {tier > 0 && <span className="rounded bg-amber-400 px-1 text-[11px] font-black text-ink">×{tierMult(tier)}</span>}
+                  <span className="relative mt-1 block h-1.5 overflow-hidden rounded-full bg-white/15">
                     <span className="block h-full bg-emerald-400" style={{ width: `${(got / Math.max(1, top.length)) * 100}%` }} />
+                    {ECONOMY.collectionTiers.slice(0, -1).map((t) => (
+                      <span key={t.need} className="absolute inset-y-0 w-0.5 bg-[#2a2340]" style={{ left: `${(t.need / ECONOMY.collectionTopN) * 100}%` }} />
+                    ))}
                   </span>
+                  <span className="mt-0.5 block text-[11px] text-white/60">{next ? `${Math.max(1, next.need - got)}개 더 모으면 수입 ×${next.mult}` : "완성! 가장 높은 배수예요"}</span>
                 </span>
                 <span className="text-[13px] tabular-nums">
                   {got}/{top.length}

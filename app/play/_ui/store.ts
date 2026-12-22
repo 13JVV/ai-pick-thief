@@ -6,6 +6,7 @@ import type { BrandSnap, Snapshot } from "@/lib/genrank/snapshot";
 import type { RaidEndResponse, RaidStartResponse, RaidTargetsResponse, StateResponse, WeeklyEvent } from "@/lib/server/game";
 import type { DataStatus } from "@/lib/server/snapshot-service";
 import type { Cosmetic, Rarity } from "@/lib/economy/constants";
+import { tierMult } from "@/lib/economy/core";
 import * as fmt from "@/lib/client/format";
 import { sfx } from "@/lib/client/sound";
 
@@ -112,6 +113,9 @@ export const useGame = create<GameStore>((set, get) => {
   const applyState = (s: StateResponse) => {
     const prev = get().state;
     set({ state: s, offset: s.now - Date.now(), receivedAt: Date.now(), offline: false });
+    if (prev && prev.player.id === s.player.id)
+      for (const [key, tier] of Object.entries(s.player.categoryTiers))
+        if (tier > (prev.player.categoryTiers[key] ?? 0)) get().toast(`📖 ${get().snap?.categories.find((c) => c.key === key)?.label ?? "카테고리"} 수집 단계 달성! 수입 ×${tierMult(tier)}`, "good");
     // 켜 둔 채로 주가 바뀌면 새 스냅숏을 먼저 받고 발표 쇼를 연다(옛 순위로 발표하거나 컨베이어가 서버와 어긋나지 않게)
     const event = s.event;
     const snap = get().snap;

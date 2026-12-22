@@ -1,11 +1,11 @@
 // 경제 시뮬레이터: 실제 게임 규칙(lib/economy/core)을 그대로 써서 "욕심쟁이 AI 플레이어"를 여러 번 돌린다.
 // 사용: npm run sim  (저장된 실제 스냅숏이 있으면 그것, 없으면 데모 스냅숏)
-//       npm run sim -- --runs 300 --minutes 60 --no-raid
+//       npm run sim -- --runs 300 --minutes 60 --no-raid --no-rush --collector(카테고리 마일스톤을 일부러 노리는 플레이어)
 import { readFileSync, existsSync } from "node:fs";
 import { demoSnapshot } from "../../lib/genrank/demo.ts";
 import { brandIndex, type Snapshot } from "../../lib/genrank/snapshot.ts";
 import { CONVEYOR, ECONOMY, RAID, type Rarity } from "../../lib/economy/constants.ts";
-import { buy, collect, conveyorItem, freeSlot, incomeRate, makeUnit, refreshTickets, sell, unitIncome, unitPrice, visibleSlots } from "../../lib/economy/core.ts";
+import { addToCollection, buy, collect, conveyorItem, freeSlot, incomeRate, makeUnit, refreshTickets, rushSlot, sell, startRush, unitIncome, unitPrice, visibleSlots } from "../../lib/economy/core.ts";
 import { mulberry32 } from "../../lib/economy/random.ts";
 import type { Player } from "../../lib/economy/types.ts";
 
@@ -17,6 +17,8 @@ const opt = (name: string, def: number) => {
 const RUNS = opt("runs", 200);
 const MINUTES = opt("minutes", 60);
 const RAIDS = !args.includes("--no-raid");
+const RUSHES = !args.includes("--no-rush");
+const COLLECTOR = args.includes("--collector");
 const RAID_SUCCESS = 0.55;
 
 const db = ".data/db.json";
@@ -27,7 +29,7 @@ function newPlayer(t: number): Player {
   return {
     id: "sim", nickname: "sim", createdAt: t, coins: ECONOMY.startCoins, lastCollectedAt: t, lastSeenAt: t, rebirths: 0,
     tickets: RAID.maxTickets, ticketsAt: t, revengeTargets: [], shieldUntil: 0, units: [], defenses: [], collection: [],
-    completedCategories: [], log: [], week: snap.week, weeklyRaidWins: 0, totalRaidWins: 0, dailyTargets: {}, boughtSlots: [],
+    categoryTiers: {}, log: [], week: snap.week, weeklyRaidWins: 0, totalRaidWins: 0, dailyTargets: {}, boughtSlots: [],
     tutorialStep: 0, freeClaimed: false, seenEventWeek: snap.week, weekSetWeek: "", weekSet: [], weekSetDone: false, lossDay: "", lossCount: 0, rushWeek: "", rushFrom: 0, rushUntil: 0, version: 0,
   };
 }
@@ -49,17 +51,28 @@ for (let run = 0; run < RUNS; run++) {
   for (let t = start; t < start + MINUTES * 60000; t += CONVEYOR.intervalMs) {
     collect(p, idx, snap, t);
     refreshTickets(p, t);
+    // 급상승 러시: 첫 털이를 끝냈을 무렵(3분)에 바로 쓴다고 본다
+    if (RUSHES && !p.rushWeek && t - start >= 3 * 60000) {
+      p.tutorialStep = 3;
+      startRush(p, snap.week, t);
+    }
     // 지금 벨트 위에서 "수입/가격"이 가장 좋은 걸 산다
     const items = visibleSlots(t)
       .filter((s) => !p.boughtSlots.includes(s))
-      .map((s) => conveyorItem(snap, s)!)
+      .map((s) => conveyorItem(snap, s, rushSlot(p, s))!)
       .filter((it) => it && (it.price <= p.coins || !p.freeClaimed));
-    items.sort((a, b) => idx.get(b.brandKey)!.income - idx.get(a.brandKey)!.income);
+    // 수집가: 아직 없는 상위 10위 브랜드는, 그 카테고리에서 이미 많이 모았을수록 더 비싸게 쳐준다
+    const inCat = (c: string) => snap.categories.find((x) => x.key === c)!.brands.filter((b) => b.rank <= ECONOMY.collectionTopN && p.collection.includes(b.key)).length;
+    const score = (key: string) => {
+      const b = idx.get(key)!;
+      return COLLECTOR && b.rank <= ECONOMY.collectionTopN && !p.collection.includes(key) ? b.income * (1.5 + inCat(b.category) * 0.5) : b.income;
+    };
+    items.sort((a, b) => score(b.brandKey) - score(a.brandKey));
     const best = items[0];
     if (best) {
       if (freeSlot(p) === null) {
         const worst = [...p.units].sort((a, b) => unitIncome(a, p, idx) - unitIncome(b, p, idx))[0];
-        if (worst && idx.get(best.brandKey)!.income > unitIncome(worst, p, idx) * 1.5) sell(p, idx, worst.id);
+        if (worst && score(best.brandKey) > unitIncome(worst, p, idx) * 1.5) sell(p, idx, worst.id);
       }
       if (freeSlot(p) !== null) {
         try {
@@ -77,6 +90,7 @@ for (let run = 0; run < RUNS; run++) {
         const key = rand() < 0.15 ? v.brandKeys[0] : v.brandKeys[1 + Math.floor(rand() * (v.brandKeys.length - 1))];
         const b = idx.get(key)!;
         p.units.push(makeUnit(b, freeSlot(p)!, "none", "raid", t, snap.week));
+        addToCollection(p, snap, key);
         mark(b.rarity, t);
       }
     }
@@ -85,7 +99,7 @@ for (let run = 0; run < RUNS; run++) {
 }
 
 const median = (a: number[]) => (a.length ? [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)] : NaN);
-console.log(`스냅숏 ${snap.weekLabel}(${snap.source}) · ${RUNS}회 · ${MINUTES}분 · 털이 ${RAIDS ? `포함(성공률 ${RAID_SUCCESS})` : "없음"}`);
+console.log(`스냅숏 ${snap.weekLabel}(${snap.source}) · ${RUNS}회 · ${MINUTES}분 · 털이 ${RAIDS ? `포함(성공률 ${RAID_SUCCESS})` : "없음"} · 러시 ${RUSHES ? "포함" : "없음"}${COLLECTOR ? " · 수집가" : ""}`);
 for (const m of ["rare", "epic", "legendary", "mythic", "million"] as Milestone[]) {
   const a = results[m];
   console.log(`${m.padEnd(10)} 도달 ${String(a.length).padStart(4)}/${RUNS}  중앙값 ${median(a).toFixed(1)}분`);

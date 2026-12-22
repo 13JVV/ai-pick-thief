@@ -25,6 +25,7 @@ import {
   weeklySet,
   weeklySetBrands,
   unitIncome,
+  normalizePlayer,
   rarityOdds,
   rushAvailable,
   rushSlot,
@@ -44,7 +45,7 @@ function newPlayer(over: Partial<Player> = {}): Player {
   return {
     id: "p1", nickname: "테스트", createdAt: T0, coins: ECONOMY.startCoins, lastCollectedAt: T0, lastSeenAt: T0,
     rebirths: 0, tickets: RAID.maxTickets, ticketsAt: T0, revengeTargets: [], shieldUntil: 0, units: [], defenses: [],
-    collection: [], completedCategories: [], log: [], week: snap.week, weeklyRaidWins: 0, totalRaidWins: 0, dailyTargets: {},
+    collection: [], categoryTiers: {}, log: [], week: snap.week, weeklyRaidWins: 0, totalRaidWins: 0, dailyTargets: {},
     boughtSlots: [], tutorialStep: 0, freeClaimed: false, seenEventWeek: snap.week, weekSetWeek: "", weekSet: [], weekSetDone: false, lossDay: "", lossCount: 0, rushWeek: "", rushFrom: 0, rushUntil: 0, version: 0, ...over,
   };
 }
@@ -132,11 +133,25 @@ describe("판매·금고·도감·환생", () => {
     p.units.slice(0, 3).forEach((u) => setVault(p, u.id, true));
     expect(() => setVault(p, p.units[3].id, true)).toThrow("금고");
   });
-  it("카테고리 상위 10개를 모으면 완성", () => {
-    const p = newPlayer();
+  it("카테고리 상위 10개 중 3·6·10개를 모으면 단계가 오르고, 그 카테고리 수입에만 붙는다", () => {
     const cat = snap.categories[1];
-    for (const b of cat.brands.filter((x) => x.rank <= 10)) addToCollection(p, snap, b.key);
-    expect(p.completedCategories).toContain(cat.key);
+    const p = newPlayer({ units: [makeUnit(cat.brands.find((b) => b.rank === 20)!, 0, "none", "buy", T0, snap.week), makeUnit(common, 1, "none", "buy", T0, snap.week)] });
+    const base = p.units.map((u) => unitIncome(u, p, idx));
+    const seen: number[] = [];
+    for (const b of cat.brands.filter((x) => x.rank <= 10)) {
+      addToCollection(p, snap, b.key);
+      p.weekSetDone = false;
+      seen.push(p.categoryTiers[cat.key] ?? 0);
+    }
+    expect(seen).toEqual([0, 0, 1, 1, 1, 2, 2, 2, 2, 3]);
+    expect(unitIncome(p.units[0], p, idx)).toBeCloseTo(base[0] * 2);
+    expect(unitIncome(p.units[1], p, idx)).toBeCloseTo(base[1]);
+  });
+  it("예전 저장(완성 카테고리 목록)은 가장 높은 단계로 옮긴다", () => {
+    const old = newPlayer() as Partial<Player> & { completedCategories?: string[] };
+    delete old.categoryTiers;
+    old.completedCategories = ["x"];
+    expect(normalizePlayer(old as Player).categoryTiers).toEqual({ x: 3 });
   });
   it("환생: 100만 코인 + 신화 1개, 금고만 남김", () => {
     const mythic = snap.categories[0].brands[0];

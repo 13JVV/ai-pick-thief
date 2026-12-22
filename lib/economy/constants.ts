@@ -65,7 +65,12 @@ export const ECONOMY = {
   offlineMaxMs: 2 * 60 * 60 * 1000,
   offlineRate: 0.5,
   collectionTopN: 10,
-  collectionMult: 1.5,
+  /** 카테고리 상위 10개 중 모은 수에 따라 그 카테고리 수입 배수(정체 → 돌파 리듬). 한 번 오르면 순위가 바뀌어도 내려가지 않는다 */
+  collectionTiers: [
+    { need: 3, mult: 1.2 },
+    { need: 6, mult: 1.5 },
+    { need: 10, mult: 2 },
+  ],
 } as const;
 
 export const CONVEYOR = {

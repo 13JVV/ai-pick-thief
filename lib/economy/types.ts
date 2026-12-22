@@ -53,8 +53,8 @@ export interface Player {
   defenses: DefensePlacement[];
   /** 한 번이라도 가져 본 브랜드 id (카테고리:id) */
   collection: string[];
-  /** 상위 10개를 모아 수입 ×1.5 를 영구로 얻은 카테고리 */
-  completedCategories: string[];
+  /** 카테고리 수집 단계(1~3, ECONOMY.collectionTiers 순서). 영구 */
+  categoryTiers: Record<string, number>;
   log: RaidLogEntry[];
   /** 주간 기록 (리더보드) */
   week: string;

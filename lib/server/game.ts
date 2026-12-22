@@ -83,7 +83,7 @@ export interface PlayerView {
   units: UnitView[];
   defenses: DefensePlacement[];
   collection: string[];
-  completedCategories: string[];
+  categoryTiers: Record<string, number>;
   log: Player["log"];
   revengeTargets: { id: string; nickname: string }[];
   weeklyRaidWins: number;
@@ -160,7 +160,7 @@ function newPlayer(id: string, now: number, week: string): Player {
     units: [],
     defenses: [],
     collection: [],
-    completedCategories: [],
+    categoryTiers: {},
     log: [],
     week,
     weeklyRaidWins: 0,
@@ -239,7 +239,7 @@ function view(p: Player, snap: Snapshot, idx: BrandIndex, now: number, revengeNa
     }),
     defenses: p.defenses,
     collection: p.collection,
-    completedCategories: p.completedCategories,
+    categoryTiers: p.categoryTiers,
     log: p.log.slice(-30).reverse(),
     revengeTargets: p.revengeTargets.map((id) => ({ id, nickname: revengeNames.get(id) ?? "누군가" })),
     weeklyRaidWins: p.weeklyRaidWins,
