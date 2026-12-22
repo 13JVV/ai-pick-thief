@@ -12,6 +12,8 @@
     "test:e2e": "playwright test",
     "sync": "node --env-file-if-exists=.env.local --experimental-strip-types tools/sync.ts",
     "sim": "node --experimental-strip-types tools/sim/run.ts",
+    "sync:deploy": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.deploy.local --experimental-strip-types tools/sync.ts",
+    "check:db": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.deploy.local --experimental-strip-types tools/check-db.ts",
     "check:secrets": "node tools/check-secrets.mjs",
     "remap": "node --env-file-if-exists=.env.local --experimental-strip-types tools/remap.ts"
   },

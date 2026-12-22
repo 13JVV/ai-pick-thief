@@ -100,7 +100,7 @@ GenRank API v2(`https://www.genrank.com/api/v2`)를 **서버에서만** 호출�
 | 상태 | Zustand 5 |
 | 저장소 | Supabase Postgres(PostgREST, service_role은 서버에서만, RLS 켜고 정책 없음) · 환경 변수가 없으면 로컬 JSON 파일 |
 | 배포 | Vercel + Vercel Cron |
-| 테스트 | Vitest(규칙·매핑·서버 통합 36개), Playwright(모바일·데스크톱 스모크), GitHub Actions |
+| 테스트 | Vitest(규칙·매핑·서버 통합·Supabase 저장소 59개), Playwright(모바일·데스크톱 스모크), GitHub Actions |
 
 ```
 app/            페이지와 API 라우트 (/play, /about, /base/[닉네임], /api/*)
@@ -133,15 +133,18 @@ GAME_DEMO_DATA=1 npm run dev
 | `npm test` | 규칙·매핑·서버 통합 테스트 |
 | `npm run test:e2e` | Playwright 스모크(데모 데이터로 빌드 후 실행) |
 | `npm run sim` | 경제 시뮬레이션 (`-- --runs 300 --no-raid`) |
+| `npm run check:db` | 배포용 Supabase 점검(읽기·쓰기·버전 충돌·권한) |
+| `npm run sync:deploy` | 배포용 Supabase에 이번 주 스냅숏 넣기 |
 | `npm run remap` | 저장된 원자료로 규칙만 다시 계산 |
 | `npm run check:secrets` | 커밋 파일과 빌드 결과물에 비밀값이 섞였는지 검사 |
 
-Supabase를 쓰려면 `supabase/migrations/0001_init.sql`을 적용하고 `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`를 서버 환경 변수로 넣습니다.
+배포 순서(Supabase → 스냅숏 → Vercel → 확인)는 [docs/배포.md](docs/배포.md)에 있습니다.
 
 ## 7. 보안
 
 - GenRank API 키는 서버 환경 변수 `GENRANK_API_KEY`에만 있습니다. 브라우저 번들, 로그, 커밋, 샘플 파일에 들어가지 않습니다.
 - `.env*`는 git에서 제외했습니다. `npm run check:secrets`가 커밋 대상 파일과 `.next/static`에서 실제 키 값, `NEXT_PUBLIC_*KEY` 같은 이름, Bearer 토큰 패턴을 찾습니다. CI에서도 돌립니다.
+- 털이 종료는 DB에서 "진행 중"인 기록만 한 번 끝낼 수 있어, 같은 요청을 동시에 보내도 보상은 한 번입니다.
 - 크론 엔드포인트는 `Authorization: Bearer $CRON_SECRET`이 있어야 동작합니다.
 
 ## 8. AI 도구 사용 고지

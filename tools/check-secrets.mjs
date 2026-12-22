@@ -1,5 +1,5 @@
 // 저장소 파일과 빌드 결과(.next/static)에 GenRank API 키가 섞였는지 검사한다.
-// - 로컬: .env.local 의 실제 키 값을 찾아본다(값은 출력하지 않음).
+// - 로컬: .env.local·.env.deploy.local 의 실제 키 값을 찾아본다(값은 출력하지 않음).
 // - CI: 실제 키가 없으므로 키처럼 생긴 패턴과 위험한 이름의 환경 변수 노출을 찾는다.
 import { execSync } from "node:child_process";
 import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
@@ -9,16 +9,19 @@ import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("..", import.meta.url));
 const problems = [];
 
-function envValue(name) {
-  if (process.env[name]) return process.env[name];
-  const p = join(root, ".env.local");
-  if (!existsSync(p)) return "";
-  const line = readFileSync(p, "utf8").split("\n").find((l) => l.startsWith(`${name}=`));
-  return line ? line.slice(name.length + 1).trim() : "";
+function envValues(name) {
+  const found = [process.env[name] ?? ""];
+  for (const file of [".env.local", ".env.deploy.local"]) {
+    const p = join(root, file);
+    if (!existsSync(p)) continue;
+    const line = readFileSync(p, "utf8").split("\n").find((l) => l.startsWith(`${name}=`));
+    if (line) found.push(line.slice(name.length + 1).trim());
+  }
+  return [...new Set(found)];
 }
 
 const secrets = ["GENRANK_API_KEY", "SESSION_SECRET", "CRON_SECRET", "SUPABASE_SERVICE_ROLE_KEY"]
-  .map((n) => [n, envValue(n)])
+  .flatMap((n) => envValues(n).map((v) => [n, v]))
   .filter(([, v]) => v && v.length >= 12);
 
 // 1) git 이 추적하는(또는 추가될) 파일 목록
