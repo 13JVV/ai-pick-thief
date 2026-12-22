@@ -159,3 +159,33 @@ test("브랜드 카드를 열면 떠오르는 코인 숫자가 카드 뒤로 가
   await page.waitForTimeout(1500);
   await expect(page.locator("#fx-back > div")).toHaveCount(0);
 });
+
+test("화면 색: 기기 설정을 따르고, 메뉴에서 고르면 새로 열어도 유지된다", async ({ page }) => {
+  const html = page.locator("html");
+  await page.emulateMedia({ colorScheme: "dark" });
+  await page.goto("/play");
+  await expect(html).toHaveAttribute("data-theme", "dark");
+  await page.getByTestId("tab-menu").click();
+  await page.getByRole("button", { name: "밝게" }).click();
+  await expect(html).toHaveAttribute("data-theme", "light");
+  await page.reload();
+  await expect(html).toHaveAttribute("data-theme", "light");
+  await page.getByTestId("tab-menu").click();
+  await page.getByRole("button", { name: "자동" }).click();
+  await expect(html).toHaveAttribute("data-theme", "dark");
+});
+
+test("방어 배치: 코인이 모자라면 서버가 거절하고 타일은 빈 채로 남는다", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/play");
+  await page.getByTestId("tab-defense").click();
+  const grid = page.getByTestId("defense-grid");
+  await expect(grid.getByRole("button")).toHaveCount(24);
+  // 새 가게는 코인 100이라 살 수 없다: 서버가 거절하고 타일은 빈 채로 남는다
+  await page.getByRole("button", { name: /자물쇠 문/ }).click();
+  await grid.getByLabel("빈 칸 2,5").click();
+  await expect(page.getByText(/코인이/).first()).toBeVisible();
+  await expect(grid.getByLabel("빈 칸 2,5")).toBeVisible();
+  expect(errors).toEqual([]);
+});
