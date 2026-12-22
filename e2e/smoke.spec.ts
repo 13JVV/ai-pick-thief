@@ -2,10 +2,41 @@
 // CI 에는 GenRank 키가 없으므로 데모 데이터(GAME_DEMO_DATA=1)로 돈다.
 import { expect, test, type Page } from "@playwright/test";
 
-async function hold(page: Page, key: string, ms: number) {
-  await page.keyboard.down(key);
-  await page.waitForTimeout(ms);
-  await page.keyboard.up(key);
+/**
+ * 도둑을 목표 칸까지 옮긴다. 느린 CI 에서는 키를 떼는 명령이 0.7초씩 늦게 닿아 시간으로 거리를 맞출 수 없으므로,
+ * 페이지 안에서 프레임마다 위치를 보고 키를 누르고 뗀다. 목표에 닿거나 털이가 끝나면 멈춘다.
+ */
+async function walk(page: Page, axis: "x" | "y", target: number, tolerance = 0.3) {
+  await page.evaluate(
+    ({ axis, target, tolerance }) =>
+      new Promise<void>((resolve, reject) => {
+        const codes = axis === "x" ? [65, 68] : [87, 83]; // A·D, W·S
+        let held = 0;
+        const press = (code: number) => {
+          if (code === held) return;
+          if (held) window.dispatchEvent(new KeyboardEvent("keyup", { keyCode: held }));
+          if (code) window.dispatchEvent(new KeyboardEvent("keydown", { keyCode: code }));
+          held = code;
+        };
+        const until = performance.now() + 12_000;
+        const tick = () => {
+          const pos = document.querySelector<HTMLCanvasElement>("[data-testid=raid-canvas] canvas")?.dataset.thief;
+          const gap = pos ? target - Number(pos.split(",")[axis === "x" ? 0 : 1]) : 0;
+          if (!pos || Math.abs(gap) <= tolerance) {
+            press(0);
+            return resolve();
+          }
+          if (performance.now() > until) {
+            press(0);
+            return reject(new Error(`도둑이 목표(${axis}=${target})에 못 감: ${pos}`));
+          }
+          press(gap < 0 ? codes[0] : codes[1]);
+          requestAnimationFrame(tick);
+        };
+        tick();
+      }),
+    { axis, target, tolerance },
+  );
 }
 
 test("첫 화면에 게임 설명·측정 주·출처가 보인다", async ({ page }) => {
@@ -48,14 +79,13 @@ test("튜토리얼: 무료 브랜드 구매 → 첫 털이 성공", async ({ pag
   const canvas = page.getByTestId("raid-canvas").locator("canvas");
   await expect(canvas).toBeVisible();
   await canvas.click({ position: { x: 5, y: 5 } }).catch(() => {});
-  await page.waitForTimeout(400);
-  // 입구(3, 7.25) → 받침대 (2, 2). 키를 누른 시간은 조금씩 어긋나므로 거리를 맞추지 않고
-  // 받침대 줄(x≈2)로 옮긴 뒤 위로 끝까지 달려 지나가며 집고, 벽에 막혀 멈춘다(179px/초, 집기 반경 26px).
-  await hold(page, "KeyA", 300);
-  await hold(page, "KeyW", 2600);
+  await expect(canvas).toHaveAttribute("data-thief", /,/);
+  // 입구 (3, 7.5) → 받침대 (2, 2) → 입구. 집기 반경은 약 0.46칸
+  await walk(page, "x", 2);
+  await walk(page, "y", 2);
   await expect(page.getByText(/들고 출구로/)).toBeVisible({ timeout: 3000 });
-  await hold(page, "KeyD", 300);
-  await hold(page, "KeyS", 3400);
+  await walk(page, "x", 3);
+  await walk(page, "y", 7.8, 0.1);
   await expect(page.getByRole("heading", { name: "털이 성공!" })).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText(/번 중 \d+번 추천한/)).toBeVisible();
   await page.getByRole("button", { name: "기지로 돌아가기" }).click();

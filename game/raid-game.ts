@@ -321,6 +321,7 @@ export async function createRaidGame(parent: HTMLElement, opts: RaidGameOptions)
         opts.sound.step();
       }
       this.thief.setPosition(nx, ny);
+      this.game.canvas.dataset.thief = `${(nx / T).toFixed(2)},${(ny / T).toFixed(2)}`; // e2e 가 위치를 보고 조작한다(칸 단위)
       if (v.x !== 0) this.thief.scaleX = v.x < 0 ? -1 : 1;
       this.thief.scaleY = moving && !calm ? 1 + Math.sin(time / 60) * 0.06 : 1;
       if (this.carried) this.carried.setPosition(nx, ny - 30 + (moving && !calm ? Math.sin(time / 90) * 2 : 0));
@@ -394,6 +395,7 @@ export async function createRaidGame(parent: HTMLElement, opts: RaidGameOptions)
     private finish(outcome: "escaped" | "caught" | "timeout") {
       if (this.done) return;
       this.done = true;
+      delete this.game.canvas.dataset.thief;
       const pedestal = this.carrying ? this.carrying.pedestal : null;
       const end = () => opts.onEnd(pedestal, outcome);
       if (outcome === "escaped") {
