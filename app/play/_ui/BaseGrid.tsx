@@ -70,8 +70,8 @@ export function BaseGrid() {
                   <BrandCharacter category={u.category} name={u.name} color={c?.color} rarity={u.rarity} cosmetic={u.cosmetic} size={50} seed={i} sleepy={!u.inSnapshot} animate={u.inSnapshot} />
                 </span>
                 <span className="pedestal" style={rare ? { ["--rim" as string]: RARITY[u.rarity].color } : undefined} />
-                <span className="name-plate mt-0.5 line-clamp-1 w-full rounded px-0.5 text-[10px] font-bold leading-[14px]">{u.name}</span>
-                <span className="text-[10px] font-black leading-3 text-emerald-300 tabular-nums">+{fmt.rate(u.income)}/초</span>
+                <span className="name-plate mt-0.5 line-clamp-1 w-full rounded px-0.5 text-[11px] font-bold leading-[14px]">{u.name}</span>
+                <span className="text-[11px] font-black leading-3 text-emerald-300 tabular-nums">+{fmt.rate(u.income)}/초</span>
               </button>
             );
           })}
@@ -97,13 +97,15 @@ function useIncomeTicker() {
     if (tab !== "base") return;
     const STEP = 650;
     const id = setInterval(() => {
-      if (document.visibilityState !== "visible" || fx.reducedMotion()) return;
+      if (document.visibilityState !== "visible" || fx.reducedMotion() || document.querySelector('[role="dialog"]')) return;
       const list = ref.current.units.filter((u) => u.inSnapshot && u.income > 0);
       if (!list.length) return;
       const u = list[ref.current.i++ % list.length];
       const el = document.querySelector(`[data-unit-id="${u.id}"] svg`);
       const at = fx.centerOf(el);
-      if (!at || at.y < 0 || at.y > innerHeight) return;
+      // 위쪽 정보 띠나 아래 메뉴에 가려진 진열대에서는 숫자를 띄우지 않는다
+      const top = document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
+      if (!at || at.y < top + 20 || at.y > innerHeight - 64) return;
       const earned = (u.income * STEP * list.length) / 1000;
       void fx.floatText({ x: at.x, y: at.y - 6 }, `+${fmt.rate(earned)}`, { size: 12, rise: 22 });
       fx.squash(document.getElementById("hud-coin"), 0.35);
@@ -123,15 +125,16 @@ export function RebirthPanel() {
     <section id="rebirth" className="mx-3 mt-3 rounded-2xl bg-black/25 p-3 text-white">
       <div className="flex items-center justify-between text-[13px]">
         <b>🔁 환생 {p.rebirths + 1}회차</b>
-        <span className="text-white/70">
-          🪙{fmt.coins(p.rebirth.cost)} + 신화 1개 {p.rebirth.hasMythic ? "✅" : "❌"}
+        <span className="flex items-center gap-1 text-white/70">
+          <CoinIcon size={14} />
+          {fmt.coins(p.rebirth.cost)} + 신화 1개 {p.rebirth.hasMythic ? "✅" : "❌"}
         </span>
       </div>
       <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-white/15">
         <div className="h-full rounded-full bg-gradient-to-r from-amber-300 to-rose-400 transition-[width]" style={{ width: `${pct * 100}%` }} />
       </div>
       <p className="mt-1 text-[11px] text-white/60">
-        환생하면 수입 배수 +1, 칸 +{ECONOMY.slotsPerRebirth}, 방어 슬롯 +1. 코인과 브랜드는 초기화되고 금고 {ECONOMY.vaultSlots}칸만 남아요. 신화는 AI 창고 0번 받침대에 있어요!
+        환생하면 수입 배수 +1, 칸 +{ECONOMY.slotsPerRebirth}, 방어 슬롯 +1. 코인과 브랜드는 초기화되고 금고 {ECONOMY.vaultSlots}칸만 남아요. 신화는 AI 창고 맨 위 가운데 받침대에 있어요!
       </p>
       {ready && (
         <button

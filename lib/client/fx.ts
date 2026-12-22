@@ -20,13 +20,19 @@ export function reducedMotion(): boolean {
   return typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
-function layer(): HTMLElement {
-  let el = document.getElementById("fx-layer");
+/**
+ * 효과 레이어는 둘이다. 창(z 50~80)을 기준으로 나눈다.
+ * - back: 떠오르는 숫자·날아가는 코인. 창이 열리면 그 뒤로 가려져 글을 가리지 않는다
+ * - front: 폭죽·테두리 빛. 등급 공개·순위 발표(z 80) 위에서 터져야 보인다
+ */
+function layer(at: "back" | "front"): HTMLElement {
+  const id = `fx-${at}`;
+  let el = document.getElementById(id);
   if (!el) {
     el = document.createElement("div");
-    el.id = "fx-layer";
+    el.id = id;
     el.setAttribute("aria-hidden", "true");
-    Object.assign(el.style, { position: "fixed", inset: "0", pointerEvents: "none", zIndex: "70", overflow: "hidden" });
+    Object.assign(el.style, { position: "fixed", inset: "0", pointerEvents: "none", zIndex: at === "back" ? "45" : "90", overflow: "hidden" });
     document.body.appendChild(el);
   }
   return el;
@@ -44,11 +50,11 @@ export function centerOf(el: Element | null | undefined): Pt | null {
   return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
 }
 
-function spawn(html: string, x: number, y: number, extra: Partial<CSSStyleDeclaration> = {}): HTMLElement {
+function spawn(html: string, x: number, y: number, extra: Partial<CSSStyleDeclaration> = {}, at: "back" | "front" = "back"): HTMLElement {
   const el = document.createElement("div");
   el.innerHTML = html;
   Object.assign(el.style, { position: "absolute", left: `${x}px`, top: `${y}px`, transform: "translate(-50%, -50%)", willChange: "transform, opacity", ...extra });
-  layer().appendChild(el);
+  layer(at).appendChild(el);
   return el;
 }
 
@@ -101,7 +107,7 @@ export function burst(p: Pt, count: number, opts: { colors?: readonly string[]; 
       fontSize: `${size * 2}px`,
       lineHeight: "1",
       borderRadius: i % 4 === 0 ? "50%" : "2px",
-    });
+    }, "front");
     const rot = (Math.random() - 0.5) * 540;
     const a = el.animate(
       [
@@ -162,7 +168,7 @@ export function flyClone(source: Element, to: Element, duration = 520): Promise<
   clone.setAttribute("width", String(a0.width));
   clone.setAttribute("height", String(a0.height));
   holder.appendChild(clone);
-  layer().appendChild(holder);
+  layer("back").appendChild(holder);
   const dx = b0.left + b0.width / 2 - (a0.left + a0.width / 2);
   const dy = b0.top + b0.height / 2 - (a0.top + a0.height / 2);
   const k = b0.width / a0.width;
@@ -209,7 +215,7 @@ export function edgeFlash(color: string) {
     color === "rainbow"
       ? "inset 0 0 0 4px #f472b6, inset 0 0 40px 12px #a78bfa, inset 0 0 90px 30px rgba(250,204,21,.55)"
       : `inset 0 0 0 3px ${color}, inset 0 0 70px 18px ${color}`;
-  const el = spawn("", 0, 0, { inset: "0", left: "0", top: "0", transform: "none", boxShadow: glow });
+  const el = spawn("", 0, 0, { inset: "0", left: "0", top: "0", transform: "none", boxShadow: glow }, "front");
   const a = el.animate([{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 0 }], { duration: color === "rainbow" ? 1100 : 700, easing: "ease-out" });
   void done(a, el);
 }
