@@ -15,7 +15,6 @@ jobs:
     timeout-minutes: 20
     env:
       GAME_DEMO_DATA: "1"
-      SESSION_SECRET: ci-only-session-secret-not-used-in-production
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
