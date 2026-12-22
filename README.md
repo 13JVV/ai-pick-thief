@@ -23,7 +23,7 @@ GenRank API v2(`https://www.genrank.com/api/v2`)를 **서버에서만** 호출�
 
 | 게임 요소 | GenRank 데이터 | 규칙 | 코드 |
 |---|---|---|---|
-| 등급 | `rankings` → `rank` | 1위 신화 · 2~3위 전설 · 4~10위 에픽 · 11~30위 레어 · 31위~ 일반 | `rarityFromRank` |
+| 등급 | `rankings` → `rank` | 1위 신화 · 2\~3위 전설 · 4\~10위 에픽 · 11\~30위 레어 · 31위\~ 일반 | `rarityFromRank` |
 | 기본 수입 | `rankings` → `score` | 등급 기본 수입 × (0.8 + 0.4 × 같은 등급 안 점수 정규화) | `incomeFor` |
 | 🔥 급상승 | `previous_rank` | 오른 폭 ≥ max(3, 지난 순위×25%)이면 ×2 | `traitsFor` |
 | 🆕 신규 | `previous_rank = null` | ×1.5 | `traitsFor` |
@@ -56,7 +56,7 @@ GenRank API v2(`https://www.genrank.com/api/v2`)를 **서버에서만** 호출�
 
 | 항목 | 방식 |
 |---|---|
-| 주기 | Vercel Cron `0 1 * * 1-6`(월~토 10:00 KST). 새 주가 `runs`에서 `completed`일 때만 전체 동기화 |
+| 주기 | Vercel Cron `0 1 * * 1-6`(월\~토 10:00 KST). 새 주가 `runs`에서 `completed`일 때만 전체 동기화 |
 | 일요일 | 호출하지 않음(클라이언트와 크론 양쪽에서 막음) |
 | 호출 수 | 카테고리 16개 × (rankings, matrix, citations, history) + runs = 주 1회 약 65회. 개발 키 한도(분당 20 · 하루 1,000 · 월 10,000) 안 |
 | 한도 존중 | `X-RateLimit-*`, `X-Quota-*` 헤더를 읽어 남은 양이 적으면 기다림. 429·5xx는 `Retry-After`를 따라 재시도 |
