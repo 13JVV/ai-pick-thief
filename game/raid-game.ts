@@ -6,7 +6,7 @@
 // 받침대 위 마스코트, 머리 위에 든 브랜드, 남은 5초 심장 박동, 아슬아슬하게 피하면 "아슬!",
 // 탈출 도장, 실패하면 브랜드가 통통 튀며 제자리로.
 import type Phaser from "phaser";
-import { RARITY, type Rarity } from "@/lib/economy/constants";
+import { RARITY, type DefenseType, type Rarity } from "@/lib/economy/constants";
 import { MAP, PEDESTALS, type Hazard, type RaidLayout, type RaidTargetUnit } from "@/lib/economy/raid";
 
 export interface RaidGameOptions {
@@ -17,12 +17,21 @@ export interface RaidGameOptions {
   onTick: (remainingMs: number, carrying: boolean, locked: boolean) => void;
   sound: { pickup(): void; caught(): void; step(): void; heartbeat(): void };
   reducedMotion?: boolean;
+  /** 방어 배치 화면과 같은 함정 그림. 없으면 도형으로 그린다 */
+  sprites?: Partial<Record<DefenseType, HTMLImageElement>>;
+  /** 화면 색 모드에 맞춘 방 색 */
+  dark?: boolean;
 }
 
 const T = 56; // 한 칸 픽셀
 const W = MAP.cols * T;
 const H = MAP.rows * T;
-const INK = 0x1e1b2e;
+const INK = 0x33231f;
+/** 화면 색 모드별 방 색: 밝은 모드는 나무 바닥 + 코랄 카펫, 어두운 모드는 짙은 돌바닥 + 초록 카펫 */
+const ROOM = {
+  light: { gap: 0xd9b290, plank: 0xf1d6b8, carpet: 0xee9782, trim: 0xfff3e2, wall: 0x9c6248, shade: "rgba(92,48,30,0.4)", cone: 0xff9d3c, coneAlpha: 0.32, stick: 0x3a2620, bg: "#d9b290" },
+  dark: { gap: 0x161c19, plank: 0x2b3630, carpet: 0x2c5742, trim: 0xd9e6c9, wall: 0x070a08, shade: "rgba(2,5,3,0.6)", cone: 0xfff3a0, coneAlpha: 0.24, stick: 0xffffff, bg: "#161c19" },
+} as const;
 const LIGHT_R = 150;
 const hex = (c: string) => parseInt(c.replace("#", ""), 16);
 /** 고해상도 화면에서 흐리지 않게 캔버스를 Z배로 만들고 카메라를 Z배 확대한다(좌표는 그대로 W×H) */
@@ -33,6 +42,7 @@ const FONT = '"Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui,
 export async function createRaidGame(parent: HTMLElement, opts: RaidGameOptions): Promise<() => void> {
   const PhaserMod = (await import("phaser")).default;
   const calm = !!opts.reducedMotion;
+  const room = ROOM[opts.dark ? "dark" : "light"];
 
   class RaidScene extends PhaserMod.Scene {
     private thief!: Phaser.GameObjects.Container;
@@ -71,7 +81,7 @@ export async function createRaidGame(parent: HTMLElement, opts: RaidGameOptions)
       // 출구
       const ex = MAP.entrance.x * T;
       const exitGlow = this.add.rectangle(ex, H - 10, T * 1.5, 20, 0x22c55e, 0.55).setDepth(2);
-      this.add.text(ex, H - 10, "출구 ▼", { resolution: Z, fontFamily: FONT, fontSize: "12px", color: "#fff", fontStyle: "bold" }).setOrigin(0.5).setDepth(3);
+      this.add.text(ex, H - 10, "출구 ▼", { resolution: Z, fontFamily: FONT, fontSize: "13px", color: "#fff", fontStyle: "bold", stroke: "#14532d", strokeThickness: 4 }).setOrigin(0.5).setDepth(3);
       if (!calm) this.tweens.add({ targets: exitGlow, alpha: 0.25, yoyo: true, repeat: -1, duration: 700 });
       this.door = this.add.rectangle(ex, H - 10, T * 1.5, 20, 0xef4444, 0.95).setDepth(3).setVisible(opts.layout.lockMs > 0);
 
@@ -91,12 +101,12 @@ export async function createRaidGame(parent: HTMLElement, opts: RaidGameOptions)
           if (!calm) this.tweens.add({ targets: glow, alpha: 0.25, yoyo: true, repeat: -1, duration: 900 });
         }
         c.add(this.add.ellipse(0, 12, 46, 16, rim).setStrokeStyle(2, INK));
-        c.add(this.add.ellipse(0, 9, 46, 14, 0xefe4ff).setStrokeStyle(2, INK));
+        c.add(this.add.ellipse(0, 9, 46, 14, 0xfffaf0).setStrokeStyle(2, INK));
         const art = this.artFor(u, 44);
         art.setPosition(0, -8);
         c.add(art);
         if (!calm) this.tweens.add({ targets: art, y: -12, yoyo: true, repeat: -1, duration: 700 + lvl * 60, ease: "Sine.easeInOut" });
-        c.add(this.add.text(0, 20, short(u.name), { resolution: Z, fontFamily: FONT, fontSize: "10px", color: "#fff", fontStyle: "bold", backgroundColor: "#000a", padding: { x: 3, y: 1 } }).setOrigin(0.5, 0));
+        c.add(this.add.text(0, 20, short(u.name), { resolution: Z, fontFamily: FONT, fontSize: "10px", color: "#fff", fontStyle: "bold", backgroundColor: "#33231fd9", padding: { x: 3, y: 1 } }).setOrigin(0.5, 0));
         this.pedestals.push({ u, obj: c, taken: false });
       });
 
@@ -113,8 +123,8 @@ export async function createRaidGame(parent: HTMLElement, opts: RaidGameOptions)
         this.cursors = kb.createCursorKeys();
         this.keys = kb.addKeys("W,A,S,D") as Record<string, Phaser.Input.Keyboard.Key>;
       }
-      this.joyBase = this.add.circle(0, 0, 38, 0xffffff, 0.15).setStrokeStyle(2, 0xffffff, 0.4).setVisible(false).setDepth(30);
-      this.joyKnob = this.add.circle(0, 0, 18, 0xffffff, 0.5).setVisible(false).setDepth(31);
+      this.joyBase = this.add.circle(0, 0, 38, room.stick, 0.15).setStrokeStyle(2, room.stick, 0.45).setVisible(false).setDepth(30);
+      this.joyKnob = this.add.circle(0, 0, 18, room.stick, 0.45).setVisible(false).setDepth(31);
       this.input.on("pointerdown", (p: Phaser.Input.Pointer) => {
         this.joyOrigin = new PhaserMod.Math.Vector2(p.worldX, p.worldY);
         this.joyBase.setPosition(p.worldX, p.worldY).setVisible(true);
@@ -156,7 +166,7 @@ export async function createRaidGame(parent: HTMLElement, opts: RaidGameOptions)
       const sh = H * 2;
       const shade = this.textures.createCanvas("shade", sw, sh)!;
       const sc = shade.getContext();
-      sc.fillStyle = "rgba(5,3,12,0.62)";
+      sc.fillStyle = room.shade;
       sc.fillRect(0, 0, sw, sh);
       sc.globalCompositeOperation = "destination-out";
       const sg = sc.createRadialGradient(sw / 2, sh / 2, 0, sw / 2, sh / 2, LIGHT_R);
@@ -176,6 +186,7 @@ export async function createRaidGame(parent: HTMLElement, opts: RaidGameOptions)
       vc.fillRect(0, 0, W, H);
       vig.refresh();
 
+      for (const [k, img] of Object.entries(opts.sprites ?? {})) this.textures.addImage(`trap-${k}`, img);
       for (const u of opts.units) if (u.art && !this.textures.exists(`art-${u.unitId}`)) this.textures.addImage(`art-${u.unitId}`, u.art);
     }
 
@@ -189,18 +200,19 @@ export async function createRaidGame(parent: HTMLElement, opts: RaidGameOptions)
     private drawRoom() {
       const g = this.add.graphics().setDepth(0);
       const plank = T / 2;
+      g.fillStyle(room.gap, 1).fillRect(0, 0, W, H);
       for (let row = 0; row * plank < H; row++) {
         const off = (row % 2) * (T * 0.7);
         for (let x = -off; x < W; x += T * 1.4) {
-          const shade = 0x3f3560 + ((row * 7 + Math.floor(x)) % 3) * 0x020203;
+          const shade = room.plank + ((row * 7 + Math.floor(x)) % 3) * 0x030302;
           g.fillStyle(shade, 1).fillRect(x, row * plank, T * 1.4 - 2, plank - 2);
         }
       }
       // 카펫(전시 구역)
-      g.fillStyle(0x5b2448, 1).fillRoundedRect(6, 6, W - 12, T * 3.45, 14);
-      g.lineStyle(3, 0xf0abfc, 0.5).strokeRoundedRect(12, 12, W - 24, T * 3.45 - 12, 10);
+      g.fillStyle(room.carpet, 1).fillRoundedRect(6, 6, W - 12, T * 3.45, 14);
+      g.lineStyle(3, room.trim, 0.7).strokeRoundedRect(12, 12, W - 24, T * 3.45 - 12, 10);
       // 벽
-      g.lineStyle(6, 0x120d22, 1).strokeRect(3, 3, W - 6, H - 6);
+      g.lineStyle(6, room.wall, 1).strokeRect(3, 3, W - 6, H - 6);
     }
 
     private makeThief(x: number, y: number) {
@@ -225,6 +237,11 @@ export async function createRaidGame(parent: HTMLElement, opts: RaidGameOptions)
         const cone = this.add.graphics().setDepth(4);
         const c = this.add.container(h.x * T, h.y * T).setDepth(5);
         c.add(this.add.ellipse(0, 12, 30, 8, 0x000000, 0.35));
+        if (this.textures.exists("trap-guardBot")) {
+          c.add(this.add.image(0, -4, "trap-guardBot").setDisplaySize(42, 42));
+          this.bots.push({ h, obj: c, cone, px: c.x, py: c.y, nearAt: 0 });
+          return;
+        }
         c.add(this.add.rectangle(0, 0, 30, 26, 0x94a3b8).setStrokeStyle(3, INK));
         c.add(this.add.rectangle(0, -2, 20, 8, 0x1e293b));
         const eye = this.add.rectangle(0, -2, 14, 4, 0xef4444);
@@ -255,14 +272,22 @@ export async function createRaidGame(parent: HTMLElement, opts: RaidGameOptions)
       } else if (h.type === "sticky") {
         const cx = h.x * T + T / 2;
         const cy = h.y * T + T / 2;
+        this.stickies.push(new PhaserMod.Geom.Rectangle(h.x * T + 3, h.y * T + 3, T - 6, T - 6));
+        if (this.textures.exists("trap-sticky")) {
+          this.add.image(cx, cy, "trap-sticky").setDisplaySize(62, 62).setDepth(2);
+          return;
+        }
         const g = this.add.graphics().setDepth(2);
         g.fillStyle(0x65a30d, 0.8);
         g.fillCircle(cx - 8, cy - 4, 15).fillCircle(cx + 9, cy + 3, 14).fillCircle(cx - 2, cy + 9, 12);
         g.fillStyle(0xd9f99d, 0.8).fillCircle(cx - 10, cy - 8, 3).fillCircle(cx + 8, cy - 1, 2);
         this.add.text(cx, cy, "끈끈", { resolution: Z, fontFamily: FONT, fontSize: "10px", color: "#1a2e05", fontStyle: "bold" }).setOrigin(0.5).setDepth(2);
-        this.stickies.push(new PhaserMod.Geom.Rectangle(h.x * T + 3, h.y * T + 3, T - 6, T - 6));
       } else if (h.type === "alarm") {
-        const a = this.add.text(h.x * T + T / 2, h.y * T + T / 2, "🚨", { resolution: Z, fontFamily: FONT, fontSize: "22px" }).setOrigin(0.5).setDepth(5);
+        const ax = h.x * T + T / 2;
+        const ay = h.y * T + T / 2;
+        const a = this.textures.exists("trap-alarm")
+          ? this.add.image(ax, ay, "trap-alarm").setDisplaySize(42, 42).setDepth(5)
+          : this.add.text(ax, ay, "🚨", { resolution: Z, fontFamily: FONT, fontSize: "22px" }).setOrigin(0.5).setDepth(5);
         if (!calm) this.tweens.add({ targets: a, alpha: 0.3, yoyo: true, repeat: -1, duration: 300 });
       } else if (h.type === "lockDoor") {
         this.add.text(MAP.entrance.x * T + T, H - 12, "🔒", { resolution: Z, fontFamily: FONT, fontSize: "16px" }).setOrigin(0.5).setDepth(5);
@@ -273,7 +298,7 @@ export async function createRaidGame(parent: HTMLElement, opts: RaidGameOptions)
       if (time - this.lastNear < 1200) return;
       this.lastNear = time;
       const t = this.add
-        .text(this.thief.x, this.thief.y - 34, "아슬!", { resolution: Z, fontFamily: FONT, fontSize: "16px", color: "#fde047", fontStyle: "900", stroke: "#1e1b2e", strokeThickness: 4 })
+        .text(this.thief.x, this.thief.y - 34, "아슬!", { resolution: Z, fontFamily: FONT, fontSize: "16px", color: "#fde047", fontStyle: "900", stroke: "#33231f", strokeThickness: 4 })
         .setOrigin(0.5)
         .setDepth(25);
       this.tweens.add({ targets: t, y: t.y - 26, alpha: 0, duration: 800, ease: "Cubic.easeOut", onComplete: () => t.destroy() });
@@ -349,7 +374,7 @@ export async function createRaidGame(parent: HTMLElement, opts: RaidGameOptions)
         const ang = Math.atan2(b.obj.y - b.py, b.obj.x - b.px);
         if (b.obj.x !== b.px || b.obj.y !== b.py) {
           b.cone.clear();
-          b.cone.fillStyle(0xfff3a0, 0.22);
+          b.cone.fillStyle(room.cone, room.coneAlpha);
           b.cone.slice(b.obj.x, b.obj.y, 44, ang - 0.45, ang + 0.45, false);
           b.cone.fillPath();
         }
@@ -401,7 +426,7 @@ export async function createRaidGame(parent: HTMLElement, opts: RaidGameOptions)
       const end = () => opts.onEnd(pedestal, outcome);
       if (outcome === "escaped") {
         const stamp = this.add
-          .text(W / 2, H / 2, "탈출 성공!", { resolution: Z, fontFamily: FONT, fontSize: "40px", color: "#fde047", fontStyle: "900", stroke: "#1e1b2e", strokeThickness: 8 })
+          .text(W / 2, H / 2, "탈출 성공!", { resolution: Z, fontFamily: FONT, fontSize: "40px", color: "#fde047", fontStyle: "900", stroke: "#33231f", strokeThickness: 8 })
           .setOrigin(0.5)
           .setAngle(-12)
           .setDepth(40);
@@ -440,7 +465,7 @@ export async function createRaidGame(parent: HTMLElement, opts: RaidGameOptions)
     parent,
     width: W * Z,
     height: H * Z,
-    backgroundColor: "#1b1630",
+    backgroundColor: room.bg,
     scale: { mode: PhaserMod.Scale.FIT, autoCenter: PhaserMod.Scale.CENTER_BOTH },
     scene: RaidScene,
     input: { activePointers: 2 },
