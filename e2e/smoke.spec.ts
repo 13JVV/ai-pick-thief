@@ -63,6 +63,36 @@ test("튜토리얼: 무료 브랜드 구매 → 첫 털이 성공", async ({ pag
   await expect(page.getByTestId("base-unit")).toHaveCount(2);
 });
 
+test("주간 발표 다시 보기·AI 경쟁자·확률 공개·공유 카드", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto("/play");
+  await expect(page.getByTestId("coins")).toBeVisible({ timeout: 30_000 });
+
+  await page.getByTestId("tab-rank").click();
+  await expect(page.getByTestId("next-rival")).toBeVisible();
+  await expect(page.getByRole("button", { name: /^AI 경쟁자 / })).toHaveCount(6);
+  await expect(page.getByText("실제 AI 서비스가 플레이하는 것이 아니에요")).toBeVisible();
+
+  await page.getByTestId("weekly-replay").click();
+  const show = page.getByTestId("weekly-show");
+  await show.getByRole("button", { name: "발표 보기" }).click();
+  await show.getByRole("button", { name: "바로 공개" }).click();
+  await expect(show.getByText("🏆")).toBeVisible();
+  await expect(show.getByRole("link", { name: "출처: GenRank.com" })).toBeVisible();
+  await expect(show.getByText("품질·판매 순위가 아닙니다")).toBeVisible();
+  await show.getByRole("button", { name: "건너뛰기" }).click();
+  await expect(show).toHaveCount(0);
+
+  await page.getByTestId("tab-menu").click();
+  await page.getByTestId("odds").locator("summary").click();
+  await expect(page.getByTestId("odds").getByText("0.20%")).toBeVisible();
+  await page.getByRole("button", { name: "카드 보기" }).click();
+  await expect(page.getByTestId("share-text")).toContainText("출처: GenRank.com");
+  await expect(page.getByTestId("share-card")).toBeVisible({ timeout: 20_000 });
+  expect(errors).toEqual([]);
+});
+
 test("API: 세션 없이 행동하면 사람 말로 된 오류", async ({ request }) => {
   const res = await request.post("/api/action", { data: { type: "buy", slot: 1 } });
   expect(res.status()).toBe(401);
