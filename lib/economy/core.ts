@@ -285,12 +285,18 @@ export function mythicBoostActive(slot: number) {
   return slot % CONVEYOR.mythicBoostEverySlots < CONVEYOR.mythicBoostLengthSlots;
 }
 
-export function pickRarity(r: number, slot: number): Rarity {
-  const weights = RARITIES.map((k) => RARITY[k].weight * (k === "mythic" && mythicBoostActive(slot) ? CONVEYOR.mythicBoostMult : 1));
+/** 등급별 실제 등장 확률(합 1). 컨베이어 추첨과 메뉴의 확률 공개가 같은 값을 쓴다 */
+export function rarityOdds(mythicBoost: boolean): Record<Rarity, number> {
+  const weights = RARITIES.map((k) => RARITY[k].weight * (k === "mythic" && mythicBoost ? CONVEYOR.mythicBoostMult : 1));
   const total = weights.reduce((a, b) => a + b, 0);
-  let x = r * total;
+  return Object.fromEntries(RARITIES.map((k, i) => [k, weights[i] / total])) as Record<Rarity, number>;
+}
+
+export function pickRarity(r: number, slot: number): Rarity {
+  const odds = rarityOdds(mythicBoostActive(slot));
+  let x = r;
   for (let i = 0; i < RARITIES.length; i++) {
-    x -= weights[i];
+    x -= odds[RARITIES[i]];
     if (x < 0) return RARITIES[i];
   }
   return "common";

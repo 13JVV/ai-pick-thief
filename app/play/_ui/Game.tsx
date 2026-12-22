@@ -11,6 +11,7 @@ import { DefenseTab } from "./Defense";
 import { DexTab, MenuTab, RankTab } from "./Tabs";
 import { OfflinePopup, TutorialBar } from "./Popups";
 import { WeeklyShowOverlay } from "./WeeklyShow";
+import { RestCard } from "./RestCard";
 import { RevealOverlay } from "./Reveal";
 import { ShareSheet } from "./ShareSheet";
 import { Modal } from "./Modal";
@@ -160,6 +161,7 @@ export function Game({ raidTarget }: { raidTarget?: string }) {
         ))}
       </div>
 
+      <RestCard />
       <BrandCard />
       <RaidModal />
       <RevealOverlay />

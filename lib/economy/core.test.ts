@@ -25,6 +25,7 @@ import {
   weeklySet,
   weeklySetBrands,
   unitIncome,
+  rarityOdds,
   rushAvailable,
   rushSlot,
   slotAt,
@@ -231,6 +232,19 @@ describe("주간 도감 세트", () => {
     expect(hits / N).toBeGreaterThan(0.2);
     expect(hits / N).toBeLessThan(0.4);
     expect(counts.common / N).toBeGreaterThan(0.6);
+  });
+});
+
+describe("확률 공개", () => {
+  it("공개하는 확률은 합이 1이고 실제 추첨 결과와 맞는다", () => {
+    for (const [boost, slot] of [[false, CONVEYOR.mythicBoostLengthSlots + 1], [true, 1]] as const) {
+      const odds = rarityOdds(boost);
+      expect(Object.values(odds).reduce((a, b) => a + b, 0)).toBeCloseTo(1);
+      const N = 100_000;
+      const seen: Record<string, number> = {};
+      for (let i = 0; i < N; i++) seen[pickRarity((i + 0.5) / N, slot)] = (seen[pickRarity((i + 0.5) / N, slot)] ?? 0) + 1;
+      for (const [r, o] of Object.entries(odds)) expect(seen[r] / N).toBeCloseTo(o, 3);
+    }
   });
 });
 

@@ -2,9 +2,10 @@
 // 도감 · 순위 · 메뉴(기록·닉네임·공유·설정)
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ECONOMY, RARITY } from "@/lib/economy/constants";
+import { CONVEYOR, COSMETIC, ECONOMY, RARITIES, RARITY, RUSH, WEEK_SET } from "@/lib/economy/constants";
+import { rarityOdds } from "@/lib/economy/core";
 import * as fmt from "@/lib/client/format";
-import { BrandCharacter } from "@/app/_components/BrandCharacter";
+import { BrandCharacter, RarityBadge } from "@/app/_components/BrandCharacter";
 import { DISCLAIMER, SourceLine } from "@/app/_components/Source";
 import { useGame } from "./store";
 import { useNow } from "./hooks";
@@ -274,6 +275,8 @@ export function MenuTab() {
         <p className="mt-1 text-[11px] text-white/50">2~10자 한글·영문·숫자. 욕설·브랜드 이름은 쓸 수 없어요.</p>
       </form>
 
+      <OddsPanel />
+
       <div className="rounded-2xl bg-white/10 p-3">
         <h2 className="font-black">⚙️ 설정</h2>
         <button onClick={toggleSound} className="mt-2 h-11 w-full rounded-xl bg-white/15 font-bold">
@@ -290,5 +293,51 @@ export function MenuTab() {
         </Link>
       </div>
     </section>
+  );
+}
+
+/** 컨베이어 확률 공개(리서치 문서 U13). 숫자는 실제 추첨이 쓰는 상수·함수에서 바로 가져온다 */
+function OddsPanel() {
+  const normal = rarityOdds(false);
+  const boost = rarityOdds(true);
+  const pct = (x: number) => `${(x * 100).toFixed(x < 0.1 ? 2 : 1)}%`;
+  const min = (slots: number) => (slots * CONVEYOR.intervalMs) / 60_000;
+  return (
+    <details className="rounded-2xl bg-white/10 p-3" data-testid="odds">
+      <summary className="flex min-h-[28px] cursor-pointer items-center font-black">🎲 컨베이어 확률 보기</summary>
+      <table className="mt-2 w-full text-[13px] tabular-nums">
+        <thead>
+          <tr className="text-[11px] text-white/60">
+            <th className="pb-1 text-left font-semibold">등급</th>
+            <th className="pb-1 text-right font-semibold">평소</th>
+            <th className="pb-1 text-right font-semibold">신화 {CONVEYOR.mythicBoostMult}배 시간</th>
+          </tr>
+        </thead>
+        <tbody>
+          {RARITIES.map((r) => (
+            <tr key={r} className="border-t border-white/10">
+              <td className="py-1.5">
+                <RarityBadge rarity={r} />
+              </td>
+              <td className="text-right">{pct(normal[r])}</td>
+              <td className="text-right">{pct(boost[r])}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <ul className="mt-2 list-disc space-y-1 pl-4 text-[12px] leading-relaxed text-white/75">
+        <li>
+          신화 {CONVEYOR.mythicBoostMult}배 시간은 {min(CONVEYOR.mythicBoostEverySlots)}분마다 {min(CONVEYOR.mythicBoostLengthSlots)}분 동안이에요.
+        </li>
+        <li>레드카펫은 {min(CONVEYOR.redCarpetEverySlots)}분마다 1번, 10위 안에서 순위가 오른 브랜드가 나와요.</li>
+        <li>
+          등급이 정해진 뒤 {WEEK_SET.conveyorShare * 100}%는 이번 주 세트에서, 급상승 러시 중에는 {RUSH.share * 100}%가 급상승 브랜드에서 먼저 나와요. 등급 확률은 그대로예요.
+        </li>
+        <li>
+          {COSMETIC.gold.label} {pct(COSMETIC.gold.chance)}, {COSMETIC.diamond.label} {pct(COSMETIC.diamond.chance)} 확률로 특별한 색이 나와요.
+        </li>
+        <li>코인은 게임에서만 얻을 수 있고 돈으로 살 수 없어요.</li>
+      </ul>
+    </details>
   );
 }
