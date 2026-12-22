@@ -8,7 +8,7 @@ import { BrandCharacter } from "@/app/_components/BrandCharacter";
 import { DISCLAIMER, SourceLine } from "@/app/_components/Source";
 import { useGame } from "./store";
 import { useNow } from "./hooks";
-import { shareLink } from "./share";
+import { AiBadge, RivalFace } from "@/app/_components/RivalFace";
 
 export function DexTab() {
   const snap = useGame((s) => s.snap)!;
@@ -123,16 +123,25 @@ function WeekSetAlbum() {
   );
 }
 
+interface Row {
+  id: string;
+  nickname: string;
+  value: number;
+  ai?: { color: string; difficulty: number };
+}
+
 interface Board {
   weekLabel: string;
-  netWorth: { id: string; nickname: string; value: number; rebirths: number }[];
-  raids: { id: string; nickname: string; value: number }[];
-  collection: { id: string; nickname: string; value: number }[];
+  netWorth: Row[];
+  raids: Row[];
+  collection: Row[];
   totalBrands: number;
 }
 
 export function RankTab() {
-  const me = useGame((s) => s.state?.player.id);
+  const p = useGame((s) => s.state!.player);
+  const setTab = useGame((s) => s.setTab);
+  const me = p.id;
   const [board, setBoard] = useState<Board | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [kind, setKind] = useState<"netWorth" | "raids" | "collection">("netWorth");
@@ -147,6 +156,10 @@ export function RankTab() {
   }, []);
   const rows = board?.[kind] ?? [];
   const unit = kind === "netWorth" ? "코인" : kind === "raids" ? "회" : "개";
+  const show = (v: number) => `${kind === "netWorth" ? fmt.coins(v) : v}${unit}`;
+  const mine = kind === "netWorth" ? p.netWorth : kind === "raids" ? p.weeklyRaidWins : p.collection.length;
+  // 바로 위 상대까지 얼마나 남았는지(순위표는 높은 순서라 뒤에서부터 찾는다)
+  const target = [...rows].reverse().find((r) => r.id !== me && r.value > mine);
   return (
     <section className="px-3 pt-3 text-white">
       <h2 className="text-lg font-black">🏆 주간 리더보드</h2>
@@ -170,20 +183,31 @@ export function RankTab() {
       {err && <p className="mt-3 text-rose-300">{err}</p>}
       {!board && !err && <div className="skeleton mt-3 h-40 rounded-2xl" />}
       {board && rows.length === 0 && <p className="mt-4 text-center text-white/60">아직 기록이 없어요. 첫 1등이 되어 보세요!</p>}
+      {target && (
+        <p className="mt-3 rounded-xl bg-emerald-400/20 px-3 py-2 text-[13px] font-bold" data-testid="next-rival">
+          🎯 다음 상대 {target.nickname}까지 {show(Math.ceil(target.value - mine))}
+        </p>
+      )}
       <ol className="mt-3 space-y-1.5">
         {rows.map((r, i) => (
           <li key={r.id} className={`flex items-center gap-2 rounded-xl px-3 py-2 ${r.id === me ? "bg-amber-400/30" : "bg-white/10"}`}>
             <b className="w-7 text-center">{i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}</b>
-            <Link href={`/base/${encodeURIComponent(r.nickname)}`} className="min-w-0 flex-1 truncate font-bold underline-offset-2 hover:underline">
-              {r.nickname}
-            </Link>
-            <span className="tabular-nums">
-              {kind === "netWorth" ? fmt.coins(r.value) : r.value}
-              {unit}
-            </span>
+            {r.ai ? (
+              <button onClick={() => setTab("raid")} className="flex min-w-0 flex-1 items-center gap-1.5 text-left" aria-label={`AI 경쟁자 ${r.nickname}, 창고 털러 가기`}>
+                <RivalFace color={r.ai.color} difficulty={r.ai.difficulty} size={28} />
+                <span className="truncate font-bold">{r.nickname}</span>
+                <AiBadge />
+              </button>
+            ) : (
+              <Link href={`/base/${encodeURIComponent(r.nickname)}`} className="min-w-0 flex-1 truncate font-bold underline-offset-2 hover:underline">
+                {r.nickname}
+              </Link>
+            )}
+            <span className="tabular-nums">{show(r.value)}</span>
           </li>
         ))}
       </ol>
+      <p className="mt-3 text-[11px] text-white/55">AI 표시는 게임이 정한 목표 점수를 가진 가상 경쟁자예요. 실제 AI 서비스가 플레이하는 것이 아니에요.</p>
     </section>
   );
 }
@@ -202,10 +226,10 @@ export function MenuTab() {
   return (
     <section className="space-y-4 px-3 pt-3 text-white">
       <div className="rounded-2xl bg-white/10 p-3">
-        <h2 className="font-black">📨 내 창고 털어봐 링크</h2>
-        <p className="mt-1 text-[13px] text-white/70">친구가 링크를 누르면 바로 내 기지를 털러 올 수 있어요. 방어물을 먼저 놓아 두세요!</p>
-        <button onClick={() => shareLink(p.nickname, `AI가 추천한 브랜드로 가득한 내 창고, 털 수 있으면 털어 봐! 순자산 ${fmt.coins(p.netWorth)}코인`)} className="mt-2 h-12 w-full rounded-xl bg-amber-400 font-black text-ink">
-          공유하기
+        <h2 className="font-black">📸 이번 주 내 가게 자랑하기</h2>
+        <p className="mt-1 text-[13px] text-white/70">내 가게 카드와 "털어 봐" 링크를 보내요. 친구가 바로 털러 올 수 있으니 방어물을 먼저 놓아 두세요!</p>
+        <button onClick={() => useGame.setState({ share: {} })} className="mt-2 h-12 w-full rounded-xl bg-amber-400 font-black text-ink">
+          카드 보기
         </button>
       </div>
 

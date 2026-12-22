@@ -289,9 +289,10 @@ function hexToHsl(hex: string): [number, number, number] {
   return [h * 60, s, l];
 }
 
+/** 쉼표 표기: 공유 카드 이미지 변환기(resvg)가 띄어쓰기 표기를 못 읽어 몸이 검게 나왔다 */
 function hsl(h: number, s: number, l: number): string {
   const clamp = (x: number) => Math.min(1, Math.max(0, x));
-  return `hsl(${((h % 360) + 360) % 360.0} ${Math.round(clamp(s) * 100)}% ${Math.round(clamp(l) * 100)}%)`;
+  return `hsl(${Math.round(((h % 360) + 360) % 360)}, ${Math.round(clamp(s) * 100)}%, ${Math.round(clamp(l) * 100)}%)`;
 }
 
 /** 브랜드 이름으로 정해지는 작은 변화(같은 카테고리 안에서도 서로 달라 보이게) */

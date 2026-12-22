@@ -160,6 +160,21 @@ describe("플레이어 간 털이", () => {
     expect(state.player.weekSet.got.slice(0, 2)).toEqual(state.player.weekSet.gift);
   });
 
+  it("순위표에 AI 경쟁자 6명이 표시와 함께 섞이고 높은 순서를 지킨다", async () => {
+    const b = await game.leaderboard();
+    expect(b.netWorth.filter((r) => r.ai)).toHaveLength(6);
+    expect(b.netWorth.some((r) => !r.ai && r.nickname.includes("창고지기"))).toBe(false);
+    for (const rows of [b.netWorth, b.raids, b.collection]) for (let i = 1; i < rows.length; i++) expect(rows[i - 1].value).toBeGreaterThanOrEqual(rows[i].value);
+  });
+
+  it("공개 기지에 공유 카드가 쓰는 이번 주 기록이 실린다", async () => {
+    const hana = (await store.getPlayer("hana"))!;
+    const b = (await game.publicBase(hana.nickname))!;
+    expect(b.rarities).toHaveLength(hana.units.length);
+    expect(b.weekSet.total).toBe(12);
+    expect(b.leader?.name).toBeTruthy();
+  });
+
   it("새 주가 오면 발표 이벤트에 내 브랜드 승급이 실리고, 러시는 주 1번만 시작된다", async () => {
     const { loadSnapshot, clearSnapshotCache } = await import("./snapshot-service");
     const { snap } = await loadSnapshot();

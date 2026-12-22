@@ -6,10 +6,11 @@ import { sfx } from "@/lib/client/sound";
 import { reducedMotion } from "@/lib/client/fx";
 import { loadImage, svgToDataUrl } from "@/lib/client/mascot-image";
 import { BrandCharacter, RarityBadge } from "@/app/_components/BrandCharacter";
+import { AiBadge, RivalFace } from "@/app/_components/RivalFace";
+import { nextRival, rivals } from "@/lib/economy/rivals";
 import { useGame } from "./store";
 import { useCategory, useNow } from "./hooks";
 import { Modal } from "./Modal";
-import { shareLink } from "./share";
 
 // ───────────── 털이 대상 고르기 ─────────────
 
@@ -21,6 +22,8 @@ export function RaidTab() {
   const now = useNow(1000);
   const [friend, setFriend] = useState("");
   const p = state.player;
+  const snap = useGame((s) => s.snap)!;
+  const next = nextRival(rivals(snap), p.netWorth);
 
   useEffect(() => {
     if (!targets) void loadTargets();
@@ -53,8 +56,17 @@ export function RaidTab() {
               style={{ background: `linear-gradient(160deg, ${a.color}, #2a2340 130%)` }}
               data-testid={`vault-${a.aiId}`}
             >
-              <span className="text-[15px] font-black">{a.label} 창고</span>
-              <span className="text-[11px] text-white/80">
+              <span className="flex w-full items-center gap-1.5">
+                <RivalFace color={a.color} difficulty={a.difficulty} size={34} />
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[14px] font-black leading-[17px]">{a.label} 창고</span>
+                  <span className="mt-0.5 flex items-center gap-1">
+                    <AiBadge />
+                    {next?.aiId === a.aiId && <span className="rounded bg-amber-300 px-1 text-[10px] font-black leading-4 text-ink">다음 상대</span>}
+                  </span>
+                </span>
+              </span>
+              <span className="mt-1 text-[11px] text-white/80">
                 {a.tutorial ? "🎓 첫 털이: 함정 없음, 티켓 무료" : `난이도 ${"★".repeat(a.difficulty)}${"☆".repeat(6 - a.difficulty)}`}
               </span>
               <span className="mt-1 line-clamp-2 text-[11px] leading-4 text-white/90">
@@ -124,7 +136,6 @@ export function RaidModal() {
   const endRaid = useGame((s) => s.endRaid);
   const closeRaid = useGame((s) => s.closeRaid);
   const sound = useGame((s) => s.sound);
-  const state = useGame((s) => s.state);
   const cat = useCategory();
   const host = useRef<HTMLDivElement>(null);
   const artHost = useRef<HTMLDivElement>(null);
@@ -217,11 +228,9 @@ export function RaidModal() {
               )}
               <p className="mt-2 text-[15px] leading-relaxed">{result.message}</p>
               <div className="mt-4 grid gap-2">
-                {won && state && (
+                {won && (
                   <button
-                    onClick={() =>
-                      shareLink(state.player.nickname, `${result.message} 내 창고도 털어 봐! (AI 픽 도둑)`)
-                    }
+                    onClick={() => useGame.setState({ share: { headline: result.message } })}
                     className="h-12 rounded-xl bg-amber-400 font-black text-ink"
                   >
                     자랑하기 · 내 창고 털어봐 링크

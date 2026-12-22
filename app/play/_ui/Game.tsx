@@ -12,6 +12,7 @@ import { DexTab, MenuTab, RankTab } from "./Tabs";
 import { OfflinePopup, TutorialBar } from "./Popups";
 import { WeeklyShowOverlay } from "./WeeklyShow";
 import { RevealOverlay } from "./Reveal";
+import { ShareSheet } from "./ShareSheet";
 import { Modal } from "./Modal";
 
 const TABS: { id: Tab; icon: string; label: string }[] = [
@@ -163,6 +164,7 @@ export function Game({ raidTarget }: { raidTarget?: string }) {
       <RaidModal />
       <RevealOverlay />
       <OfflinePopup />
+      <ShareSheet />
       <WeeklyShowOverlay />
       {invite && (
         <Modal label="친구 기지 털기" onClose={() => setInvite(null)}>

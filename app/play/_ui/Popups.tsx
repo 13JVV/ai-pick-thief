@@ -4,7 +4,6 @@ import { CoinIcon } from "@/app/_components/CoinIcon";
 import * as fmt from "@/lib/client/format";
 import { useGame } from "./store";
 import { Modal } from "./Modal";
-import { shareLink } from "./share";
 
 /** 자리 비운 사이 리포트(리서치 문서 U9): 오프라인 수입 + 털린 것·막아 낸 것. 알림은 보내지 않고 다시 들어왔을 때만 보여 준다 */
 export function OfflinePopup() {
@@ -103,7 +102,7 @@ export function TutorialBar() {
     action = {
       label: "공유",
       run: () => {
-        void shareLink(p.nickname, "AI가 추천한 브랜드로 가득한 내 창고, 털 수 있으면 털어 봐!");
+        useGame.setState({ share: {} });
         void act({ type: "tutorial", step: 5 });
       },
     };

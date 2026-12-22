@@ -30,10 +30,12 @@ import {
   unitIncome,
   unitPrice,
   unitStats,
+  weeklyLeaders,
   weeklySet,
   type BrandIndex,
 } from "../economy/core.ts";
 import { checkNickname, randomNickname } from "../economy/nickname.ts";
+import { rivals } from "../economy/rivals.ts";
 import { aiVaultLayout, minRunMs, playerBaseLayout, validateDefenses, type RaidTargetUnit } from "../economy/raid.ts";
 import type { DefensePlacement, Player, Unit } from "../economy/types.ts";
 import { loadSnapshot } from "./snapshot-service.ts";
@@ -606,19 +608,34 @@ export async function endRaid(id: string, body: { raidId: string; pedestal: numb
 
 // ───────────── 리더보드·공개 기지 ─────────────
 
+interface BoardRow {
+  id: string;
+  nickname: string;
+  value: number;
+  rebirths: number;
+  /** AI 경쟁자(게임이 정한 목표 점수)일 때만 */
+  ai?: { color: string; difficulty: number };
+}
+
 export async function leaderboard() {
   const { snap } = await requireSnapshot();
   const all = await getStore().listSummaries();
   const thisWeek = all.filter((s) => s.week === snap.week);
-  const top = (arr: PlayerSummary[], key: (s: PlayerSummary) => number) =>
-    [...arr].sort((a, b) => key(b) - key(a)).slice(0, 20).filter((s) => key(s) > 0).map((s) => ({ id: s.id, nickname: s.nickname, value: key(s), rebirths: s.rebirths }));
+  const ai = rivals(snap);
+  // 사람 20위까지 고른 뒤 AI 경쟁자를 끼워 넣는다(경쟁자 때문에 사람이 목록에서 밀려나지 않게)
+  const top = (arr: PlayerSummary[], key: (s: PlayerSummary) => number, goal: "netWorth" | "raids" | "collection"): BoardRow[] => {
+    const people: BoardRow[] = [...arr].sort((a, b) => key(b) - key(a)).slice(0, 20).filter((s) => key(s) > 0).map((s) => ({ id: s.id, nickname: s.nickname, value: key(s), rebirths: s.rebirths }));
+    const bots: BoardRow[] = ai.map((r) => ({ id: r.id, nickname: r.name, value: r[goal], rebirths: 0, ai: { color: r.color, difficulty: r.difficulty } }));
+    // 동점이면 사람이 위
+    return [...people, ...bots].sort((a, b) => b.value - a.value || Number(!!a.ai) - Number(!!b.ai));
+  };
   const totalBrands = snap.categories.reduce((n, c) => n + c.brands.length, 0);
   return {
     week: snap.week,
     weekLabel: snap.weekLabel,
-    netWorth: top(thisWeek, (s) => s.netWorth),
-    raids: top(thisWeek, (s) => s.weeklyRaidWins),
-    collection: top(all, (s) => s.collectionCount),
+    netWorth: top(thisWeek, (s) => s.netWorth, "netWorth"),
+    raids: top(thisWeek, (s) => s.weeklyRaidWins, "raids"),
+    collection: top(all, (s) => s.collectionCount, "collection"),
     totalBrands,
   };
 }
@@ -627,12 +644,19 @@ export async function publicBase(nickname: string) {
   const { snap, idx } = await requireSnapshot();
   const p = await getStore().getPlayerByNickname(nickname);
   if (!p) return null;
+  normalizePlayer(p);
   const units = [...p.units].sort((a, b) => unitPrice(b, idx) - unitPrice(a, idx));
   return {
     nickname: p.nickname,
     netWorth: netWorth(p, idx),
     rebirths: p.rebirths,
     unitCount: p.units.length,
+    slotCount: slotCount(p),
+    /** 비싼 등급부터 */
+    rarities: p.units.map((u) => unitStats(u, idx).rarity).sort((a, b) => RARITY[a].minRank - RARITY[b].minRank),
+    weekSet: { got: p.weekSetWeek === snap.week ? p.weekSet.length : WEEK_SET.gift, total: weeklySet(snap).length },
+    weeklyRaidWins: p.week === snap.week ? p.weeklyRaidWins : 0,
+    leader: weeklyLeaders(snap)[0] ?? null,
     defenseCount: p.defenses.length,
     shielded: p.shieldUntil > Date.now(),
     top: units.slice(0, 3).map((u) => {

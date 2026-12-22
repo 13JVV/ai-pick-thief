@@ -60,6 +60,8 @@ interface GameStore {
   raidResult: Omit<RaidEndResponse, "state"> | null;
   targets: RaidTargetsResponse | null;
   reveal: RevealItem | null;
+  /** 공유 창. headline 은 글 첫 줄에 넣을 말 */
+  share: { headline?: string } | null;
   sound: boolean;
   lastFailed: (() => Promise<unknown>) | null;
 
@@ -152,6 +154,7 @@ export const useGame = create<GameStore>((set, get) => {
     raidResult: null,
     targets: null,
     reveal: null,
+    share: null,
     sound: typeof localStorage !== "undefined" ? localStorage.getItem("apt_sound") !== "off" : true,
     lastFailed: null,
 
