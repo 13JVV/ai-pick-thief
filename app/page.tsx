@@ -2,7 +2,6 @@ import Link from "next/link";
 import { BrandCharacter, RarityBadge } from "./_components/BrandCharacter";
 import { DISCLAIMER, SourceLine } from "./_components/Source";
 import { AI_SERVICES } from "@/lib/genrank/config";
-import { TRAIT } from "@/lib/economy/constants";
 import { dataStatus, loadSnapshot } from "@/lib/server/snapshot-service";
 
 export const dynamic = "force-dynamic";
@@ -19,7 +18,7 @@ export default async function Home() {
     : null;
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-5 pb-10 pt-8 text-white">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col px-5 pb-10 pt-6 text-white">
       <p className="text-sm font-semibold text-amber-300">브랜드 훔치기 타이쿤</p>
       <h1 className="mt-1 text-[40px] font-black leading-tight tracking-tight">
         AI 픽 도둑
@@ -31,7 +30,7 @@ export default async function Home() {
         {AI_SERVICES.map((a) => a.label).join(" · ")}에 매주 물어본 실제 추천 결과(GenRank.com)로 캐릭터의 등급과 수입이 정해져요. 데이터가 바뀌면 게임 판도도 바뀌어요.
       </p>
 
-      <div className="mt-6 rounded-3xl bg-white/10 p-4">
+      <div className="mt-4 rounded-3xl bg-white/10 p-4">
         {status.source === "none" ? (
           <p className="text-sm text-white/80">이번 주 AI 추천 데이터를 불러오는 중이에요. 잠시 후 다시 열어 주세요.</p>
         ) : (
@@ -43,7 +42,6 @@ export default async function Home() {
                   <BrandCharacter category={c.key} name={b.name} color={c.color} rarity="mythic" size={60} seed={i} animate />
                   <span className="mt-1 line-clamp-1 text-[13px] font-bold">{b.name}</span>
                   <span className="text-[11px] text-white/60">{c.label}</span>
-                  <span className="mt-0.5 text-[11px]">{b.traits.map((t) => TRAIT[t].badge).join(" ")}</span>
                 </li>
               ))}
             </ul>
@@ -58,7 +56,7 @@ export default async function Home() {
 
       <Link
         href="/play"
-        className="mt-6 flex h-16 items-center justify-center rounded-2xl bg-amber-400 text-xl font-black text-ink shadow-[0_6px_0_#b45309] active:translate-y-1 active:shadow-[0_2px_0_#b45309]"
+        className="mt-4 flex h-16 items-center justify-center rounded-2xl bg-amber-400 text-xl font-black text-ink shadow-[0_6px_0_#b45309] active:translate-y-1 active:shadow-[0_2px_0_#b45309]"
       >
         바로 시작 (가입 없음)
       </Link>

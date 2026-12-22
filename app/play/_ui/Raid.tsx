@@ -5,6 +5,7 @@ import * as fmt from "@/lib/client/format";
 import { sfx } from "@/lib/client/sound";
 import { reducedMotion } from "@/lib/client/fx";
 import { loadImage, svgToDataUrl } from "@/lib/client/mascot-image";
+import { CoinIcon } from "@/app/_components/CoinIcon";
 import { BrandCharacter, RarityBadge } from "@/app/_components/BrandCharacter";
 import { AiBadge, RivalFace } from "@/app/_components/RivalFace";
 import { nextRival, rivals } from "@/lib/economy/rivals";
@@ -88,7 +89,7 @@ export function RaidTab() {
                 {t.nickname}
               </p>
               <p className="truncate text-[12px] text-white/70">
-                순자산 🪙{fmt.coins(t.netWorth)} · {t.topUnits.map((u) => u.name).join(", ")}
+                순자산 <CoinIcon size={12} className="align-[-2px]" /> {fmt.coins(t.netWorth)} · {t.topUnits.map((u) => u.name).join(", ")}
               </p>
             </div>
             <button
@@ -201,7 +202,7 @@ export function RaidModal() {
         <div className="h-full bg-amber-400" style={{ width: `${Math.max(0, hud.remaining / raid.layout.timeLimitMs) * 100}%` }} />
       </div>
       <p className="px-3 py-1 text-center text-[13px] text-white/80">
-        {hud.locked ? "🔒 출구가 잠겨 있어요(5초)" : hud.carrying ? `🎒 '${picked}' 들고 출구로! (느려졌어요)` : "브랜드가 놓인 받침대에 닿으면 집어요 · 화면을 끌거나 WASD/방향키"}
+        {hud.locked ? "🔒 출구가 잠겨 있어요(5초)" : hud.carrying ? `🎒 '${picked}' 들고 출구로! (느려졌어요)` : `받침대에 닿으면 집어요 · ${matchMedia("(pointer: coarse)").matches ? "화면을 끌어 움직이세요" : "방향키나 WASD로 움직이세요"}`}
       </p>
       <div ref={host} className="relative min-h-0 flex-1 touch-none select-none" data-testid="raid-canvas" />
       <div ref={artHost} className="pointer-events-none fixed -left-[9999px] top-0" aria-hidden>

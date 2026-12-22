@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
+import { CoinIcon } from "@/app/_components/CoinIcon";
 import { BrandCharacter, RarityBadge } from "@/app/_components/BrandCharacter";
 import { DISCLAIMER, SourceLine } from "@/app/_components/Source";
 import { GAME_CATEGORIES } from "@/lib/genrank/config";
@@ -32,7 +33,7 @@ export default async function BasePage({ params }: Props) {
       <p className="text-sm font-semibold text-amber-300">AI 픽 도둑 · 내 창고 털어봐</p>
       <h1 className="mt-1 text-3xl font-black">{base.nickname}의 창고</h1>
       <p className="mt-1 text-white/80">
-        순자산 🪙{fmt.coins(base.netWorth)} · 브랜드 {base.unitCount}개 · 방어물 {base.defenseCount}개{base.rebirths ? ` · 환생 ${base.rebirths}회` : ""}
+        순자산 <CoinIcon size={16} className="align-[-3px]" /> {fmt.coins(base.netWorth)} · 브랜드 {base.unitCount}개 · 방어물 {base.defenseCount}개{base.rebirths ? ` · 환생 ${base.rebirths}회` : ""}
         {base.shielded ? " · 🛡️ 보호막" : ""}
       </p>
       <ul className="mt-5 grid grid-cols-3 gap-2">

@@ -199,13 +199,13 @@ export function RankTab() {
           <li key={r.id} className={`flex items-center gap-2 rounded-xl px-3 py-2 ${r.id === me ? "bg-amber-400/30" : "bg-white/10"}`}>
             <b className="w-7 text-center">{i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}</b>
             {r.ai ? (
-              <button onClick={() => setTab("raid")} className="flex min-w-0 flex-1 items-center gap-1.5 text-left" aria-label={`AI 경쟁자 ${r.nickname}, 창고 털러 가기`}>
+              <button onClick={() => setTab("raid")} className="-my-2 flex min-w-0 flex-1 items-center gap-1.5 py-2 text-left" aria-label={`AI 경쟁자 ${r.nickname}, 창고 털러 가기`}>
                 <RivalFace color={r.ai.color} difficulty={r.ai.difficulty} size={28} />
                 <span className="truncate font-bold">{r.nickname}</span>
                 <AiBadge />
               </button>
             ) : (
-              <Link href={`/base/${encodeURIComponent(r.nickname)}`} className="min-w-0 flex-1 truncate font-bold underline-offset-2 hover:underline">
+              <Link href={`/base/${encodeURIComponent(r.nickname)}`} className="-my-2 min-w-0 flex-1 truncate py-2.5 font-bold underline-offset-2 hover:underline">
                 {r.nickname}
               </Link>
             )}

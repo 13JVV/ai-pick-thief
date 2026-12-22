@@ -1,10 +1,10 @@
 // 모든 화면 공통 출처·측정 주 표기 (공모전 예선 조건)
 export function SourceLine({ weekLabel, className = "", demo = false }: { weekLabel: string | null; className?: string; demo?: boolean }) {
   return (
-    <p className={`text-xs ${className}`}>
+    <p className={`shrink-0 whitespace-nowrap text-xs ${className}`}>
       {demo ? <b className="mr-1 rounded bg-rose-500 px-1 text-white">데모 데이터</b> : null}
       {weekLabel ? `${weekLabel} AI 추천 기준 · ` : ""}
-      <a href="https://www.genrank.com/ko-kr" target="_blank" rel="noopener" className="underline underline-offset-2">
+      <a href="https://www.genrank.com/ko-kr" target="_blank" rel="noopener" className="-my-1.5 inline-block py-1.5 underline underline-offset-2">
         출처: GenRank.com
       </a>
     </p>

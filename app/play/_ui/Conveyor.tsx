@@ -130,19 +130,19 @@ export function Conveyor() {
             >
               {it.redCarpet && <span className="spotlight pointer-events-none absolute -inset-x-2 -top-2 bottom-0" aria-hidden />}
               {!bought && p.weekSet.keys.includes(it.brandKey) && !p.weekSet.got.includes(it.brandKey) && (
-                <span className="absolute -right-0.5 bottom-[52px] z-10 rotate-12 rounded-md bg-amber-300 px-1 text-[10px] font-black leading-4 text-ink shadow" title="이번 주 세트 브랜드">
+                <span className="absolute -right-0.5 bottom-[52px] z-10 rotate-12 rounded-md bg-amber-300 px-1 text-[11px] font-black leading-4 text-ink shadow" title="이번 주 세트 브랜드">
                   📒세트
                 </span>
               )}
               <span className="relative flex items-center gap-0.5">
-                <RarityBadge rarity={b.rarity} className="!text-[10px] !leading-4" />
+                <RarityBadge rarity={b.rarity} className="!text-[11px] !leading-4" />
                 {b.traits.map((t) => (
                   <span key={t} title={TRAIT[t].label} className="text-[11px]">
                     {TRAIT[t].badge}
                   </span>
                 ))}
               </span>
-              <span className="relative mt-0.5 line-clamp-2 h-[26px] w-[74px] text-[11px] font-bold leading-[13px] [text-shadow:0_1px_0_#241a38]">{b.name}</span>
+              <span className="relative mt-0.5 line-clamp-2 h-[26px] w-[68px] text-[11px] font-bold leading-[13px] [text-shadow:0_1px_0_#241a38]">{b.name}</span>
               <span
                 className={`price-tag relative mt-0.5 inline-flex items-center gap-0.5 rounded-md px-1.5 text-[12px] font-black tabular-nums leading-5 ${
                   bought ? "bg-white/20 text-white/70" : free ? "bg-emerald-400 text-ink" : afford ? "bg-amber-300 text-ink" : "bg-slate-500/70 text-white/80"

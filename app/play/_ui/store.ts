@@ -212,7 +212,10 @@ export const useGame = create<GameStore>((set, get) => {
     },
 
     setTab(tab) {
+      const same = get().tab === tab;
       set({ tab });
+      // 새 탭은 맨 위부터 보여 준다. 같은 탭을 다시 누르면 맨 위로 올라간다
+      window.scrollTo({ top: 0, behavior: same ? "smooth" : "instant" });
       if (tab === "raid") void get().loadTargets();
     },
 

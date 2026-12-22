@@ -134,3 +134,28 @@ test("API: 세션 없이 행동하면 사람 말로 된 오류", async ({ reques
   expect(res.status()).toBe(401);
   expect((await res.json()).error).toContain("새로고침");
 });
+
+test("없는 주소와 없는 가게는 한글 안내와 돌아갈 길을 보여 준다", async ({ page }) => {
+  const res = await page.goto("/nope");
+  expect(res?.status()).toBe(404);
+  await expect(page.getByRole("heading", { name: "페이지를 찾을 수 없어요" })).toBeVisible();
+  await page.goto("/base/" + encodeURIComponent("없는가게"));
+  await expect(page.getByRole("heading", { name: "이 가게를 찾을 수 없어요" })).toBeVisible();
+  await page.getByRole("link", { name: "내 가게로 가기" }).click();
+  await expect(page.getByTestId("coins")).toBeVisible();
+});
+
+test("브랜드 카드를 열면 떠오르는 코인 숫자가 카드 뒤로 가고 더 생기지 않는다", async ({ page }) => {
+  await page.goto("/play");
+  await page.getByTestId("tab-raid").click();
+  await page.getByRole("button", { name: "기지로" }).click(); // 튜토리얼 중 다른 탭에서 돌아오는 버튼
+  await page.getByTestId("belt-item").filter({ hasText: "무료!" }).nth(2).click({ force: true });
+  await page.locator("#fx-back > div").first().waitFor({ state: "attached" });
+  await page.getByTestId("base-unit").first().click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog).toBeVisible();
+  const z = await page.evaluate(() => ["#fx-back", '[role="dialog"]'].map((s) => Number(getComputedStyle(document.querySelector(s)!).zIndex)));
+  expect(z[0]).toBeLessThan(z[1]);
+  await page.waitForTimeout(1500);
+  await expect(page.locator("#fx-back > div")).toHaveCount(0);
+});
