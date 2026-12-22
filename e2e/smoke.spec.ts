@@ -46,6 +46,12 @@ test("첫 화면에 게임 설명·측정 주·출처가 보인다", async ({ pa
   await expect(page.getByRole("link", { name: "출처: GenRank.com" })).toBeVisible();
   await expect(page.getByText(/\d{4}-\d{2}주 AI 추천 기준/)).toBeVisible();
   await expect(page.getByText("품질·판매 순위가 아닙니다")).toBeVisible();
+
+  // 링크를 보냈을 때 나오는 미리보기 이미지
+  const og = await page.locator('meta[property="og:image"]').getAttribute("content");
+  const img = await page.request.get(new URL(og!).pathname);
+  expect(img.status()).toBe(200);
+  expect(img.headers()["content-type"]).toBe("image/png");
 });
 
 test("튜토리얼: 무료 브랜드 구매 → 첫 털이 성공", async ({ page }) => {

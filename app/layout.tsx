@@ -14,6 +14,7 @@ export const metadata: Metadata = {
     type: "website",
     locale: "ko_KR",
   },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

@@ -3,6 +3,7 @@ import { ImageResponse } from "next/og";
 import { GAME_CATEGORIES } from "@/lib/genrank/config";
 import { RARITY } from "@/lib/economy/constants";
 import { publicBase } from "@/lib/server/game";
+import { koreanFont } from "@/lib/server/og-font";
 import { mascotDataUrl } from "@/lib/server/mascot-svg";
 import * as fmt from "@/lib/client/format";
 
@@ -10,16 +11,6 @@ export const alt = "AI 픽 도둑 이번 주 내 가게 카드";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 export const dynamic = "force-dynamic";
-
-async function koreanFont(text: string): Promise<ArrayBuffer | null> {
-  try {
-    const css = await (await fetch(`https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@900&text=${encodeURIComponent(text)}`)).text();
-    const url = css.match(/src: url\((.+?)\) format/)?.[1];
-    return url ? await (await fetch(url)).arrayBuffer() : null;
-  } catch {
-    return null;
-  }
-}
 
 const cut = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
@@ -48,7 +39,7 @@ export default async function OG({ params }: { params: Promise<{ nickname: strin
   const cta = "털 수 있으면 털어 봐!";
   const foot = `${base?.weekLabel ?? ""} AI 추천 기준(품질·판매 순위 아님) · 출처: GenRank.com`;
   const text = [title, sub, cta, leader, foot, "AI 픽 도둑", ...stats.flat(), ...top.flatMap((t) => [t.name, t.label])].join("");
-  const font = await koreanFont([...new Set(text)].join(""));
+  const font = await koreanFont(text);
   const cells = base ? [...base.rarities.map((r) => RARITY[r].color), ...Array.from({ length: Math.max(0, base.slotCount - base.rarities.length) }, () => "")].slice(0, 25) : [];
 
   return new ImageResponse(
