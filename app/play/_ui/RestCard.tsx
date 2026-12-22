@@ -81,34 +81,34 @@ export function RestCard() {
 
   if (open === "bye")
     return (
-      <div className="fixed inset-0 z-[70] flex flex-col items-center justify-center bg-[#120d22] px-6 text-center text-white" role="dialog" aria-modal="true" aria-label="쉬어 가기" data-testid="rest-bye">
+      <div className="fixed inset-0 z-[70] flex flex-col items-center justify-center bg-stage px-6 text-center text-fg" role="dialog" aria-modal="true" aria-label="쉬어 가기" data-testid="rest-bye">
         <BrandCharacter name="잘자요" rarity="common" size={130} sleepy animate />
         <h2 className="mt-4 text-2xl font-black">푹 쉬고 와요!</h2>
-        <p className="mt-2 text-[14px] leading-relaxed text-white/75">이제 창을 닫아도 돼요. {offline}</p>
-        <button onClick={() => setOpen(null)} className="mt-6 h-12 w-full max-w-xs rounded-xl bg-white/15 font-bold">
+        <p className="mt-2 text-[14px] leading-relaxed text-fg/75">이제 창을 닫아도 돼요. {offline}</p>
+        <button onClick={() => setOpen(null)} className="mt-6 h-12 w-full max-w-xs rounded-xl bg-btn font-bold">
           다시 돌아왔어요
         </button>
       </div>
     );
 
   return (
-    <aside className="pop fixed inset-x-0 bottom-[calc(72px+env(safe-area-inset-bottom))] z-[45] mx-auto w-[calc(100%-24px)] max-w-[424px] rounded-2xl bg-paper p-4 text-ink shadow-2xl" role="status" data-testid="rest-card">
+    <aside className="pop fixed inset-x-0 bottom-[calc(72px+env(safe-area-inset-bottom))] z-[45] mx-auto w-[calc(100%-24px)] max-w-[424px] rounded-2xl bg-paper p-4 text-fg shadow-2xl" role="status" data-testid="rest-card">
       <h2 className="text-[17px] font-black">🌙 {minutes}분 놀았어요. 오늘 수확은 충분해요!</h2>
       {gains.length > 0 && (
         <ul className="mt-2 grid gap-1 text-[13px] font-bold">
           {gains.map((g) => (
-            <li key={g} className="rounded-lg bg-amber-100 px-2 py-1">
+            <li key={g} className="rounded-lg bg-accent-soft px-2 py-1">
               {g}
             </li>
           ))}
         </ul>
       )}
-      <p className="mt-2 text-[12px] text-ink/70">{offline}</p>
+      <p className="mt-2 text-[12px] text-fg/75">{offline}</p>
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <button onClick={() => setOpen("bye")} className="h-11 rounded-xl bg-amber-400 font-black">
+        <button onClick={() => setOpen("bye")} className="h-11 rounded-xl bg-accent font-black text-ink">
           오늘은 여기까지
         </button>
-        <button onClick={() => setOpen(null)} className="h-11 rounded-xl bg-black/10 font-bold">
+        <button onClick={() => setOpen(null)} className="h-11 rounded-xl bg-well font-bold">
           조금 더 할래요
         </button>
       </div>

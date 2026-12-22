@@ -43,28 +43,28 @@ function Sheet({ headline }: { headline?: string }) {
   return (
     <Modal onClose={close} label="내 가게 자랑하기">
       <h2 className="pr-10 text-xl font-black">📸 이번 주 내 가게</h2>
-      <div className="mt-3 aspect-[1200/630] overflow-hidden rounded-xl bg-[#2a2340]">
+      <div className="mt-3 aspect-[1200/630] overflow-hidden rounded-xl bg-page">
         {src ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={src} alt="이번 주 내 가게 카드" className="h-full w-full" data-testid="share-card" />
         ) : failed ? (
-          <p className="flex h-full items-center justify-center px-4 text-center text-[13px] text-white/80">카드를 그리지 못했어요. 글과 링크는 보낼 수 있어요.</p>
+          <p className="flex h-full items-center justify-center px-4 text-center text-[13px] text-fg/75">카드를 그리지 못했어요. 글과 링크는 보낼 수 있어요.</p>
         ) : (
           <div className="skeleton h-full" />
         )}
       </div>
-      <pre className="mt-3 whitespace-pre-wrap break-all rounded-xl bg-black/5 p-3 font-sans text-[13px] leading-5" data-testid="share-text">
+      <pre className="mt-3 whitespace-pre-wrap break-all rounded-xl bg-well p-3 font-sans text-[13px] leading-5" data-testid="share-text">
         {s.text}
       </pre>
       <div className="mt-3 grid grid-cols-[1fr_auto] gap-2">
-        <button onClick={() => nativeShare(s.text, card)} className="h-12 rounded-xl bg-amber-400 font-black">
+        <button onClick={() => nativeShare(s.text, card)} className="h-12 rounded-xl bg-accent font-black text-ink">
           공유하기
         </button>
-        <button onClick={() => copyText(s.text)} className="h-12 rounded-xl bg-ink px-4 font-bold text-white">
+        <button onClick={() => copyText(s.text)} className="h-12 rounded-xl bg-fg px-4 font-bold text-page">
           글 복사
         </button>
       </div>
-      <p className="mt-2 text-[12px] text-ink/60">링크를 누른 친구는 가입 없이 바로 내 가게를 털러 올 수 있어요.</p>
+      <p className="mt-2 text-[12px] text-fg/75">링크를 누른 친구는 가입 없이 바로 내 가게를 털러 올 수 있어요.</p>
     </Modal>
   );
 }

@@ -20,21 +20,21 @@ export function OfflinePopup() {
       <h2 className="mt-1 text-xl font-black">자리 비운 사이 ({fmt.duration(r.ms)})</h2>
       <ul className="mt-3 space-y-2 text-left text-[14px]">
         {r.coins > 0 && (
-          <li className="flex items-center gap-2 rounded-xl bg-amber-100 px-3 py-2">
+          <li className="flex items-center gap-2 rounded-xl bg-accent-soft px-3 py-2">
             <CoinIcon size={20} />
             <span className="flex-1">
               <b>{fmt.coins(r.coins)}코인</b> 벌었어요
-              <span className="block text-[11px] text-ink/60">오프라인 수입은 최대 2시간, 50% 효율</span>
+              <span className="block text-[11px] text-fg/75">오프라인 수입은 최대 2시간, 50% 효율</span>
             </span>
           </li>
         )}
         {r.defended > 0 && (
-          <li className="rounded-xl bg-emerald-100 px-3 py-2">
+          <li className="rounded-xl bg-mint-soft px-3 py-2">
             🛡️ 털이 <b>{r.defended}번</b>을 막아 냈어요{r.reward > 0 && <> · 보상 <b>+{fmt.coins(r.reward)}코인</b></>}
           </li>
         )}
         {r.stolen.map((s, i) => (
-          <li key={i} className="flex items-center gap-2 rounded-xl bg-rose-100 px-3 py-2">
+          <li key={i} className="flex items-center gap-2 rounded-xl bg-danger-soft px-3 py-2">
             <span className="min-w-0 flex-1">
               😱 <b>{s.byNickname}</b>에게 &lsquo;{s.unitName}&rsquo;을(를) 털렸어요
             </span>
@@ -44,7 +44,7 @@ export function OfflinePopup() {
                   dismiss();
                   void startRaid(`player:${s.by}`);
                 }}
-                className="h-9 shrink-0 rounded-lg bg-rose-500 px-2 text-[13px] font-black text-white"
+                className="h-9 shrink-0 rounded-lg bg-danger px-2 text-[13px] font-black text-white"
               >
                 복수(무료)
               </button>
@@ -53,7 +53,7 @@ export function OfflinePopup() {
         ))}
       </ul>
       {r.stolen.length > 0 && (
-        <p className="mt-2 text-[12px] text-ink/60">
+        <p className="mt-2 text-[12px] text-fg/75">
           금고 {ECONOMY.vaultSlots}칸에 넣은 브랜드는 털리지 않아요. 한 기지는 하루 {losses?.max ?? 3}번까지만 털려요{losses ? ` (오늘 ${losses.today}번)` : ""}.
         </p>
       )}
@@ -64,12 +64,12 @@ export function OfflinePopup() {
               dismiss();
               setTab("defense");
             }}
-            className="h-12 rounded-xl bg-ink font-black text-white"
+            className="h-12 rounded-xl bg-fg font-black text-page"
           >
             방어물 놓으러 가기
           </button>
         )}
-        <button onClick={dismiss} className="h-12 rounded-xl bg-amber-400 font-black">
+        <button onClick={dismiss} className="h-12 rounded-xl bg-accent font-black text-ink">
           {quiet ? "받기" : "확인"}
         </button>
       </div>
@@ -111,10 +111,10 @@ export function TutorialBar() {
   }
   if (!text) return null;
   return (
-    <div className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md items-center gap-2 bg-amber-300 px-3 py-2 text-[14px] font-bold text-ink shadow-lg" data-testid="tutorial">
+    <div className="fixed inset-x-0 bottom-[calc(64px+env(safe-area-inset-bottom))] z-30 mx-auto flex max-w-md items-center gap-2 bg-gold px-3 py-2 text-[14px] font-bold text-ink shadow-lg" data-testid="tutorial">
       <span className="flex-1">{text}</span>
       {action && (
-        <button onClick={action.run} className="h-10 shrink-0 rounded-lg bg-ink px-3 text-white">
+        <button onClick={action.run} className="h-10 shrink-0 rounded-lg bg-fg px-3 text-page">
           {action.label}
         </button>
       )}

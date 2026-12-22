@@ -41,7 +41,7 @@ export function BrandCard() {
       <div className="flex items-center gap-3">
         <BrandCharacter category={c?.key} name={name} color={c?.color} rarity={rarity} cosmetic={unit?.cosmetic} size={92} animate />
         <div className="min-w-0">
-          <p className="text-[12px] text-ink/60">
+          <p className="text-[12px] text-fg/75">
             {c?.icon} {c?.label}
           </p>
           <h2 className="text-xl font-black leading-tight">{name}</h2>
@@ -62,7 +62,7 @@ export function BrandCard() {
       {b && b.traits.length > 0 && (
         <ul className="mt-3 space-y-1">
           {b.traits.map((t) => (
-            <li key={t} className="rounded-lg bg-amber-100 px-2 py-1 text-[13px]">
+            <li key={t} className="rounded-lg bg-accent-soft px-2 py-1 text-[13px]">
               {TRAIT[t].badge} <b>{TRAIT[t].label}</b> ×{TRAIT[t].mult} · {TRAIT[t].why}
             </li>
           ))}
@@ -70,12 +70,12 @@ export function BrandCard() {
       )}
 
       <div className="mt-3 grid grid-cols-2 gap-2 text-center text-[13px]">
-        <div className="rounded-xl bg-emerald-100 py-1.5">
+        <div className="rounded-xl bg-mint-soft py-1.5">
           초당 수입
           <br />
           <b className="text-lg">+{fmt.rate(unit?.income ?? b?.income ?? RARITY[rarity].baseIncome)}</b>
         </div>
-        <div className="rounded-xl bg-amber-100 py-1.5">
+        <div className="rounded-xl bg-accent-soft py-1.5">
           {unit ? "팔면" : "가격"}
           <br />
           <b className="inline-flex items-center gap-1 text-lg">
@@ -93,7 +93,7 @@ export function BrandCard() {
               return (
                 <li key={a.id} className="flex items-center gap-2 text-[12px]">
                   <span className="w-24 shrink-0 truncate">{a.label}</span>
-                  <span className="h-3 flex-1 overflow-hidden rounded-full bg-ink/10">
+                  <span className="h-3 flex-1 overflow-hidden rounded-full bg-well">
                     <span className="block h-full rounded-full" style={{ width: `${(n / maxMention) * 100}%`, background: a.color }} />
                   </span>
                   <b className="w-6 text-right tabular-nums">{n}</b>
@@ -102,7 +102,7 @@ export function BrandCard() {
             })}
           </ul>
           {snap.matrixWindow && (
-            <p className="mt-1 text-[11px] text-ink/50">
+            <p className="mt-1 text-[11px] text-fg/75">
               {snap.matrixWindow.from} ~ {snap.matrixWindow.to} 4주 합계
             </p>
           )}
@@ -112,7 +112,7 @@ export function BrandCard() {
       {b && b.history.some((r) => r !== null) && <Sparkline ranks={b.history} weeks={snap.historyWeeks} />}
 
       {c?.topCitation && (
-        <p className="mt-3 rounded-lg bg-fuchsia-100 px-2 py-1.5 text-[12px]">
+        <p className="mt-3 rounded-lg bg-accent-soft px-2 py-1.5 text-[12px]">
           📣 이 카테고리에서 AI가 가장 많이 인용한 곳: <b>{c.topCitation.domain}</b> ({c.topCitation.typeLabel}). 소문 부스터 시간에는 이 카테고리 수입이 ×1.2!
         </p>
       )}
@@ -122,7 +122,7 @@ export function BrandCard() {
           <button
             onClick={() => act({ type: "vault", unitId: unit.id, on: !unit.vault }, unit.vault ? "금고에서 뺐어요" : "금고에 넣었어요. 이제 털리지 않아요")}
             disabled={!unit.vault && vaultCount >= ECONOMY.vaultSlots}
-            className="h-11 rounded-xl bg-sky-500 font-bold text-white disabled:opacity-40"
+            className="h-11 rounded-xl bg-info font-bold disabled:opacity-40 text-ink"
           >
             {unit.vault ? "🔓 금고에서 빼기" : `🔐 금고 넣기 (${vaultCount}/${ECONOMY.vaultSlots})`}
           </button>
@@ -132,27 +132,27 @@ export function BrandCard() {
               setAskSell(null);
               if (await act({ type: "sell", unitId: unit.id }, (r) => `${fmt.coins((r as { coins: number }).coins)}코인에 팔았어요`)) close();
             }}
-            className="h-11 rounded-xl bg-rose-500 font-bold text-white"
+            className="h-11 rounded-xl bg-danger font-bold text-white"
           >
             {askSell === unit.id ? "정말 팔까요?" : "팔기 (50%)"}
           </button>
         </div>
       )}
-      {unit?.via === "raid" && unit.from && <p className="mt-2 text-[12px] text-ink/60">🦝 {unit.from}에서 훔쳐 왔어요</p>}
+      {unit?.via === "raid" && unit.from && <p className="mt-2 text-[12px] text-fg/75">🦝 {unit.from}에서 훔쳐 왔어요</p>}
 
       <div className="mt-3 flex gap-2 text-[12px]">
         {b && (
-          <a className="flex min-h-11 flex-1 items-center justify-center rounded-lg bg-ink px-1 text-center font-bold text-white" href={genrankBrandUrl(b.slug)} target="_blank" rel="noopener">
+          <a className="flex min-h-11 flex-1 items-center justify-center rounded-lg bg-fg px-1 text-center font-bold text-page" href={genrankBrandUrl(b.slug)} target="_blank" rel="noopener">
             GenRank에서 원문 보기 ↗
           </a>
         )}
         {c && (
-          <a className="flex min-h-11 flex-1 items-center justify-center rounded-lg bg-ink/10 px-1 text-center font-bold" href={genrankCategoryUrl(c.key)} target="_blank" rel="noopener">
+          <a className="flex min-h-11 flex-1 items-center justify-center rounded-lg bg-well px-1 text-center font-bold" href={genrankCategoryUrl(c.key)} target="_blank" rel="noopener">
             {c.label} 전체 순위 ↗
           </a>
         )}
       </div>
-      <p className="mt-2 text-[11px] leading-snug text-ink/60">
+      <p className="mt-2 text-[11px] leading-snug text-fg/75">
         {snap.weekLabel} · 출처: GenRank.com · {DISCLAIMER} {GAME_VALUE_NOTE}
       </p>
     </Modal>
@@ -170,12 +170,12 @@ function Sparkline({ ranks, weeks }: { ranks: (number | null)[]; weeks: string[]
     <section className="mt-3">
       <h3 className="text-[13px] font-bold">최근 {ranks.length}주 순위 (위로 갈수록 높음)</h3>
       <svg viewBox={`0 0 ${w} ${h}`} className="mt-1 w-full" role="img" aria-label={`최근 순위 ${ranks.map((r) => r ?? "-").join(", ")}`}>
-        <path d={path} fill="none" stroke="#7c3aed" strokeWidth="2.5" strokeLinejoin="round" />
+        <path d={path} fill="none" stroke="var(--color-accent-deep)" strokeWidth="2.5" strokeLinejoin="round" />
         {pts.map((p, i) =>
           p ? (
             <g key={i}>
-              <circle cx={p.x} cy={p.y} r={i === pts.length - 1 ? 4.5 : 3} fill={i === pts.length - 1 ? "#ef4444" : "#7c3aed"} />
-              <text x={p.x} y={p.y - 6} fontSize="9" textAnchor="middle" fill="#1e1b2e">
+              <circle cx={p.x} cy={p.y} r={i === pts.length - 1 ? 4.5 : 3} fill={i === pts.length - 1 ? "#ef4444" : "var(--color-accent-deep)"} />
+              <text x={p.x} y={p.y - 6} fontSize="9" textAnchor="middle" fill="var(--color-fg)">
                 {ranks[i]}
               </text>
             </g>

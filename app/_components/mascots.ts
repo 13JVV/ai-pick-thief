@@ -317,4 +317,4 @@ export function palette(hex: string, hueShift = 0): Palette {
   return { main: hsl(h + hueShift, s * 0.95, L), dark: hsl(h + hueShift, s, L - 0.17), light: hsl(h + hueShift, s * 0.9, L + 0.2) };
 }
 
-export const OUTLINE = "#241a38";
+export const OUTLINE = "#33231f";

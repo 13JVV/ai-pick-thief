@@ -9,7 +9,7 @@ const RARITIES: Rarity[] = ["common", "rare", "epic", "legendary", "mythic"];
 export default function MascotsPreview() {
   if (process.env.NODE_ENV === "production") notFound();
   return (
-    <main className="p-3 text-white">
+    <main className="p-3 text-fg">
       <h1 className="mb-2 font-black">마스코트 미리보기</h1>
       <div className="grid grid-cols-[90px_repeat(5,130px)] items-center gap-1 text-[10px]">
         {GAME_CATEGORIES.map((c) => (

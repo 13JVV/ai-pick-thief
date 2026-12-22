@@ -24,36 +24,36 @@ export function Hud() {
   const boostCat = boost ? cat(boost.category) : undefined;
 
   return (
-    <header className="sticky top-0 z-30 bg-[#2a2340]/95 px-3 pb-2 pt-[max(env(safe-area-inset-top),8px)] text-white backdrop-blur">
+    <header className="sticky top-0 z-30 bg-page/95 px-3 pb-2 pt-[max(env(safe-area-inset-top),8px)] text-fg backdrop-blur">
       <div className="flex items-center gap-2">
-        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl bg-black/30 px-3 py-1.5" aria-label="코인">
+        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl bg-well px-3 py-1.5" aria-label="코인">
           <CoinIcon size={30} id="hud-coin" />
           <div className="min-w-0">
-            <div ref={numRef} className="origin-left truncate text-[22px] font-black leading-6 tabular-nums [text-shadow:0_2px_0_#241a38]" data-testid="coins">
+            <div ref={numRef} className="origin-left truncate text-[22px] font-black leading-6 tabular-nums" data-testid="coins">
               {fmt.coins(coins)}
             </div>
-            <div className="text-[12px] font-semibold text-emerald-300 tabular-nums">+{fmt.rate(p.incomeRate)}/초{p.incomeMult > 1 ? ` (×${p.incomeMult})` : ""}</div>
+            <div className="text-[12px] font-semibold text-good tabular-nums">+{fmt.rate(p.incomeRate)}/초{p.incomeMult > 1 ? ` (×${p.incomeMult})` : ""}</div>
           </div>
         </div>
         <button
           onClick={() => setTab("raid")}
-          className="flex h-12 min-w-12 flex-col items-center justify-center rounded-2xl bg-black/30 px-2"
+          className="flex h-12 min-w-12 flex-col items-center justify-center rounded-2xl bg-well px-2"
           aria-label={`털이 티켓 ${p.tickets}장`}
         >
           <span className="text-[18px] font-black leading-5">🎟️ {p.tickets}</span>
-          <span className="text-[10px] text-white/70">{p.nextTicketAt ? fmt.duration(p.nextTicketAt - now) : `최대 ${RAID.maxTickets}`}</span>
+          <span className="text-[10px] text-fg/75">{p.nextTicketAt ? fmt.duration(p.nextTicketAt - now) : `최대 ${RAID.maxTickets}`}</span>
         </button>
         {p.shieldUntil > now && (
-          <span className="flex h-12 flex-col items-center justify-center rounded-2xl bg-sky-500/30 px-2 text-[11px]" title="보호막">
+          <span className="flex h-12 flex-col items-center justify-center rounded-2xl bg-info/40 px-2 text-[11px]" title="보호막">
             🛡️
             <span>{fmt.duration(p.shieldUntil - now)}</span>
           </span>
         )}
       </div>
       <div className="mt-1 flex items-center justify-between gap-2">
-        <SourceLine weekLabel={snap.weekLabel} className="text-white/70" demo={snap.source === "demo"} />
+        <SourceLine weekLabel={snap.weekLabel} className="text-fg/75" demo={snap.source === "demo"} />
         {boostCat && (
-          <span className="truncate rounded-full bg-fuchsia-500/30 px-2 text-[11px]">
+          <span className="truncate rounded-full bg-accent/30 px-2 text-[11px]">
             📣 {boostCat.icon}
             {boostCat.label} 소문 ×1.2 · {fmt.duration(boost!.until - now)}
           </span>
@@ -107,11 +107,11 @@ function useCoinDelta(serverCoins: number, numRef: React.RefObject<HTMLDivElemen
     const at = fx.centerOf(numRef.current);
     if (!at) return;
     const gain = delta > 0;
-    void fx.floatText({ x: at.x + 20, y: at.y + 18 }, `${gain ? "+" : "−"}${fmt.coins(Math.abs(delta))}`, { color: gain ? "#86efac" : "#fda4af", size: 15, rise: gain ? 30 : -18 });
+    void fx.floatText({ x: at.x + 20, y: at.y + 18 }, `${gain ? "+" : "−"}${fmt.coins(Math.abs(delta))}`, { color: gain ? "var(--color-good)" : "var(--color-bad)", size: 15, rise: gain ? 30 : -18 });
     numRef.current?.animate(
       gain
-        ? [{ transform: "scale(1)" }, { transform: "scale(1.18)", color: "#86efac" }, { transform: "scale(1)" }]
-        : [{ transform: "scale(1)" }, { transform: "scale(0.9)", color: "#fda4af" }, { transform: "scale(1)" }],
+        ? [{ transform: "scale(1)" }, { transform: "scale(1.18)", color: "var(--color-good)" }, { transform: "scale(1)" }]
+        : [{ transform: "scale(1)" }, { transform: "scale(0.9)", color: "var(--color-bad)" }, { transform: "scale(1)" }],
       { duration: 420, easing: "ease-out" },
     );
   }, [serverCoins, receivedAt, income, numRef]);
@@ -180,12 +180,12 @@ function GoalChip({ p, coins }: { p: PlayerView; coins: number }) {
         if (tab !== g.tab) setTab(g.tab);
         if (g.scrollTo) requestAnimationFrame(() => document.getElementById(g.scrollTo!)?.scrollIntoView({ behavior: "smooth", block: "center" }));
       }}
-      className={`goal-chip relative mt-1.5 flex h-8 w-full items-center gap-1.5 overflow-hidden rounded-full px-3 text-left text-[12px] font-bold ${hot ? "goal-hot bg-amber-300 text-ink" : "bg-white/10 text-white"}`}
+      className={`goal-chip relative mt-1.5 flex h-8 w-full items-center gap-1.5 overflow-hidden rounded-full px-3 text-left text-[12px] font-bold ${hot ? "goal-hot bg-gold text-ink" : "card text-fg"}`}
       style={{ ["--g" as string]: `${Math.round(g.progress * 100)}%` }}
       aria-label={`다음 목표: ${g.text}`}
       data-testid="goal"
     >
-      <span className={`absolute inset-y-0 left-0 w-[var(--g)] transition-[width] duration-700 ${hot ? "bg-amber-200" : "bg-emerald-400/25"}`} aria-hidden />
+      <span className={`absolute inset-y-0 left-0 w-[var(--g)] transition-[width] duration-700 ${hot ? "bg-white/40" : "bg-mint/30"}`} aria-hidden />
       <span className="relative">{g.icon}</span>
       <span className="relative min-w-0 flex-1 truncate">{g.text}</span>
       <span className="relative shrink-0 text-[11px] opacity-70">다음 목표 ›</span>

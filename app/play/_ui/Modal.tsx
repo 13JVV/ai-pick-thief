@@ -22,7 +22,7 @@ export function Modal({ children, onClose, label, dark = false }: { children: Re
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center" onClick={onClose} role="dialog" aria-modal="true" aria-label={label}>
       <div
-        className={`pop relative max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl p-4 pb-[max(env(safe-area-inset-bottom),16px)] sm:rounded-3xl ${dark ? "bg-[#1b1630] text-white" : "bg-paper text-ink"}`}
+        className={`pop relative max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl p-4 pb-[max(env(safe-area-inset-bottom),16px)] sm:rounded-3xl ${dark ? "bg-paper text-fg" : "bg-paper text-fg"}`}
         onClick={(e) => e.stopPropagation()}
       >
         {onClose && (

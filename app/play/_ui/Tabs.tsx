@@ -7,6 +7,7 @@ import { rarityOdds, tierMult } from "@/lib/economy/core";
 import * as fmt from "@/lib/client/format";
 import { BrandCharacter, RarityBadge } from "@/app/_components/BrandCharacter";
 import { DISCLAIMER, SourceLine } from "@/app/_components/Source";
+import { ThemePicker } from "@/app/_components/ThemePicker";
 import { useGame } from "./store";
 import { useNow } from "./hooks";
 import { AiBadge, RivalFace } from "@/app/_components/RivalFace";
@@ -20,10 +21,10 @@ export function DexTab() {
   const total = snap.categories.reduce((n, c) => n + c.brands.length, 0);
 
   return (
-    <section className="px-3 pt-3 text-white">
+    <section className="px-3 pt-3 text-fg">
       <WeekSetAlbum />
       <h2 className="mt-5 text-lg font-black">📖 누적 도감</h2>
-      <p className="mt-1 text-[13px] text-white/70">
+      <p className="mt-1 text-[13px] text-fg/75">
         모은 브랜드 {state.player.collection.length} / {total}. 카테고리 상위 {ECONOMY.collectionTopN}개 중 {ECONOMY.collectionTiers.map((t) => `${t.need}개 ×${t.mult}`).join(", ")}로 그 카테고리 수입이 영구히 올라요.
       </p>
       <ul className="mt-3 space-y-2">
@@ -33,18 +34,18 @@ export function DexTab() {
           const tier = state.player.categoryTiers[c.key] ?? 0;
           const next = ECONOMY.collectionTiers[tier];
           return (
-            <li key={c.key} className="rounded-2xl bg-white/10">
+            <li key={c.key} className="rounded-2xl card">
               <button className="flex w-full items-center gap-2 p-2.5 text-left" onClick={() => setOpen(open === c.key ? null : c.key)} aria-expanded={open === c.key}>
                 <span className="text-2xl">{c.icon}</span>
                 <span className="min-w-0 flex-1">
-                  <b>{c.label}</b> {tier > 0 && <span className="rounded bg-amber-400 px-1 text-[11px] font-black text-ink">×{tierMult(tier)}</span>}
-                  <span className="relative mt-1 block h-1.5 overflow-hidden rounded-full bg-white/15">
-                    <span className="block h-full bg-emerald-400" style={{ width: `${(got / Math.max(1, top.length)) * 100}%` }} />
+                  <b>{c.label}</b> {tier > 0 && <span className="rounded bg-accent px-1 text-[11px] font-black text-ink">×{tierMult(tier)}</span>}
+                  <span className="relative mt-1 block h-1.5 overflow-hidden rounded-full bg-track">
+                    <span className="block h-full bg-mint" style={{ width: `${(got / Math.max(1, top.length)) * 100}%` }} />
                     {ECONOMY.collectionTiers.slice(0, -1).map((t) => (
-                      <span key={t.need} className="absolute inset-y-0 w-0.5 bg-[#2a2340]" style={{ left: `${(t.need / ECONOMY.collectionTopN) * 100}%` }} />
+                      <span key={t.need} className="absolute inset-y-0 w-0.5 bg-page" style={{ left: `${(t.need / ECONOMY.collectionTopN) * 100}%` }} />
                     ))}
                   </span>
-                  <span className="mt-0.5 block text-[11px] text-white/60">{next ? `${Math.max(1, next.need - got)}개 더 모으면 수입 ×${next.mult}` : "완성! 가장 높은 배수예요"}</span>
+                  <span className="mt-0.5 block text-[11px] text-fg/75">{next ? `${Math.max(1, next.need - got)}개 더 모으면 수입 ×${next.mult}` : "완성! 가장 높은 배수예요"}</span>
                 </span>
                 <span className="text-[13px] tabular-nums">
                   {got}/{top.length}
@@ -52,12 +53,12 @@ export function DexTab() {
               </button>
               {open === c.key && (
                 <div className="px-2.5 pb-2.5">
-                  {c.topCitation && <p className="mb-2 text-[12px] text-white/70">📣 AI가 가장 많이 인용한 곳: {c.topCitation.domain}</p>}
+                  {c.topCitation && <p className="mb-2 text-[12px] text-fg/75">📣 AI가 가장 많이 인용한 곳: {c.topCitation.domain}</p>}
                   <div className="grid grid-cols-5 gap-1.5">
                     {top.map((b, i) => {
                       const has = owned.has(b.key);
                       return (
-                        <button key={b.key} onClick={() => openCard(b.key)} className={`flex flex-col items-center rounded-lg p-1 text-center ${has ? "bg-paper text-ink" : "bg-black/30 text-white/60"}`}>
+                        <button key={b.key} onClick={() => openCard(b.key)} className={`flex flex-col items-center rounded-lg p-1 text-center ${has ? "bg-paper text-fg" : "bg-well text-fg/75"}`}>
                           <span className={has ? "" : "opacity-30 grayscale"}>
                             <BrandCharacter category={c.key} name={b.name} color={c.color} rarity={b.rarity} size={36} seed={i} />
                           </span>
@@ -86,18 +87,18 @@ function WeekSetAlbum() {
   const got = new Set(set.got);
   const n = set.keys.filter((k) => got.has(k)).length;
   return (
-    <div className={`rounded-3xl p-3 ${set.done ? "bg-gradient-to-br from-amber-300 to-orange-400 text-ink" : "shop-wall"}`} data-testid="week-set">
+    <div className={`rounded-3xl p-3 ${set.done ? "bg-gradient-to-br from-gold to-rush text-ink" : "shop-wall"}`} data-testid="week-set">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="text-lg font-black">📒 이번 주 세트</h2>
         <span className="text-[15px] font-black tabular-nums">
           {n}/{set.keys.length}
         </span>
       </div>
-      <p className={`text-[12px] ${set.done ? "font-bold" : "text-white/75"}`}>
+      <p className={`text-[12px] ${set.done ? "font-bold" : "text-fg/75"}`}>
         {set.done ? `완성! 이번 주 동안 모든 수입 ×${set.mult}` : `${snap.weekLabel} AI 추천 브랜드 12개를 모으면 이번 주 동안 수입 ×${set.mult}. 컨베이어의 📒 표시를 찾아보세요.`}
       </p>
-      <div className={`mt-2 h-2 overflow-hidden rounded-full ${set.done ? "bg-black/15" : "bg-black/30"}`}>
-        <div className="h-full rounded-full bg-emerald-400 transition-[width] duration-700" style={{ width: `${(n / set.keys.length) * 100}%` }} />
+      <div className={`mt-2 h-2 overflow-hidden rounded-full ${set.done ? "bg-black/15" : "bg-well"}`}>
+        <div className="h-full rounded-full bg-mint transition-[width] duration-700" style={{ width: `${(n / set.keys.length) * 100}%` }} />
       </div>
       <div className="mt-3 grid grid-cols-4 gap-2">
         {set.keys.map((k, i) => {
@@ -109,22 +110,22 @@ function WeekSetAlbum() {
             <button
               key={k}
               onClick={() => openCard(k)}
-              className={`relative flex flex-col items-center rounded-2xl px-1 pb-1.5 pt-1 text-center ${has ? "bg-paper text-ink shadow-[0_3px_0_#241a38]" : "bg-black/30 text-white/70"}`}
+              className={`relative flex flex-col items-center rounded-2xl px-1 pb-1.5 pt-1 text-center ${has ? "bg-paper text-fg shadow-[0_3px_0_var(--color-line)]" : "bg-well text-fg/75"}`}
               aria-label={`${b.name} ${has ? "모음" : "아직"}`}
             >
               {gift && has && <span className="absolute right-1 top-0.5 text-[12px]" title="환영 선물">🎁</span>}
-              <span style={has ? undefined : { filter: "brightness(0)", opacity: 0.45 }}>
+              <span style={has ? undefined : { filter: "var(--silhouette)", opacity: 0.4 }}>
                 <BrandCharacter category={b.category} name={b.name} rarity={b.rarity} size={44} seed={i} />
               </span>
-              <span className="mt-0.5 line-clamp-2 h-[24px] w-full text-[10px] font-bold leading-3">{b.name}</span>
-              <span className="mt-0.5 text-[9px] font-black leading-3" style={{ color: has ? RARITY[b.rarity].color : undefined }}>
+              <span className="mt-0.5 line-clamp-2 h-[24px] w-full text-[11px] font-bold leading-3">{b.name}</span>
+              <span className="mt-0.5 text-[11px] font-black leading-3" style={{ color: has ? RARITY[b.rarity].color : undefined }}>
                 {RARITY[b.rarity].label}
               </span>
             </button>
           );
         })}
       </div>
-      <p className={`mt-2 text-[11px] ${set.done ? "" : "text-white/55"}`}>놓쳐도 괜찮아요. GenRank 순위가 바뀌는 다음 주에 새 세트가 나와요.</p>
+      <p className={`mt-2 text-[11px] ${set.done ? "" : "text-fg/75"}`}>놓쳐도 괜찮아요. GenRank 순위가 바뀌는 다음 주에 새 세트가 나와요.</p>
     </div>
   );
 }
@@ -167,13 +168,13 @@ export function RankTab() {
   // 바로 위 상대까지 얼마나 남았는지(순위표는 높은 순서라 뒤에서부터 찾는다)
   const target = [...rows].reverse().find((r) => r.id !== me && r.value > mine);
   return (
-    <section className="px-3 pt-3 text-white">
+    <section className="px-3 pt-3 text-fg">
       <h2 className="text-lg font-black">🏆 주간 리더보드</h2>
-      <p className="text-[12px] text-white/60">{board?.weekLabel} · 매주 GenRank 갱신 날 초기화(도감은 누적)</p>
-      <button onClick={() => useGame.getState().replayWeekly()} className="mt-2 h-11 w-full rounded-xl bg-white/15 text-[14px] font-black" data-testid="weekly-replay">
+      <p className="text-[12px] text-fg/75">{board?.weekLabel} · 매주 GenRank 갱신 날 초기화(도감은 누적)</p>
+      <button onClick={() => useGame.getState().replayWeekly()} className="mt-2 h-11 w-full rounded-xl bg-btn text-[14px] font-black" data-testid="weekly-replay">
         📺 이번 주 AI 순위 발표 보기
       </button>
-      <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-black/30 p-1 text-[13px]">
+      <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-well p-1 text-[13px]">
         {(
           [
             ["netWorth", "순자산"],
@@ -181,22 +182,22 @@ export function RankTab() {
             ["collection", "도감"],
           ] as const
         ).map(([k, l]) => (
-          <button key={k} onClick={() => setKind(k)} className={`h-10 rounded-lg font-bold ${kind === k ? "bg-amber-400 text-ink" : ""}`}>
+          <button key={k} onClick={() => setKind(k)} className={`h-10 rounded-lg font-bold ${kind === k ? "bg-accent text-ink" : ""}`}>
             {l}
           </button>
         ))}
       </div>
-      {err && <p className="mt-3 text-rose-300">{err}</p>}
+      {err && <p className="mt-3 text-bad">{err}</p>}
       {!board && !err && <div className="skeleton mt-3 h-40 rounded-2xl" />}
-      {board && rows.length === 0 && <p className="mt-4 text-center text-white/60">아직 기록이 없어요. 첫 1등이 되어 보세요!</p>}
+      {board && rows.length === 0 && <p className="mt-4 text-center text-fg/75">아직 기록이 없어요. 첫 1등이 되어 보세요!</p>}
       {target && (
-        <p className="mt-3 rounded-xl bg-emerald-400/20 px-3 py-2 text-[13px] font-bold" data-testid="next-rival">
+        <p className="mt-3 rounded-xl bg-mint/30 px-3 py-2 text-[13px] font-bold" data-testid="next-rival">
           🎯 다음 상대 {target.nickname}까지 {show(Math.ceil(target.value - mine))}
         </p>
       )}
       <ol className="mt-3 space-y-1.5">
         {rows.map((r, i) => (
-          <li key={r.id} className={`flex items-center gap-2 rounded-xl px-3 py-2 ${r.id === me ? "bg-amber-400/30" : "bg-white/10"}`}>
+          <li key={r.id} className={`flex items-center gap-2 rounded-xl px-3 py-2 ${r.id === me ? "bg-accent/30" : "card"}`}>
             <b className="w-7 text-center">{i < 3 ? ["🥇", "🥈", "🥉"][i] : i + 1}</b>
             {r.ai ? (
               <button onClick={() => setTab("raid")} className="-my-2 flex min-w-0 flex-1 items-center gap-1.5 py-2 text-left" aria-label={`AI 경쟁자 ${r.nickname}, 창고 털러 가기`}>
@@ -213,7 +214,7 @@ export function RankTab() {
           </li>
         ))}
       </ol>
-      <p className="mt-3 text-[11px] text-white/55">AI 표시는 게임이 정한 목표 점수를 가진 가상 경쟁자예요. 실제 AI 서비스가 플레이하는 것이 아니에요.</p>
+      <p className="mt-3 text-[11px] text-fg/75">AI 표시는 게임이 정한 목표 점수를 가진 가상 경쟁자예요. 실제 AI 서비스가 플레이하는 것이 아니에요.</p>
     </section>
   );
 }
@@ -230,19 +231,19 @@ export function MenuTab() {
   const [name, setName] = useState(p.nickname);
 
   return (
-    <section className="space-y-4 px-3 pt-3 text-white">
-      <div className="rounded-2xl bg-white/10 p-3">
+    <section className="space-y-4 px-3 pt-3 text-fg">
+      <div className="rounded-2xl card p-3">
         <h2 className="font-black">📸 이번 주 내 가게 자랑하기</h2>
-        <p className="mt-1 text-[13px] text-white/70">내 가게 카드와 "털어 봐" 링크를 보내요. 친구가 바로 털러 올 수 있으니 방어물을 먼저 놓아 두세요!</p>
-        <button onClick={() => useGame.setState({ share: {} })} className="mt-2 h-12 w-full rounded-xl bg-amber-400 font-black text-ink">
+        <p className="mt-1 text-[13px] text-fg/75">내 가게 카드와 "털어 봐" 링크를 보내요. 친구가 바로 털러 올 수 있으니 방어물을 먼저 놓아 두세요!</p>
+        <button onClick={() => useGame.setState({ share: {} })} className="mt-2 h-12 w-full rounded-xl bg-accent font-black text-ink">
           카드 보기
         </button>
       </div>
 
-      <div className="rounded-2xl bg-white/10 p-3">
+      <div className="rounded-2xl card p-3">
         <h2 className="font-black">🕵️ 기록 · 복수</h2>
         {p.log.length === 0 ? (
-          <p className="mt-1 text-[13px] text-white/60">아직 누가 털러 오지 않았어요.</p>
+          <p className="mt-1 text-[13px] text-fg/75">아직 누가 털러 오지 않았어요.</p>
         ) : (
           <ul className="mt-2 space-y-1.5 text-[13px]">
             {p.log.slice(0, 10).map((l, i) => {
@@ -251,10 +252,10 @@ export function MenuTab() {
                 <li key={i} className="flex items-center gap-2">
                   <span className="min-w-0 flex-1">
                     {l.kind === "stolen" ? `😱 ${l.byNickname}에게 '${l.unitName}'을(를) 털렸어요` : l.kind === "alarm" ? `🚨 경보! ${l.byNickname}이(가) 털러 왔다가 잡혔어요` : `🛡️ ${l.byNickname}의 털이를 막았어요${l.reward ? ` +${fmt.coins(l.reward)}코인` : ""}`}
-                    <span className="ml-1 text-white/50">{fmt.ago(now - l.at)}</span>
+                    <span className="ml-1 text-fg/75">{fmt.ago(now - l.at)}</span>
                   </span>
                   {l.kind === "stolen" && canRevenge && (
-                    <button onClick={() => startRaid(`player:${l.by}`)} className="h-10 shrink-0 rounded-lg bg-rose-500 px-2 font-bold">
+                    <button onClick={() => startRaid(`player:${l.by}`)} className="h-10 shrink-0 rounded-lg bg-danger px-2 font-bold text-white">
                       복수
                     </button>
                   )}
@@ -266,7 +267,7 @@ export function MenuTab() {
       </div>
 
       <form
-        className="rounded-2xl bg-white/10 p-3"
+        className="rounded-2xl card p-3"
         onSubmit={(e) => {
           e.preventDefault();
           void act({ type: "nickname", name }, "닉네임을 바꿨어요");
@@ -274,26 +275,28 @@ export function MenuTab() {
       >
         <h2 className="font-black">✏️ 닉네임</h2>
         <div className="mt-2 flex gap-2">
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={10} className="h-11 min-w-0 flex-1 rounded-xl bg-white px-3 text-ink" aria-label="닉네임" />
-          <button className="h-11 rounded-xl bg-white/20 px-4 font-bold">저장</button>
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={10} className="h-11 min-w-0 flex-1 rounded-xl border border-line bg-field px-3 text-fg" aria-label="닉네임" />
+          <button className="h-11 rounded-xl bg-btn px-4 font-bold">저장</button>
         </div>
-        <p className="mt-1 text-[11px] text-white/50">2~10자 한글·영문·숫자. 욕설·브랜드 이름은 쓸 수 없어요.</p>
+        <p className="mt-1 text-[11px] text-fg/75">2~10자 한글·영문·숫자. 욕설·브랜드 이름은 쓸 수 없어요.</p>
       </form>
 
       <OddsPanel />
 
-      <div className="rounded-2xl bg-white/10 p-3">
+      <div className="rounded-2xl card p-3">
         <h2 className="font-black">⚙️ 설정</h2>
-        <button onClick={toggleSound} className="mt-2 h-11 w-full rounded-xl bg-white/15 font-bold">
+        <button onClick={toggleSound} className="mt-2 h-11 w-full rounded-xl bg-btn font-bold">
           소리 {sound ? "켜짐 🔊" : "꺼짐 🔇"}
         </button>
-        <p className="mt-2 text-[12px] text-white/60">기록은 이 기기에 저장돼요. 브라우저 쿠키를 지우면 새로 시작해요.</p>
+        <p className="mt-3 text-[13px] font-bold">화면 색</p>
+        <ThemePicker className="mt-1" />
+        <p className="mt-2 text-[12px] text-fg/75">기록은 이 기기에 저장돼요. 브라우저 쿠키를 지우면 새로 시작해요.</p>
       </div>
 
-      <div className="space-y-1 rounded-2xl bg-white/10 p-3 text-[12px] text-white/70">
+      <div className="space-y-1 rounded-2xl card p-3 text-[12px] text-fg/75">
         <SourceLine weekLabel={snap.weekLabel} demo={snap.source === "demo"} />
         <p>{DISCLAIMER}</p>
-        <Link href="/about" className="underline">
+        <Link href="/about" className="inline-flex min-h-11 items-center underline">
           데이터 사용·AI 도구 공개·출처 안내
         </Link>
       </div>
@@ -308,11 +311,11 @@ function OddsPanel() {
   const pct = (x: number) => `${(x * 100).toFixed(x < 0.1 ? 2 : 1)}%`;
   const min = (slots: number) => (slots * CONVEYOR.intervalMs) / 60_000;
   return (
-    <details className="rounded-2xl bg-white/10 p-3" data-testid="odds">
+    <details className="rounded-2xl card p-3" data-testid="odds">
       <summary className="flex min-h-[28px] cursor-pointer items-center font-black">🎲 컨베이어 확률 보기</summary>
       <table className="mt-2 w-full text-[13px] tabular-nums">
         <thead>
-          <tr className="text-[11px] text-white/60">
+          <tr className="text-[11px] text-fg/75">
             <th className="pb-1 text-left font-semibold">등급</th>
             <th className="pb-1 text-right font-semibold">평소</th>
             <th className="pb-1 text-right font-semibold">신화 {CONVEYOR.mythicBoostMult}배 시간</th>
@@ -320,7 +323,7 @@ function OddsPanel() {
         </thead>
         <tbody>
           {RARITIES.map((r) => (
-            <tr key={r} className="border-t border-white/10">
+            <tr key={r} className="border-t border-line">
               <td className="py-1.5">
                 <RarityBadge rarity={r} />
               </td>
@@ -330,7 +333,7 @@ function OddsPanel() {
           ))}
         </tbody>
       </table>
-      <ul className="mt-2 list-disc space-y-1 pl-4 text-[12px] leading-relaxed text-white/75">
+      <ul className="mt-2 list-disc space-y-1 pl-4 text-[12px] leading-relaxed text-fg/75">
         <li>
           신화 {CONVEYOR.mythicBoostMult}배 시간은 {min(CONVEYOR.mythicBoostEverySlots)}분마다 {min(CONVEYOR.mythicBoostLengthSlots)}분 동안이에요.
         </li>

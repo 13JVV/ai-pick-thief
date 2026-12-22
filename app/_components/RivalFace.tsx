@@ -1,5 +1,5 @@
 // AI 경쟁자 얼굴: 창고 색만 쓰는 자체 로봇 캐릭터(AI 서비스 로고·마스코트를 흉내 내지 않는다). 난이도에 따라 안테나와 표정이 달라진다.
-const INK = "#241a38";
+const INK = "#33231f";
 
 export function RivalFace({ color, difficulty, size = 40 }: { color: string; difficulty: number; size?: number }) {
   const fierce = difficulty >= 4;
@@ -35,5 +35,5 @@ export function RivalFace({ color, difficulty, size = 40 }: { color: string; dif
 }
 
 export function AiBadge() {
-  return <span className="shrink-0 rounded bg-cyan-300 px-1 text-[10px] font-black leading-4 text-ink">AI</span>;
+  return <span className="shrink-0 rounded bg-info px-1 text-[10px] font-black leading-4 text-ink">AI</span>;
 }

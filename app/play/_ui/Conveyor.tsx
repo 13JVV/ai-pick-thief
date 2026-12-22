@@ -77,8 +77,8 @@ export function Conveyor() {
       const at = fx.centerOf(targetArt);
       if (at) {
         fx.burst(at, power.particles, { stars: level >= 2, spread: 46 + level * 16 });
-        void fx.floatText({ x: at.x, y: at.y - 18 }, `+${fmt.rate(nu.income)}/초`, { color: "#86efac", size: 13 + level });
-        if (stamped && !ceremony) void fx.floatText({ x: at.x, y: at.y - 40 }, "📒 세트 도장!", { color: "#fde047", size: 14, delay: 250 });
+        void fx.floatText({ x: at.x, y: at.y - 18 }, `+${fmt.rate(nu.income)}/초`, { color: "var(--color-good)", size: 13 + level });
+        if (stamped && !ceremony) void fx.floatText({ x: at.x, y: at.y - 40 }, "📒 세트 도장!", { color: "var(--fx)", size: 14, delay: 250 });
       }
     }
     if (ceremony) {
@@ -91,20 +91,20 @@ export function Conveyor() {
 
   return (
     <section id="conveyor" aria-label="컨베이어" className="relative px-3 pt-2">
-      <div className="mb-1 flex items-center justify-between text-[12px] text-white/80">
+      <div className="mb-1 flex items-center justify-between text-[12px] text-fg/75">
         <span className="font-black tracking-tight">
           🛒 AI 추천 컨베이어 {mythicBoost ? <b className="rarity-mythic ml-1 rounded px-1.5 text-white">신화 확률 10배!</b> : null}
         </span>
-        <span className="rounded-full bg-black/25 px-2 py-0.5">🎬 레드카펫 {fmt.duration(nextRed - now)}</span>
+        <span className="rounded-full bg-well px-2 py-0.5">🎬 레드카펫 {fmt.duration(nextRed - now)}</span>
       </div>
       {p.rush.until > now ? (
-        <p className="mb-1 rounded-xl bg-gradient-to-r from-orange-500 to-rose-500 px-3 py-1.5 text-center text-[12px] font-black text-white" data-testid="rush-on">
+        <p className="mb-1 rounded-xl bg-rush px-3 py-1.5 text-center text-[12px] font-black text-ink" data-testid="rush-on">
           🔥 급상승 러시! 이번 주 순위가 오른 브랜드가 자주 나와요 · {fmt.duration(p.rush.until - now)}
         </p>
       ) : p.rush.available ? (
         <button
           onClick={() => act({ type: "rush" }, "🔥 급상승 러시 시작!")}
-          className="mb-1 flex h-11 w-full items-center justify-center rounded-xl bg-orange-500/90 px-3 text-[13px] font-black text-white"
+          className="mb-1 flex h-11 w-full items-center justify-center rounded-xl bg-rush px-3 text-[13px] font-black text-ink"
           data-testid="rush-start"
         >
           🔥 급상승 러시 {RUSH.lengthMs / 60000}분 시작하기 <span className="ml-1 text-[11px] font-semibold">· 이번 주 아무 때나 1번</span>
@@ -130,7 +130,7 @@ export function Conveyor() {
             >
               {it.redCarpet && <span className="spotlight pointer-events-none absolute -inset-x-2 -top-2 bottom-0" aria-hidden />}
               {!bought && p.weekSet.keys.includes(it.brandKey) && !p.weekSet.got.includes(it.brandKey) && (
-                <span className="absolute -right-0.5 bottom-[52px] z-10 rotate-12 rounded-md bg-amber-300 px-1 text-[11px] font-black leading-4 text-ink shadow" title="이번 주 세트 브랜드">
+                <span className="absolute -right-0.5 bottom-[52px] z-10 rotate-12 rounded-md bg-gold px-1 text-[11px] font-black leading-4 text-ink shadow" title="이번 주 세트 브랜드">
                   📒세트
                 </span>
               )}
@@ -142,10 +142,10 @@ export function Conveyor() {
                   </span>
                 ))}
               </span>
-              <span className="relative mt-0.5 line-clamp-2 h-[26px] w-[68px] text-[11px] font-bold leading-[13px] [text-shadow:0_1px_0_#241a38]">{b.name}</span>
+              <span className="relative mt-0.5 line-clamp-2 h-[26px] w-[68px] text-[11px] font-bold leading-[13px]">{b.name}</span>
               <span
                 className={`price-tag relative mt-0.5 inline-flex items-center gap-0.5 rounded-md px-1.5 text-[12px] font-black tabular-nums leading-5 ${
-                  bought ? "bg-white/20 text-white/70" : free ? "bg-emerald-400 text-ink" : afford ? "bg-amber-300 text-ink" : "bg-slate-500/70 text-white/80"
+                  bought ? "bg-btn text-fg/75" : free ? "bg-mint text-ink" : afford ? "bg-gold text-ink" : "bg-well text-fg/75"
                 }`}
               >
                 {bought ? (
@@ -167,7 +167,7 @@ export function Conveyor() {
           );
         })}
       </div>
-      {full && <p className="mt-1 text-center text-[12px] text-rose-300">기지 칸이 가득 찼어요 ({p.units.length}/{p.slotCount}). 싼 브랜드를 팔거나 환생해 칸을 늘리세요.</p>}
+      {full && <p className="mt-1 text-center text-[12px] text-bad">기지 칸이 가득 찼어요 ({p.units.length}/{p.slotCount}). 싼 브랜드를 팔거나 환생해 칸을 늘리세요.</p>}
     </section>
   );
 }
@@ -217,7 +217,7 @@ function BeltItem({
       ref={ref}
       onClick={(e) => onClick(e.currentTarget)}
       disabled={disabled}
-      className="absolute bottom-[10px] left-full flex w-[92px] flex-col items-center text-center text-white"
+      className="absolute bottom-[10px] left-full flex w-[92px] flex-col items-center text-center text-fg"
       aria-label={label}
       data-testid="belt-item"
     >

@@ -69,8 +69,8 @@ function done(a: Animation, el: HTMLElement): Promise<void> {
 export function floatText(p: Pt, text: string, opts: { color?: string; size?: number; rise?: number; delay?: number } = {}) {
   const el = spawn("", p.x, p.y, {
     font: `900 ${opts.size ?? 14}px system-ui, sans-serif`,
-    color: opts.color ?? "#fde047",
-    textShadow: "0 2px 0 #241a38, 0 0 6px rgba(0,0,0,.4)",
+    color: opts.color ?? "var(--fx)",
+    textShadow: "var(--fx-shadow)",
     whiteSpace: "nowrap",
   });
   el.textContent = text;
@@ -122,7 +122,7 @@ export function burst(p: Pt, count: number, opts: { colors?: readonly string[]; 
 }
 
 const COIN_HTML =
-  '<div style="width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7c2 0 18%,#fcd34d 30%,#e8a10c 100%);border:2px solid #241a38;box-shadow:inset -2px -2px 0 rgba(0,0,0,.15)"></div>';
+  '<div style="width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff7c2 0 18%,#fcd34d 30%,#e8a10c 100%);border:2px solid #33231f;box-shadow:inset -2px -2px 0 rgba(0,0,0,.15)"></div>';
 
 /** 코인이 포물선을 그리며 날아감(사거나 받을 때). 마지막 코인이 닿으면 끝난다 */
 export function flyCoins(from: Pt, to: Pt, n: number, opts: { duration?: number; stagger?: number; onLand?: () => void } = {}): Promise<void> {
@@ -213,7 +213,7 @@ export function edgeFlash(color: string) {
   if (reducedMotion()) return;
   const glow =
     color === "rainbow"
-      ? "inset 0 0 0 4px #f472b6, inset 0 0 40px 12px #a78bfa, inset 0 0 90px 30px rgba(250,204,21,.55)"
+      ? "inset 0 0 0 4px #f472b6, inset 0 0 40px 12px #ff9d7a, inset 0 0 90px 30px rgba(250,204,21,.55)"
       : `inset 0 0 0 3px ${color}, inset 0 0 70px 18px ${color}`;
   const el = spawn("", 0, 0, { inset: "0", left: "0", top: "0", transform: "none", boxShadow: glow }, "front");
   const a = el.animate([{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 0 }], { duration: color === "rainbow" ? 1100 : 700, easing: "ease-out" });

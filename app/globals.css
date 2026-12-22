@@ -1,20 +1,118 @@
 @import "tailwindcss";
 
+/* 색은 모두 여기서 정한다. 밝은 모드: 아이보리 + 파스텔 주황·코랄, 어두운 모드: 검정 + 파스텔 그린(글자는 아이보리).
+   화면 코드는 bg-card·text-fg 같은 이름만 쓰고, 모드에 따라 변수 값만 바뀐다. */
 @theme {
   --font-sans: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
-  --color-ink: #1e1b2e;
-  --color-paper: #fff8ec;
-  --color-belt: #3b3355;
-  --color-coin: #f5b301;
+  --color-page: #fff8ee;
+  --color-paper: #fffdf8;
+  --color-stage: #fff3e4;
+  --color-nav: #fffdf8;
+  --color-card: #ffffff;
+  --color-field: #ffffff;
+  --color-well: #fbe9d9;
+  --color-track: #f6dfcd;
+  --color-btn: #fde3d0;
+  --color-line: #f0d8c4;
+  --color-fg: #3d2a24;
+  --color-ink: #3a2620; /* 파스텔 버튼 위 글자 */
+  --color-hl: #b8461f;
+  --color-good: #17754a;
+  --color-bad: #c23b40;
+  --color-accent: #ffb08a;
+  --color-accent-deep: #e07a55;
+  --color-accent-soft: #ffeadb;
+  --color-gold: #ffd58a;
+  --color-rush: #ff9d7a;
+  --color-mint: #9fdcb8;
+  --color-mint-soft: #e2f5e8;
+  --color-info: #a9d9e6;
+  --color-danger: #cf4a4e;
+  --color-danger-soft: #ffe3e0;
+}
+
+:root {
+  --glow: #ffdcc4;
+  --outline: #6b4335;
+  --belt-a: #fff1e2;
+  --belt-b: #ffd9bf;
+  --track-a: #eab08e;
+  --track-b: #dd9c78;
+  --roller: #fff3e6;
+  --wall-a: #ffeddd;
+  --wall-b: #ffe3cd;
+  --wall-shade: rgba(214, 128, 88, 0.16);
+  --ped-a: #ffffff;
+  --ped-b: #f7d9c4;
+  --rim: #e3a688;
+  --ray: rgba(255, 150, 96, 0.34);
+  --fx: #c2571f;
+  --fx-shadow: 0 1px 0 #fff, 0 0 5px #fff, 0 0 2px #fff;
+  --vault-tint: 26%;
+  --silhouette: brightness(0);
+}
+
+[data-theme="dark"] {
+  --color-page: #0f1311;
+  --color-paper: #1b211e;
+  --color-stage: #0b0e0c;
+  --color-nav: #141916;
+  --color-card: #1c2320;
+  --color-field: #0f1311;
+  --color-well: #0a0d0b;
+  --color-track: #2f3934;
+  --color-btn: #2b3631;
+  --color-line: #2f3a34;
+  --color-fg: #f6efdf;
+  --color-ink: #14211a;
+  --color-hl: #b4e6c3;
+  --color-good: #8fe0ab;
+  --color-bad: #ffa39b;
+  --color-accent: #a6dfb8;
+  --color-accent-deep: #5d9c74;
+  --color-accent-soft: #26382e;
+  --color-gold: #f1e2b6;
+  --color-rush: #f4bd98;
+  --color-mint: #a6dfb8;
+  --color-mint-soft: #22382c;
+  --color-info: #a5d6d3;
+  --color-danger: #c4494c;
+  --color-danger-soft: #43282a;
+
+  --glow: #1f3429;
+  --outline: #050706;
+  --belt-a: #222c27;
+  --belt-b: #161c19;
+  --track-a: #35453c;
+  --track-b: #2a3730;
+  --roller: #6f8f7d;
+  --wall-a: #1f2824;
+  --wall-b: #1a221e;
+  --wall-shade: rgba(0, 0, 0, 0.3);
+  --ped-a: #f6efdf;
+  --ped-b: #b7c7b4;
+  --rim: #5d7f6b;
+  --ray: rgba(166, 223, 184, 0.26);
+  --fx: #f8e6ae;
+  --fx-shadow: 0 2px 0 #050706, 0 0 6px rgba(0, 0, 0, 0.6);
+  --vault-tint: 34%;
+  --silhouette: brightness(0) invert(0.55);
 }
 
 html,
 body {
-  background: radial-gradient(900px 520px at 50% -120px, #4a3a7a 0%, rgba(42, 35, 64, 0) 70%), #2a2340;
+  background: radial-gradient(900px 520px at 50% -120px, var(--glow) 0%, transparent 70%), var(--color-page);
   background-attachment: fixed;
-  color: var(--color-ink);
+  color: var(--color-fg);
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
+}
+
+@utility card {
+  background: var(--color-card);
+  box-shadow:
+    inset 0 0 0 1px var(--color-line),
+    0 2px 0 var(--color-line);
 }
 
 body {
@@ -43,26 +141,26 @@ button:disabled {
   }
 }
 .belt-floor {
-  background: repeating-linear-gradient(90deg, #4a4166 0 20px, #3b3355 20px 40px);
+  background: repeating-linear-gradient(90deg, var(--track-a) 0 20px, var(--track-b) 20px 40px);
   animation: belt-stripes 1.5s linear infinite;
 }
 
 /* 컨베이어 기계: 어두운 진열장 + 아래 벨트(움직이는 줄무늬와 롤러) */
 .belt-machine {
   background:
-    radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.08), transparent 60%),
-    linear-gradient(#352c58, #241d3e);
+    radial-gradient(120% 80% at 50% 0%, rgba(255, 255, 255, 0.12), transparent 60%),
+    linear-gradient(var(--belt-a), var(--belt-b));
   box-shadow:
-    inset 0 0 0 2px #1a1430,
-    inset 0 6px 14px rgba(0, 0, 0, 0.35),
-    0 4px 0 #1a1430;
+    inset 0 0 0 2px var(--outline),
+    inset 0 6px 14px var(--wall-shade),
+    0 4px 0 var(--outline);
 }
 .belt-track {
   background:
-    linear-gradient(#5b5280, #5b5280) top / 100% 2px no-repeat,
-    radial-gradient(circle at 10px 16px, #6c6491 0 3px, #2a2342 3.5px, transparent 4px) 0 0 / 20px 22px repeat-x,
-    repeating-linear-gradient(90deg, #3f3762 0 14px, #352e55 14px 28px);
-  box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.25);
+    linear-gradient(var(--outline), var(--outline)) top / 100% 2px no-repeat,
+    radial-gradient(circle at 10px 16px, var(--roller) 0 3px, var(--outline) 3.5px, transparent 4px) 0 0 / 20px 22px repeat-x,
+    repeating-linear-gradient(90deg, var(--track-a) 0 14px, var(--track-b) 14px 28px);
+  box-shadow: inset 0 3px 0 rgba(0, 0, 0, 0.1);
   animation: belt-stripes 1.5s linear infinite;
 }
 .spotlight {
@@ -72,68 +170,65 @@ button:disabled {
 /* 가게: 줄무늬 벽지 + 나무 바닥 */
 .shop-wall {
   background:
-    linear-gradient(transparent 0 70%, rgba(0, 0, 0, 0.18)),
-    repeating-linear-gradient(90deg, #3e3366 0 18px, #393062 18px 36px);
+    linear-gradient(transparent 0 70%, var(--wall-shade)),
+    repeating-linear-gradient(90deg, var(--wall-a) 0 18px, var(--wall-b) 18px 36px);
   box-shadow:
-    inset 0 0 0 2px #1a1430,
-    0 4px 0 #1a1430;
+    inset 0 0 0 2px var(--outline),
+    0 4px 0 var(--outline);
 }
 .sign-wood {
   color: #fff6e0;
   background: linear-gradient(#b9773d, #8b5427);
   box-shadow:
     inset 0 2px 0 rgba(255, 255, 255, 0.25),
-    0 0 0 2px #241a38,
-    0 3px 0 #241a38;
+    0 0 0 2px var(--outline),
+    0 3px 0 var(--outline);
 }
 .sign-silver {
-  color: #1e1b2e;
+  color: #33231f;
   background: linear-gradient(#f1f5f9, #a8b3c4);
   box-shadow:
     inset 0 2px 0 #fff,
-    0 0 0 2px #241a38,
-    0 3px 0 #241a38;
+    0 0 0 2px var(--outline),
+    0 3px 0 var(--outline);
 }
 .sign-gold {
   color: #3b2300;
   background: linear-gradient(#fde68a, #e0a10e);
   box-shadow:
     inset 0 2px 0 #fff7cc,
-    0 0 0 2px #241a38,
-    0 3px 0 #241a38,
+    0 0 0 2px var(--outline),
+    0 3px 0 var(--outline),
     0 0 16px rgba(253, 224, 71, 0.5);
 }
 .sign-neon {
   color: #fff;
-  background: #1b1233;
+  background: #2a1814;
   text-shadow:
-    0 0 6px #f0abfc,
-    0 0 14px #c084fc;
+    0 0 6px #ffb08a,
+    0 0 14px #ff9d7a;
   box-shadow:
-    0 0 0 2px #f0abfc,
-    0 0 18px #c084fc,
-    inset 0 0 12px rgba(192, 132, 252, 0.6);
+    0 0 0 2px #ffb08a,
+    0 0 18px #ff9d7a,
+    inset 0 0 12px rgba(255, 157, 122, 0.6);
 }
 .pedestal {
   display: block;
   width: 86%;
   height: 12px;
   border-radius: 50%;
-  background: linear-gradient(#efe4ff, #b9a9dc);
+  background: linear-gradient(var(--ped-a), var(--ped-b));
   box-shadow:
-    0 0 0 2px #241a38,
-    0 3px 0 2px var(--rim, #6b5a96);
+    0 0 0 2px var(--outline),
+    0 3px 0 2px var(--rim);
 }
 .pedestal-empty {
-  background: rgba(255, 255, 255, 0.08);
-  box-shadow:
-    0 0 0 2px rgba(255, 255, 255, 0.12),
-    0 3px 0 2px rgba(0, 0, 0, 0.2);
+  opacity: 0.45;
 }
 .name-plate {
-  color: #241a38;
-  background: #fff8ec;
-  box-shadow: 0 1px 0 #241a38;
+  color: var(--color-fg);
+  background: var(--color-paper);
+  box-shadow: 0 1px 0 var(--outline);
 }
 .vault-dome {
   border-radius: 999px 999px 10px 10px;
@@ -213,7 +308,7 @@ button:disabled {
 }
 .reveal-rays {
   border-radius: 50%;
-  background: repeating-conic-gradient(rgba(253, 224, 71, 0.28) 0 10deg, transparent 10deg 30deg);
+  background: repeating-conic-gradient(var(--ray) 0 10deg, transparent 10deg 30deg);
   mask: radial-gradient(circle, #000 15%, transparent 65%);
   animation: reveal-spin 16s linear infinite;
 }
@@ -303,7 +398,7 @@ button:disabled {
   }
 }
 .skeleton {
-  background: linear-gradient(90deg, #3b3355 0%, #4f4670 50%, #3b3355 100%);
+  background: linear-gradient(90deg, var(--color-track) 0%, var(--color-card) 50%, var(--color-track) 100%);
   background-size: 400px 100%;
   animation: skeleton 1.2s linear infinite;
 }
@@ -369,6 +464,165 @@ button:disabled {
   .reveal-in,
   .reveal-rays,
   .goal-hot {
+    animation: none;
+  }
+}
+
+/* 방어 배치 맵 */
+.def-frame {
+  background: linear-gradient(160deg, var(--def-wall-hi), var(--def-wall));
+  box-shadow:
+    0 0 0 2px var(--outline),
+    inset 0 2px 0 rgba(255, 255, 255, 0.35),
+    0 6px 0 2px var(--outline);
+}
+:root {
+  --def-wall: #c98763;
+  --def-wall-hi: #e6ab88;
+  --def-carpet: #f4a08a;
+  --def-carpet-2: #ee8f79;
+  --def-trim: #fff3e2;
+  --def-floor: #d9a27e;
+  --tile-a: #fff6ea;
+  --tile-b: #ffe9d3;
+  --tile-edge: #e6b794;
+  --route: #c2571f;
+}
+[data-theme="dark"] {
+  --def-wall: #26332c;
+  --def-wall-hi: #3a4d43;
+  --def-carpet: #2c5742;
+  --def-carpet-2: #264c3a;
+  --def-trim: #d9e6c9;
+  --def-floor: #0c100e;
+  --tile-a: #2a342f;
+  --tile-b: #232c28;
+  --tile-edge: #131917;
+  --route: #a6dfb8;
+}
+.def-floor {
+  background: var(--def-floor);
+}
+.def-carpet {
+  background: repeating-linear-gradient(45deg, var(--def-carpet) 0 10px, var(--def-carpet-2) 10px 20px);
+  box-shadow:
+    inset 0 0 0 3px var(--def-carpet),
+    inset 0 0 0 5px var(--def-trim);
+}
+.def-tile {
+  background: linear-gradient(170deg, rgba(255, 255, 255, 0.22), transparent 45%), var(--tile);
+  border-radius: 9px;
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -4px 0 var(--tile-edge);
+  transition:
+    transform 0.12s,
+    filter 0.12s;
+}
+[data-theme="dark"] .def-tile {
+  background: linear-gradient(170deg, rgba(255, 255, 255, 0.07), transparent 45%), var(--tile);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.1),
+    inset 0 -4px 0 var(--tile-edge);
+}
+.def-tile:active {
+  transform: translateY(2px);
+}
+/* 놓을 수 있는 칸: 네 모서리 조준선 */
+.def-open::before {
+  content: "";
+  position: absolute;
+  inset: 5px 5px 8px;
+  border-radius: 5px;
+  background:
+    linear-gradient(var(--route) 0 0) 0 0 / 11px 2.5px,
+    linear-gradient(var(--route) 0 0) 0 0 / 2.5px 11px,
+    linear-gradient(var(--route) 0 0) 100% 0 / 11px 2.5px,
+    linear-gradient(var(--route) 0 0) 100% 0 / 2.5px 11px,
+    linear-gradient(var(--route) 0 0) 0 100% / 11px 2.5px,
+    linear-gradient(var(--route) 0 0) 0 100% / 2.5px 11px,
+    linear-gradient(var(--route) 0 0) 100% 100% / 11px 2.5px,
+    linear-gradient(var(--route) 0 0) 100% 100% / 2.5px 11px;
+  background-repeat: no-repeat;
+  animation: def-aim 1.2s ease-in-out infinite;
+}
+@keyframes def-aim {
+  0%,
+  100% {
+    transform: scale(1);
+    opacity: 0.45;
+  }
+  50% {
+    transform: scale(0.88);
+    opacity: 1;
+  }
+}
+.def-selected {
+  outline: 3px solid var(--route);
+  outline-offset: -1px;
+}
+/* 놓는 순간: 위에서 쿵 떨어져 납작해졌다 돌아온다 */
+@keyframes def-drop {
+  0% {
+    transform: translateY(-46px) scale(1.15);
+    opacity: 0;
+  }
+  55% {
+    transform: translateY(0) scale(1.18, 0.78);
+    opacity: 1;
+  }
+  78% {
+    transform: translateY(-5px) scale(0.94, 1.08);
+  }
+  100% {
+    transform: none;
+  }
+}
+.def-drop {
+  animation: def-drop 0.42s cubic-bezier(0.3, 0.7, 0.4, 1) both;
+}
+@keyframes def-dash {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+.def-route {
+  animation: def-dash 0.9s linear infinite;
+}
+@keyframes def-beam {
+  0%,
+  44% {
+    opacity: 1;
+  }
+  46%,
+  100% {
+    opacity: 0.12;
+  }
+}
+.def-beam {
+  animation: def-beam 1.4s linear infinite;
+}
+@keyframes def-ring {
+  from {
+    transform: scale(0.35);
+    opacity: 0.8;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+.def-ring {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: def-ring 1.8s ease-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .def-open::before,
+  .def-drop,
+  .def-route,
+  .def-beam,
+  .def-ring {
     animation: none;
   }
 }

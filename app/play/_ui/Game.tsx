@@ -68,11 +68,11 @@ export function Game({ raidTarget }: { raidTarget?: string }) {
   // 화면은 플레이어 상태와 이번 주 스냅숏이 둘 다 있어야 그린다
   if (fatal && (!state || !snap)) {
     return (
-      <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center px-6 text-center text-white">
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col items-center justify-center px-6 text-center text-fg">
         <p className="text-5xl">😵</p>
         <h1 className="mt-3 text-xl font-black">{fatal.code === "no_data" ? "이번 주 AI 추천 데이터를 아직 받지 못했어요" : "게임을 불러오지 못했어요"}</h1>
-        <p className="mt-2 text-white/70">{fatal.error}</p>
-        <button onClick={() => init()} className="mt-6 h-12 w-full rounded-xl bg-amber-400 font-black text-ink">
+        <p className="mt-2 text-fg/75">{fatal.error}</p>
+        <button onClick={() => init()} className="mt-6 h-12 w-full rounded-xl bg-accent font-black text-ink">
           다시 시도
         </button>
         <Link href="/" className="mt-3 text-sm underline">
@@ -84,11 +84,11 @@ export function Game({ raidTarget }: { raidTarget?: string }) {
 
   if (loading || !state || !snap) {
     return (
-      <main className="mx-auto max-w-md px-3 pt-4 text-white" aria-busy="true">
+      <main className="mx-auto max-w-md px-3 pt-4 text-fg" aria-busy="true">
         <div className="skeleton h-14 rounded-2xl" />
         <p className="mt-6 text-center text-[15px] font-bold">이번 주 AI 추천 데이터를 불러오는 중…</p>
         {slow && (
-          <p className="mt-2 text-center text-[13px] text-white/70">
+          <p className="mt-2 text-center text-[13px] text-fg/75">
             응답이 느려요. 조금만 기다려 주세요.{" "}
             <button onClick={() => init()} className="underline">
               다시 시도
@@ -138,12 +138,12 @@ export function Game({ raidTarget }: { raidTarget?: string }) {
       </main>
 
       <TutorialBar />
-      <nav className="fixed inset-x-0 bottom-0 z-40 mx-auto grid max-w-md grid-cols-6 border-t border-white/10 bg-[#1b1630] pb-[env(safe-area-inset-bottom)] text-white" aria-label="메뉴">
+      <nav className="fixed inset-x-0 bottom-0 z-40 mx-auto grid max-w-md grid-cols-6 border-t border-line bg-paper pb-[env(safe-area-inset-bottom)] text-fg" aria-label="메뉴">
         {TABS.map((t) => (
           <button
             key={t.id}
             onClick={() => setTab(t.id)}
-            className={`flex h-16 flex-col items-center justify-center gap-0.5 text-[12px] font-bold ${tab === t.id ? "text-amber-300" : "text-white/70"}`}
+            className={`flex h-16 flex-col items-center justify-center gap-0.5 text-[12px] font-bold ${tab === t.id ? "text-hl" : "text-fg/75"}`}
             aria-current={tab === t.id ? "page" : undefined}
             data-testid={`tab-${t.id}`}
           >
@@ -155,7 +155,7 @@ export function Game({ raidTarget }: { raidTarget?: string }) {
 
       <div className="pointer-events-none fixed inset-x-0 top-24 z-[60] mx-auto flex max-w-md flex-col items-center gap-1 px-3" aria-live="polite">
         {toasts.map((t) => (
-          <div key={t.id} className={`pop rounded-full px-4 py-2 text-[14px] font-bold shadow-lg ${t.tone === "bad" ? "bg-rose-500 text-white" : t.tone === "good" ? "bg-emerald-400 text-ink" : "bg-white text-ink"}`}>
+          <div key={t.id} className={`pop rounded-full px-4 py-2 text-[14px] font-bold shadow-lg ${t.tone === "bad" ? "bg-danger text-white" : t.tone === "good" ? "bg-mint text-ink" : "bg-field text-fg"}`}>
             {t.text}
           </div>
         ))}
@@ -172,7 +172,7 @@ export function Game({ raidTarget }: { raidTarget?: string }) {
         <Modal label="친구 기지 털기" onClose={() => setInvite(null)}>
           <p className="text-4xl">🦝</p>
           <h2 className="mt-1 text-xl font-black">{invite}의 창고를 털러 왔어요!</h2>
-          <p className="mt-1 text-[14px] text-ink/70">털이 티켓 1장을 써요. 막 시작한 기지는 30분 동안 보호받아요.</p>
+          <p className="mt-1 text-[14px] text-fg/75">털이 티켓 1장을 써요. 막 시작한 기지는 30분 동안 보호받아요.</p>
           <button
             onClick={async () => {
               const r = await fetch(`/api/base/${encodeURIComponent(invite)}`);
@@ -182,7 +182,7 @@ export function Game({ raidTarget }: { raidTarget?: string }) {
               if (b.id === state.player.id) return useGame.getState().toast("내 기지예요! 친구에게 링크를 보내 보세요");
               await startRaid(`player:${b.id}`);
             }}
-            className="mt-4 h-12 w-full rounded-xl bg-amber-400 font-black"
+            className="mt-4 h-12 w-full rounded-xl bg-accent font-black text-ink"
           >
             털러 가기
           </button>
@@ -193,9 +193,9 @@ export function Game({ raidTarget }: { raidTarget?: string }) {
 }
 
 function Banner({ children, tone }: { children: React.ReactNode; tone: "bad" | "warn" | "info" }) {
-  const cls = tone === "bad" ? "bg-rose-600" : tone === "warn" ? "bg-amber-500 text-ink" : "bg-sky-600";
+  const cls = tone === "bad" ? "bg-danger text-white" : tone === "warn" ? "bg-accent text-ink" : "bg-info text-ink";
   return (
-    <div className={`px-3 py-2 text-[13px] font-semibold text-white ${cls}`} role="status">
+    <div className={`px-3 py-2 text-[13px] font-semibold ${cls}`} role="status">
       {children}
     </div>
   );

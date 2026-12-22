@@ -29,7 +29,7 @@ export function BaseGrid() {
             {p.rebirths > 0 && <span className="ml-1 text-[11px]">★{p.rebirths}</span>}
           </h2>
         </div>
-        <div className="mt-1.5 flex items-center justify-between px-1 text-[11px] font-semibold text-white/75">
+        <div className="mt-1.5 flex items-center justify-between px-1 text-[11px] font-semibold text-fg/75">
           <span>
             진열대 {p.units.length}/{p.slotCount}칸
           </span>
@@ -43,7 +43,7 @@ export function BaseGrid() {
             if (!u)
               return (
                 <div key={i} className="flex aspect-[4/5] flex-col items-center justify-end" aria-label="빈 진열대">
-                  <span className={`mb-1 text-[18px] font-black ${i === firstEmpty ? "next-slot text-amber-200" : "text-white/15"}`}>+</span>
+                  <span className={`mb-1 text-[18px] font-black ${i === firstEmpty ? "next-slot text-hl" : "text-fg/75"}`}>+</span>
                   <span className="pedestal pedestal-empty" />
                 </div>
               );
@@ -71,14 +71,14 @@ export function BaseGrid() {
                 </span>
                 <span className="pedestal" style={rare ? { ["--rim" as string]: RARITY[u.rarity].color } : undefined} />
                 <span className="name-plate mt-0.5 line-clamp-1 w-full rounded px-0.5 text-[11px] font-bold leading-[14px]">{u.name}</span>
-                <span className="text-[11px] font-black leading-3 text-emerald-300 tabular-nums">+{fmt.rate(u.income)}/초</span>
+                <span className="text-[11px] font-black leading-3 text-good tabular-nums">+{fmt.rate(u.income)}/초</span>
               </button>
             );
           })}
         </div>
       </div>
       {p.units.length <= 2 && (
-        <p className="mt-1.5 text-[11px] text-white/50">브랜드를 누르면 AI 6곳의 추천 수와 8주 순위를 볼 수 있어요. 금고 {ECONOMY.vaultSlots}칸은 털리지 않아요.</p>
+        <p className="mt-1.5 text-[11px] text-fg/75">브랜드를 누르면 AI 6곳의 추천 수와 8주 순위를 볼 수 있어요. 금고 {ECONOMY.vaultSlots}칸은 털리지 않아요.</p>
       )}
     </section>
   );
@@ -122,18 +122,18 @@ export function RebirthPanel() {
   const pct = Math.min(1, coins / p.rebirth.cost);
   const ready = coins >= p.rebirth.cost && p.rebirth.hasMythic;
   return (
-    <section id="rebirth" className="mx-3 mt-3 rounded-2xl bg-black/25 p-3 text-white">
+    <section id="rebirth" className="mx-3 mt-3 rounded-2xl bg-well p-3 text-fg">
       <div className="flex items-center justify-between text-[13px]">
         <b>🔁 환생 {p.rebirths + 1}회차</b>
-        <span className="flex items-center gap-1 text-white/70">
+        <span className="flex items-center gap-1 text-fg/75">
           <CoinIcon size={14} />
           {fmt.coins(p.rebirth.cost)} + 신화 1개 {p.rebirth.hasMythic ? "✅" : "❌"}
         </span>
       </div>
-      <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-white/15">
-        <div className="h-full rounded-full bg-gradient-to-r from-amber-300 to-rose-400 transition-[width]" style={{ width: `${pct * 100}%` }} />
+      <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-track">
+        <div className="h-full rounded-full bg-gradient-to-r from-gold to-accent transition-[width]" style={{ width: `${pct * 100}%` }} />
       </div>
-      <p className="mt-1 text-[11px] text-white/60">
+      <p className="mt-1 text-[11px] text-fg/75">
         환생하면 수입 배수 +1, 칸 +{ECONOMY.slotsPerRebirth}, 방어 슬롯 +1. 코인과 브랜드는 초기화되고 금고 {ECONOMY.vaultSlots}칸만 남아요. 신화는 AI 창고 맨 위 가운데 받침대에 있어요!
       </p>
       {ready && (
@@ -141,7 +141,7 @@ export function RebirthPanel() {
           onClick={() => {
             if (confirm("환생할까요? 코인과 금고 밖 브랜드가 초기화돼요.")) void act({ type: "rebirth" }, "환생 성공! 수입 배수가 올랐어요");
           }}
-          className="mt-2 h-11 w-full rounded-xl bg-gradient-to-r from-amber-400 to-rose-500 font-black"
+          className="mt-2 h-11 w-full rounded-xl bg-gradient-to-r from-gold to-rush text-ink font-black"
         >
           지금 환생하기
         </button>
