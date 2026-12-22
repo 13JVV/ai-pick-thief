@@ -1,8 +1,10 @@
 "use client";
 // 브랜드 카드: 등급·특성(왜 붙었는지)·AI 6곳 언급 막대·8주 순위·GenRank 원문 링크·고지 문구
+import { useState } from "react";
 import { AI_SERVICES, genrankBrandUrl, genrankCategoryUrl } from "@/lib/genrank/config";
-import { ECONOMY, RARITY, TRAIT } from "@/lib/economy/constants";
+import { ECONOMY, RARITIES, RARITY, TRAIT } from "@/lib/economy/constants";
 import * as fmt from "@/lib/client/format";
+import { CoinIcon } from "@/app/_components/CoinIcon";
 import { BrandCharacter, RarityBadge } from "@/app/_components/BrandCharacter";
 import { DISCLAIMER, GAME_VALUE_NOTE } from "@/app/_components/Source";
 import { useGame } from "./store";
@@ -10,6 +12,8 @@ import { useCategory } from "./hooks";
 import { Modal } from "./Modal";
 
 export function BrandCard() {
+  // 에픽 이상은 실수로 팔지 않게 한 번 더 묻는다. 어느 브랜드를 묻는 중인지 기억해 카드를 바꾸면 풀린다
+  const [askSell, setAskSell] = useState<string | null>(null);
   const key = useGame((s) => s.cardKey);
   const unitId = useGame((s) => s.cardUnitId);
   const idx = useGame((s) => s.idx);
@@ -22,7 +26,10 @@ export function BrandCard() {
   const b = idx.get(key);
   const unit = unitId ? state.player.units.find((u) => u.id === unitId) : undefined;
   const c = cat(key);
-  const close = () => openCard(null);
+  const close = () => {
+    setAskSell(null);
+    openCard(null);
+  };
   const name = b?.name ?? unit?.name ?? "?";
   const rarity = b?.rarity ?? unit?.rarity ?? "common";
   const maxMention = Math.max(1, ...Object.values(b?.mentions ?? {}));
@@ -71,7 +78,9 @@ export function BrandCard() {
         <div className="rounded-xl bg-amber-100 py-1.5">
           {unit ? "팔면" : "가격"}
           <br />
-          <b className="text-lg">🪙{fmt.coins(unit ? unit.price * ECONOMY.sellRate : (b?.price ?? 0))}</b>
+          <b className="inline-flex items-center gap-1 text-lg">
+            <CoinIcon size={18} />
+            {fmt.coins(unit ? unit.price * ECONOMY.sellRate : (b?.price ?? 0))}</b>
         </div>
       </div>
 
@@ -119,11 +128,13 @@ export function BrandCard() {
           </button>
           <button
             onClick={async () => {
-              if (await act({ type: "sell", unitId: unit.id }, (r) => `🪙${fmt.coins((r as { coins: number }).coins)}에 팔았어요`)) close();
+              if (RARITIES.indexOf(rarity) >= RARITIES.indexOf("epic") && askSell !== unit.id) return setAskSell(unit.id);
+              setAskSell(null);
+              if (await act({ type: "sell", unitId: unit.id }, (r) => `${fmt.coins((r as { coins: number }).coins)}코인에 팔았어요`)) close();
             }}
             className="h-11 rounded-xl bg-rose-500 font-bold text-white"
           >
-            팔기 (50%)
+            {askSell === unit.id ? "정말 팔까요?" : "팔기 (50%)"}
           </button>
         </div>
       )}
@@ -131,12 +142,12 @@ export function BrandCard() {
 
       <div className="mt-3 flex gap-2 text-[12px]">
         {b && (
-          <a className="flex-1 rounded-lg bg-ink py-2 text-center font-bold text-white" href={genrankBrandUrl(b.slug)} target="_blank" rel="noopener">
+          <a className="flex min-h-11 flex-1 items-center justify-center rounded-lg bg-ink px-1 text-center font-bold text-white" href={genrankBrandUrl(b.slug)} target="_blank" rel="noopener">
             GenRank에서 원문 보기 ↗
           </a>
         )}
         {c && (
-          <a className="flex-1 rounded-lg bg-ink/10 py-2 text-center font-bold" href={genrankCategoryUrl(c.key)} target="_blank" rel="noopener">
+          <a className="flex min-h-11 flex-1 items-center justify-center rounded-lg bg-ink/10 px-1 text-center font-bold" href={genrankCategoryUrl(c.key)} target="_blank" rel="noopener">
             {c.label} 전체 순위 ↗
           </a>
         )}
