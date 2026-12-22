@@ -42,5 +42,10 @@ alter table raids enable row level security;
 alter table genrank_snapshot enable row level security;
 alter table app_meta enable row level security;
 
--- 하루 지난 털이 기록은 지워도 된다(Supabase 대시보드에서 pg_cron 으로 실행 권장)
--- delete from raids where started_at < now() - interval '1 day';
+-- 2026-05-30 이후 만든 Supabase 프로젝트는 새 테이블을 Data API 에 자동으로 열지 않는다.
+-- 서버(service_role)에만 필요한 권한을 직접 주고, 브라우저 역할(anon·authenticated)에서는 거둔다.
+grant usage on schema public to service_role;
+grant select, insert, update, delete on players, raids, genrank_snapshot, app_meta to service_role;
+revoke all on players, raids, genrank_snapshot, app_meta from anon, authenticated;
+
+-- 하루 지난 털이 기록은 매일 도는 크론(/api/cron/sync-genrank)이 지운다.

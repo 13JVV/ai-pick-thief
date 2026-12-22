@@ -285,10 +285,7 @@ export async function withPlayer<T>(
     const result = await fn(p, { snap, idx, now });
     if (await store.savePlayer(p, summarize(p, idx), version)) {
       const names = new Map<string, string>();
-      for (const rid of p.revengeTargets) {
-        const o = await store.getPlayer(rid);
-        if (o) names.set(rid, o.nickname);
-      }
+      for (const o of await Promise.all(p.revengeTargets.map((rid) => store.getPlayer(rid)))) if (o) names.set(o.id, o.nickname);
       const boost = rumorBoostAt(snap, now);
       return {
         result,
@@ -524,7 +521,7 @@ export async function endRaid(id: string, body: { raidId: string; pedestal: numb
   }
   raid.status = won ? "won" : "lost";
   raid.endedAt = now;
-  await store.saveRaid(raid);
+  if (!(await store.finishRaid(raid))) throw new GameError("done", "이미 끝난 털이예요");
 
   const { snap, idx } = await requireSnapshot();
   if (raid.targetType === "self") {

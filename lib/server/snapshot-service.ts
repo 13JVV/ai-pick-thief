@@ -1,11 +1,11 @@
-// 스냅숏 읽기(메모리 캐시 60초)와 동기화 실행. 게임은 DB에 저장된 주별 스냅숏만 읽는다.
+// 스냅숏 읽기(메모리 캐시, 60초마다 바뀌었는지만 확인)와 동기화 실행. 게임은 DB에 저장된 주별 스냅숏만 읽는다.
 import { GenRankClient } from "../genrank/client.ts";
 import { demoSnapshot } from "../genrank/demo.ts";
 import { brandIndex, type BrandSnap, type Snapshot } from "../genrank/snapshot.ts";
 import { syncGenRank, type SyncResult } from "../genrank/sync.ts";
 import { getStore, type SyncMeta } from "./store.ts";
 
-let cache: { at: number; snap: Snapshot | null; idx: Map<string, BrandSnap> } | null = null;
+let cache: { at: number; version: string | null; snap: Snapshot | null; idx: Map<string, BrandSnap> } | null = null;
 
 export function demoMode() {
   return process.env.GAME_DEMO_DATA === "1";
@@ -13,9 +13,14 @@ export function demoMode() {
 
 export async function loadSnapshot(): Promise<{ snap: Snapshot | null; idx: Map<string, BrandSnap> }> {
   if (cache && Date.now() - cache.at < 60_000) return cache;
-  let snap = await getStore().getSnapshot();
+  const version = await getStore().getSnapshotVersion();
+  if (cache?.snap && version && cache.version === version) {
+    cache.at = Date.now();
+    return cache;
+  }
+  let snap = version ? await getStore().getSnapshot() : null;
   if (!snap && demoMode()) snap = demoSnapshot();
-  cache = { at: Date.now(), snap, idx: snap ? brandIndex(snap) : new Map() };
+  cache = { at: Date.now(), version, snap, idx: snap ? brandIndex(snap) : new Map() };
   return cache;
 }
 

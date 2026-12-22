@@ -48,6 +48,8 @@ export interface SyncMeta {
 export interface Store {
   kind: "file" | "supabase";
   getSnapshot(): Promise<Snapshot | null>;
+  /** 스냅숏이 바뀌었는지만 가볍게 확인하는 값(본문은 60만 바이트가 넘어 매번 읽지 않는다) */
+  getSnapshotVersion(): Promise<string | null>;
   saveSnapshot(s: Snapshot): Promise<void>;
   getSyncMeta(): Promise<SyncMeta>;
   setSyncMeta(m: SyncMeta): Promise<void>;
@@ -58,6 +60,10 @@ export interface Store {
   listSummaries(): Promise<PlayerSummary[]>;
   getRaid(id: string): Promise<RaidRecord | null>;
   saveRaid(r: RaidRecord): Promise<void>;
+  /** 진행 중인 털이를 끝낸다. 같은 털이의 종료 요청이 동시에 와도 한 번만 true(보상 중복 방지) */
+  finishRaid(r: RaidRecord): Promise<boolean>;
+  /** 이 시각 전에 시작한 털이 기록을 지운다 */
+  pruneRaids(before: number): Promise<void>;
 }
 
 // ───────────── 로컬 파일 저장소 (개발·테스트용) ─────────────
@@ -132,6 +138,10 @@ class FileStore implements Store {
   async getSnapshot() {
     return (await this.load()).snapshot;
   }
+  async getSnapshotVersion() {
+    const s = (await this.load()).snapshot;
+    return s ? `${s.week}|${s.syncedAt}` : null;
+  }
   async saveSnapshot(s: Snapshot) {
     (await this.load()).snapshot = s;
     await this.persist();
@@ -172,9 +182,18 @@ class FileStore implements Store {
   async saveRaid(r: RaidRecord) {
     const db = await this.load();
     db.raids[r.id] = structuredClone(r);
-    // 오래된 털이 기록 정리(하루 지난 것)
-    const cutoff = Date.now() - 24 * 3600_000;
-    for (const [k, v] of Object.entries(db.raids)) if (v.startedAt < cutoff) delete db.raids[k];
+    await this.pruneRaids(Date.now() - 24 * 3600_000);
+  }
+  async finishRaid(r: RaidRecord) {
+    const db = await this.load();
+    if (db.raids[r.id]?.status !== "active") return false;
+    db.raids[r.id] = structuredClone(r);
+    await this.persist();
+    return true;
+  }
+  async pruneRaids(before: number) {
+    const db = await this.load();
+    for (const [k, v] of Object.entries(db.raids)) if (v.startedAt < before) delete db.raids[k];
     await this.persist();
   }
 }
@@ -196,7 +215,8 @@ class SupabaseStore implements Store {
       cache: "no-store",
       headers: {
         apikey: this.key,
-        Authorization: `Bearer ${this.key}`,
+        // 예전 service_role 키(JWT)만 Bearer 로도 보낸다. 새 sb_secret_ 키는 JWT 가 아니라 apikey 헤더로만 보낸다
+        ...(this.key.startsWith("eyJ") ? { Authorization: `Bearer ${this.key}` } : {}),
         "Content-Type": "application/json",
         ...(init.prefer ? { Prefer: init.prefer } : {}),
       },
@@ -204,7 +224,9 @@ class SupabaseStore implements Store {
     if (!res.ok) {
       const text = await res.text();
       if (res.status === 409 && text.includes("nickname")) throw new Error("nickname_taken");
-      throw new Error(`DB 오류 ${res.status}`);
+      // 코드만 남긴다(본문에는 저장하려던 값이 섞일 수 있음). 42501 = 권한 없음, 42P01·PGRST205 = 테이블 없음
+      const code = /"code"\s*:\s*"([A-Z0-9]+)"/.exec(text)?.[1];
+      throw new Error(`DB 오류 ${res.status}${code ? ` (${code})` : ""}`);
     }
     const t = await res.text();
     return (t ? JSON.parse(t) : null) as T;
@@ -213,6 +235,10 @@ class SupabaseStore implements Store {
   async getSnapshot() {
     const rows = await this.req<{ data: Snapshot }[]>("genrank_snapshot?select=data&order=week.desc&limit=1");
     return rows[0]?.data ?? null;
+  }
+  async getSnapshotVersion() {
+    const rows = await this.req<{ week: string; synced_at: string }[]>("genrank_snapshot?select=week,synced_at&order=week.desc&limit=1");
+    return rows[0] ? `${rows[0].week}|${rows[0].synced_at}` : null;
   }
   async saveSnapshot(s: Snapshot) {
     await this.req("genrank_snapshot", {
@@ -254,7 +280,7 @@ class SupabaseStore implements Store {
       await this.req("players", { method: "POST", body: JSON.stringify(row) });
       return true;
     }
-    const rows = await this.req<unknown[]>(`players?id=eq.${encodeURIComponent(p.id)}&version=eq.${expectedVersion}`, {
+    const rows = await this.req<unknown[]>(`players?id=eq.${encodeURIComponent(p.id)}&version=eq.${expectedVersion}&select=id`, {
       method: "PATCH",
       prefer: "return=representation",
       body: JSON.stringify(row),
@@ -276,6 +302,17 @@ class SupabaseStore implements Store {
       body: JSON.stringify({ id: r.id, attacker: r.attacker, data: r, started_at: new Date(r.startedAt).toISOString() }),
     });
   }
+  async finishRaid(r: RaidRecord) {
+    const rows = await this.req<unknown[]>(`raids?id=eq.${encodeURIComponent(r.id)}&data->>status=eq.active&select=id`, {
+      method: "PATCH",
+      prefer: "return=representation",
+      body: JSON.stringify({ data: r }),
+    });
+    return rows.length > 0;
+  }
+  async pruneRaids(before: number) {
+    await this.req(`raids?started_at=lt.${encodeURIComponent(new Date(before).toISOString())}`, { method: "DELETE" });
+  }
 }
 
 /**
@@ -287,6 +324,8 @@ export function getStore(): Store {
   if (g.__aptStore) return g.__aptStore;
   const url = process.env.SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  // Vercel 은 파일을 저장할 수 없다. 설정이 빠졌으면 알 수 없는 쓰기 오류 대신 바로 이유를 알린다
+  if (process.env.VERCEL && !(url && key)) throw new Error("배포 환경에는 SUPABASE_URL 과 SUPABASE_SERVICE_ROLE_KEY 가 필요합니다");
   // DATA_DIR 이 절대 경로(테스트 임시 폴더)면 그대로 쓴다
   const dir = resolve(/* turbopackIgnore: true */ process.cwd(), process.env.DATA_DIR ?? ".data");
   g.__aptStore = url && key ? new SupabaseStore(url.replace(/\/$/, ""), key) : new FileStore(dir);

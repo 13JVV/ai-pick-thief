@@ -8,7 +8,7 @@ export const COOKIE_MAX_AGE = 60 * 60 * 24 * 365;
 function secret(): string {
   const s = process.env.SESSION_SECRET;
   if (s && s.length >= 16) return s;
-  if (process.env.NODE_ENV === "production" && !process.env.GAME_DEMO_DATA) throw new Error("SESSION_SECRET 이 필요합니다");
+  if (process.env.VERCEL || (process.env.NODE_ENV === "production" && !process.env.GAME_DEMO_DATA)) throw new Error("SESSION_SECRET 이 필요합니다");
   return "dev-only-session-secret-do-not-use";
 }
 
