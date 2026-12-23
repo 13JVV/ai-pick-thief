@@ -5,6 +5,8 @@
 
 **바로 플레이: https://ai-pick-thief.vercel.app** (설치·가입 없음)
 
+시연 영상: [본편 2분](https://youtu.be/w2PGzrwgFVA) · [30초 쇼츠](https://youtube.com/shorts/Ib0bi3KIhU4)
+
 ChatGPT, 네이버 AI 브리핑, 네이버 AI탭, Claude, Gemini, 구글 AI 개요가 **이번 주 실제로 추천한 결과**(GenRank 측정치)로 캐릭터의 등급, 수입, 특성이 정해집니다. 컨베이어에서 브랜드를 사서 기지에 두면 1초마다 코인이 쌓이고, AI 6곳의 "보스 창고"와 친구 기지를 털어 비싼 브랜드를 가져올 수 있습니다. 매주 GenRank 데이터가 바뀌면 게임 판도도 바뀝니다.
 
 설치, 가입, 결제, 광고, 채팅이 없습니다. 휴대폰과 PC 브라우저에서 바로 됩니다.
@@ -153,6 +155,7 @@ GAME_DEMO_DATA=1 npm run dev
 
 - **코드:** Claude Code(Anthropic Claude)로 기획안을 읽고 구현했습니다. 사람이 방향, 데이터 사용 원칙, 보안 규칙을 정했고, 커밋 이력에 단계별 변경과 이유를 남겼습니다.
 - **기획:** 기획안 초안 작성과 수치 검토에 AI를 썼습니다.
+- **시연 영상:** 실제 게임 화면을 Claude Code로 만든 스크립트로 녹화하고 편집했습니다.
 - **그림·소리:** 생성형 이미지나 음원은 쓰지 않았습니다(아래 참고).
 
 ## 9. 에셋 출처
@@ -162,6 +165,7 @@ GAME_DEMO_DATA=1 npm run dev
 | 브랜드 캐릭터 | 직접 만든 SVG(카테고리 색 + 이모지 + 등급 테두리). 브랜드 로고 미사용 |
 | 아이콘 | 시스템 이모지 |
 | 효과음 | Web Audio API로 코드에서 합성(파일 없음) |
+| 시연 영상 배경음악 | "Treasure Hunt"(Jeremy Korpas), YouTube 오디오 보관함 라이선스(저작자 표시 필요 없음). 게임에는 배경음악 없음 |
 | 글꼴 | 기기 기본 글꼴. 공유 이미지(OG)에만 Google Fonts의 Noto Sans KR(SIL Open Font License) |
 | 데이터 | GenRank.com API v2 (공모전 개발 키) |
 
