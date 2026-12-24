@@ -53,7 +53,7 @@ export default async function About() {
       <section className="mt-6 space-y-2 text-[15px] leading-relaxed">
         <h2 className="text-lg font-bold text-fg">AI 도구 사용 공개</h2>
         <p>
-          기획(규칙·밸런스·화면 흐름)은 개발자가 직접 했고, 코드 작성·테스트·리팩터링에 Anthropic의 Claude Code를 썼습니다. 자세한 범위는 저장소 README에 적었습니다.
+          방향, 데이터 사용 원칙, 보안 규칙은 개발자가 정했습니다. 기획안 초안 작성과 수치 검토, 코드 작성과 테스트에는 AI를 썼고, 코드는 Anthropic의 Claude Code로 만들었습니다. 자세한 범위는 저장소 README에 적었습니다.
         </p>
         <h2 className="pt-2 text-lg font-bold text-fg">에셋 출처</h2>
         <p>캐릭터는 SVG로 직접 그렸고, 카테고리 소품은 기기의 시스템 이모지입니다. 효과음은 Web Audio로 직접 합성해 외부 음원이 없습니다. 브랜드 로고는 쓰지 않습니다.</p>
