@@ -79,7 +79,7 @@ GenRank에는 순위와 답변 원문이 있지만, 답에 무엇이 빠졌는�
 
 | 주소 | 내용 | GenRank의 같은 자료로 가는 링크 |
 |---|---|---|
-| `/`, `/gather/[id]` | 모임 털이 | 물건별 근거 질문 |
+| `/`, `/gather/[id]` | 모임 털이 | 매대마다 근거 질문 `/ko-kr/q/{slug}`와 물건 `/ko-kr/e/{slug}` ([`ShelfView.tsx`](app/_heist/ShelfView.tsx), [`HeistPage.tsx`](app/_heist/HeistPage.tsx)) |
 | `/bag/[code]` | 보따리(장보기 목록) | 물건마다 `/ko-kr/e/{slug}`, 질문마다 `/ko-kr/q/{slug}` |
 | `/facts` | 이번 주 발견 | 질문마다 `/ko-kr/q/{slug}` |
 | `/c/[key]` | 카테고리 상위 10과 질문 | 그 카테고리 순위 |
@@ -118,14 +118,15 @@ GenRank에는 순위와 답변 원문이 있지만, 답에 무엇이 빠졌는�
 
 휴대폰에서 쓰는 화면이라 휴대폰부터 만들었습니다. 너비 360px, 390px, 412px에서 화면 10개를 자동으로 재어 가로로 넘치는 화면이 없고, 누르는 곳은 높이가 44px 이상이고, 글자는 12px 이상인 것을 확인했습니다. 다크 모드와 동작 줄이기 설정을 따릅니다.
 
-| 상황 | 화면 |
-|---|---|
-| 이번 주 데이터가 아직 없음 | 받는 중이라고 알리고 내 가게로 안내 |
-| 데이터베이스나 서버 오류 | 무엇이 안 됐는지 알리고 다시 시도 버튼을 보여 줌(`app/error.tsx`) |
-| 응답이 늦음 | 내 가게를 여는 동안 느리다고 알리고 다시 시도 버튼을 보여 줌 |
-| 인터넷 끊김 | 끊겼다고 알리고 다시 연결되면 이어서 함 |
-| 잘못된 보따리나 없는 주소 | 한글 안내와 돌아갈 링크 |
-| GenRank API 실패 | 지난 데이터를 그대로 쓰고, 오래되면 그 사실을 화면에 표시 |
+| 상황 | 화면에 나오는 말과 다음 행동 | 코드 |
+|---|---|---|
+| 이번 주 데이터가 아직 없음 | "이번 주 AI 답을 아직 받지 못했어요", 내 가게로 가는 버튼 | [`Site.tsx`](app/_components/Site.tsx) `NoData` |
+| 데이터베이스나 서버 오류 | "매대 문이 안 열려요", 다시 시도 버튼 | [`error.tsx`](app/error.tsx), [`global-error.tsx`](app/global-error.tsx) |
+| 보따리 화면이 4초 넘게 안 열림 | "보따리가 늦게 열리고 있어요", 다시 열기 링크 | [`NetNotice.tsx`](app/_heist/NetNotice.tsx) |
+| 첫 화면에서 인터넷이 끊김 | "인터넷이 끊겼어요", 훔친 물건은 그대로 남음 | [`NetNotice.tsx`](app/_heist/NetNotice.tsx) |
+| 내 가게에서 응답이 늦거나 끊김 | 느리다고 알리고 다시 시도 버튼, 연결되면 이어서 함 | [`Game.tsx`](app/play/_ui/Game.tsx) |
+| 잘못된 보따리나 없는 주소 | 한글 안내와 돌아갈 링크 | [`not-found.tsx`](app/not-found.tsx) |
+| GenRank API 실패 | 지난 데이터를 그대로 쓰고, 오래되면 그 사실을 표시 | [`snapshot-service.ts`](lib/server/snapshot-service.ts) |
 
 ## 6. 내 가게: 순위를 게임 규칙으로 바꾼 방법
 
@@ -239,7 +240,7 @@ Phaser 3로 만든 탑다운 미니게임입니다. 브랜드를 들면 느려�
 | 상태 | Zustand 5 |
 | 저장소 | Supabase Postgres(PostgREST). service_role은 서버에서만 쓰고, RLS를 켠 뒤 정책을 두지 않음. 환경 변수가 없으면 로컬 JSON 파일을 씀 |
 | 배포 | Vercel, Vercel Cron |
-| 테스트 | Vitest 83개(규칙, 집계, 보따리, 서버 통합, Supabase 저장소), Playwright 16개(휴대폰과 PC 크기), GitHub Actions |
+| 테스트 | Vitest 83개(규칙, 집계, 보따리, 서버 통합, Supabase 저장소), Playwright 17개(휴대폰과 PC 크기), GitHub Actions |
 
 ```
 app/            화면과 API 라우트
