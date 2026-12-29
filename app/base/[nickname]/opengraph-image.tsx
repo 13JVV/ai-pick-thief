@@ -89,7 +89,7 @@ export default async function OG({ params }: { params: Promise<{ nickname: strin
     ),
     {
       ...size,
-      fonts: font ? [{ name: "KR", data: font, weight: 900, style: "normal" }] : [],
+      fonts: [{ name: "KR", data: font, weight: 900, style: "normal" }],
       // 기본값(1년 고정 캐시)이면 가게가 바뀌어도 옛 카드가 나온다
       headers: { "Cache-Control": "public, max-age=60, s-maxage=300" },
     },

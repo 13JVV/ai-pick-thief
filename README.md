@@ -239,7 +239,7 @@ Phaser 3로 만든 탑다운 미니게임입니다. 브랜드를 들면 느려�
 | 상태 | Zustand 5 |
 | 저장소 | Supabase Postgres(PostgREST). service_role은 서버에서만 쓰고, RLS를 켠 뒤 정책을 두지 않음. 환경 변수가 없으면 로컬 JSON 파일을 씀 |
 | 배포 | Vercel, Vercel Cron |
-| 테스트 | Vitest 82개(규칙, 집계, 보따리, 서버 통합, Supabase 저장소), Playwright 16개(휴대폰과 PC 크기), GitHub Actions |
+| 테스트 | Vitest 83개(규칙, 집계, 보따리, 서버 통합, Supabase 저장소), Playwright 16개(휴대폰과 PC 크기), GitHub Actions |
 
 ```
 app/            화면과 API 라우트
@@ -277,7 +277,7 @@ supabase/       DB 마이그레이션
 | 도둑 캐릭터, 아이콘, 제목 글자 | 직접 만든 SVG |
 | 효과음 | Web Audio API로 코드에서 합성. 음원 파일 없음 |
 | 시연 영상 배경음악 | "Treasure Hunt"(Jeremy Korpas), YouTube 오디오 보관함 라이선스(저작자 표시 필요 없음). 게임에는 배경음악 없음 |
-| 글꼴 | [Pretendard](https://github.com/orioncactus/pretendard)와 [Bagel Fat One](https://fonts.google.com/specimen/Bagel+Fat+One)(둘 다 SIL Open Font License, npm 패키지로 설치). 미리보기 이미지에는 Google Fonts의 Noto Sans KR(SIL Open Font License) |
+| 글꼴 | [Pretendard](https://github.com/orioncactus/pretendard)와 [Bagel Fat One](https://fonts.google.com/specimen/Bagel+Fat+One)(둘 다 SIL Open Font License, npm 패키지로 설치). 미리보기 이미지에는 Google Fonts의 Noto Sans KR(SIL Open Font License)을 쓰고, 받지 못하면 Pretendard로 그림 |
 | 데이터 | GenRank.com API v2(공모전 개발 키) |
 
 ## 13. 알려진 한계

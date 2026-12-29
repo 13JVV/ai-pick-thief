@@ -59,7 +59,7 @@ export async function ogCard({ title, sub, goods, cta, weekLabel }: { title: str
     ),
     {
       ...OG_SIZE,
-      fonts: font ? [{ name: "KR", data: font, weight: 900, style: "normal" }] : [],
+      fonts: [{ name: "KR", data: font, weight: 900, style: "normal" }],
       // 주가 바뀌면 그림도 바뀌어야 하므로 기본값(1년 고정 캐시)을 쓰지 않는다. 데이터를 못 읽은 카드는 캐시하지 않는다
       headers: { "Cache-Control": weekLabel ? "public, max-age=300, s-maxage=3600" : "no-store" },
     },
