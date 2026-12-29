@@ -37,7 +37,7 @@ export default async function OG({ params }: { params: Promise<{ nickname: strin
     : [];
   const leader = base?.leader ? `이번 주 ${base.leader.label} AI 추천 1위: ${cut(base.leader.name, 16)}` : "";
   const cta = "털 수 있으면 털어 봐!";
-  const foot = `${base?.weekLabel ?? ""} AI 추천 기준(품질·판매 순위 아님) · 출처: GenRank.com`;
+  const foot = `${base?.weekLabel ?? ""} AI 추천 기준(품질이나 판매 순위 아님), 출처: GenRank.com`;
   const text = [title, sub, cta, leader, foot, "AI 픽 도둑", ...stats.flat(), ...top.flatMap((t) => [t.name, t.label])].join("");
   const font = await koreanFont(text);
   const cells = base ? [...base.rarities.map((r) => RARITY[r].color), ...Array.from({ length: Math.max(0, base.slotCount - base.rarities.length) }, () => "")].slice(0, 25) : [];
