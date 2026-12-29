@@ -11,6 +11,8 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "sync": "node --env-file-if-exists=.env.local --experimental-strip-types tools/sync.ts",
+    "sync:answers": "node --env-file-if-exists=.env.local --experimental-strip-types tools/sync-answers.ts",
+    "sync:answers:deploy": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.deploy.local --experimental-strip-types tools/sync-answers.ts",
     "sim": "node --experimental-strip-types tools/sim/run.ts",
     "sync:deploy": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.deploy.local --experimental-strip-types tools/sync.ts",
     "check:db": "node --env-file-if-exists=.env.local --env-file-if-exists=.env.deploy.local --experimental-strip-types tools/check-db.ts",
@@ -18,8 +20,10 @@
     "remap": "node --env-file-if-exists=.env.local --experimental-strip-types tools/remap.ts"
   },
   "dependencies": {
+    "@fontsource/bagel-fat-one": "^6.0.1",
     "next": "^16.5.3",
     "phaser": "^3.90.0",
+    "pretendard": "^1.3.9",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zustand": "^5.1.0"
