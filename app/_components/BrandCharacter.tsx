@@ -34,6 +34,7 @@ export function BrandCharacter({
   seed = 0,
   sleepy = false,
   animate = false,
+  plain = false,
 }: {
   category?: string;
   name?: string;
@@ -47,13 +48,15 @@ export function BrandCharacter({
   sleepy?: boolean;
   /** 숨 쉬듯 살짝 들썩이기 */
   animate?: boolean;
+  /** 카테고리 아이콘으로 쓸 때: 소품·색조 변화 없이 */
+  plain?: boolean;
 }) {
   const key = keyOf(category);
   const m: Mascot = key === "default" ? DEFAULT_MASCOT : MASCOTS[key];
   const h = hashName(name || `#${seed}`);
-  const pal = cosmetic === "gold" ? GOLD : cosmetic === "diamond" ? DIAMOND : palette(color, (h % 37) - 18);
+  const pal = cosmetic === "gold" ? GOLD : cosmetic === "diamond" ? DIAMOND : palette(color, plain ? 0 : (h % 37) - 18);
   const tone = (t: Tone | undefined) => (t === undefined || t === "main" ? pal.main : t === "dark" ? pal.dark : t === "light" ? pal.light : t === "ink" ? OUTLINE : t);
-  const acc: Accessory = rarity === "legendary" || rarity === "mythic" ? "crown" : ACCESSORIES[(h >>> 7) % ACCESSORIES.length];
+  const acc: Accessory = plain ? "none" : rarity === "legendary" || rarity === "mythic" ? "crown" : ACCESSORIES[(h >>> 7) % ACCESSORIES.length];
   const s = SCALE[rarity];
   const ink = m.face.ink ?? OUTLINE;
   const happy = rarity === "legendary" || rarity === "mythic";
@@ -225,7 +228,7 @@ export function MascotDefs() {
 export function RarityBadge({ rarity, className = "" }: { rarity: Rarity; className?: string }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full px-1.5 text-[11px] font-bold leading-5 text-white ${rarity === "mythic" ? "rarity-mythic" : ""} ${className}`}
+      className={`rarity-tag inline-flex items-center px-1.5 text-[11px] font-black leading-4 text-white ${rarity === "mythic" ? "rarity-mythic" : ""} ${className}`}
       style={{ background: rarity === "mythic" ? undefined : RARITY[rarity].color }}
     >
       {RARITY[rarity].label}
