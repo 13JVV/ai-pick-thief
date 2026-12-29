@@ -2,7 +2,8 @@
 // GenRank 순위 화면에는 없는 값이라 모임 털이의 희귀도와 '이번 주 발견'의 근거로 쓴다.
 // - 답변 원문은 집계에만 쓰고 저장하지 않는다(숫자, 물건 이름, 질문만 남긴다)
 // - 주 1회, 일요일을 빼고, 새 주일 때만 받는다. 질문 하나가 하루 한도 1회로 계산된다(약 120회)
-import { GAME_CATEGORIES, weekLabel } from "./config.ts";
+import { AI_SERVICES, GAME_CATEGORIES, weekLabel } from "./config.ts";
+import { GIFTS, tallyGift, type GiftAsk } from "../gift.ts";
 import type { GenRankClient } from "./client.ts";
 import type { Snapshot } from "./snapshot.ts";
 import type { CategoryQuestionsResponse, QuestionResult, QuestionResultsResponse } from "./types.ts";
@@ -53,6 +54,8 @@ export interface AnswerSnap {
   facts: TopicFact[];
   /** 장난감 답이 삼킴을 경고하면서 크기를 알려 줬는지. 이 집계를 넣기 전에 받은 주에는 없다 */
   sizes?: SizeCount;
+  /** 선물 질문에 AI마다 맨 앞에 추천한 상품. 이 집계를 넣기 전에 받은 주에는 없다 */
+  gifts?: GiftAsk[];
 }
 
 export interface SizeCount {
@@ -171,6 +174,26 @@ export function tallyTopics(results: { cat: string; r: QuestionResult }[]): Topi
   }).filter((f) => f.total > 0);
 }
 
+/** 선물 질문은 게임 카테고리 밖에도 있어서 정해 둔 질문만 따로 받는다(호출 2번) */
+export async function fetchGifts(client: GenRankClient, week: string): Promise<{ gifts: GiftAsk[]; errors: string[] }> {
+  const gifts: GiftAsk[] = [];
+  const errors: string[] = [];
+  for (let i = 0; i < GIFTS.length; i += PER_CALL) {
+    const slugs = GIFTS.slice(i, i + PER_CALL).map((g) => g.slug);
+    try {
+      const batch = await client.get<QuestionResultsResponse>(`/questions/results?language=ko&slugs=${encodeURIComponent(slugs.join(","))}`);
+      for (const r of batch.results) {
+        // 측정이 끝난 질문은 옛 주의 답이 온다
+        const g = r.week_start === week ? tallyGift(r) : null;
+        if (g) gifts.push(g);
+      }
+    } catch (e) {
+      errors.push(`선물 질문: ${(e as Error).message}`);
+    }
+  }
+  return { gifts, errors };
+}
+
 export async function syncAnswers(client: GenRankClient, week: string): Promise<{ answers: AnswerSnap | null; errors: string[] }> {
   const errors: string[] = [];
   const results: { cat: string; r: QuestionResult }[] = [];
@@ -198,10 +221,12 @@ export async function syncAnswers(client: GenRankClient, week: string): Promise<
     }
   }
   const questions = results.filter((x) => x.cat !== COUNT_ONLY).map(({ cat, r }) => tallyQuestion(cat, r)).filter((q): q is AnswerQuestion => !!q);
+  const g = await fetchGifts(client, week);
+  errors.push(...g.errors);
   // 절반도 못 받았으면 버리고 지난 집계로 운영한다
   if (new Set(questions.map((q) => q.cat)).size < GAME_CATEGORIES.length / 2) return { answers: null, errors: [...errors, "받은 질문이 너무 적어 답변 집계를 버림"] };
   return {
-    answers: { source: "genrank", week, weekLabel: weekLabel(week), window, syncedAt: new Date().toISOString(), questions, facts: tallyTopics(results), sizes: tallySizes(results) },
+    answers: { source: "genrank", week, weekLabel: weekLabel(week), window, syncedAt: new Date().toISOString(), questions, facts: tallyTopics(results), sizes: tallySizes(results), gifts: g.gifts },
     errors,
   };
 }
@@ -233,6 +258,12 @@ export function demoAnswers(s: Snapshot): AnswerSnap {
     facts: TOPICS.map((t, i) => {
       const qs = questions.filter((q) => t.cats.includes(q.cat)).map((q, j) => ({ slug: q.slug, text: q.text, said: (i + j) % 3 === 0 ? 1 : 0, total: 6 }));
       return { id: t.id, said: qs.reduce((a, q) => a + q.said, 0), total: qs.length * 6, questions: qs };
+    }),
+    gifts: GIFTS.map((d, di) => {
+      const b = s.categories[di % s.categories.length].brands;
+      const ids = AI_SERVICES.map((a) => a.id);
+      const items = b.slice(0, 10).map((x, i) => ({ slug: x.slug, name: x.name, by: i === 0 ? ids.slice(0, 4) : i === 1 ? ids.slice(3, 5) : [ids[i % 6]] }));
+      return { slug: d.slug, text: `${d.label} 추천해 줘`, items, boxes: ids.map((ai, i) => ({ ai, item: i < 3 ? items[0].slug : i < 5 ? items[1].slug : null })) };
     }),
   };
 }
