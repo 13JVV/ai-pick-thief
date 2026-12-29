@@ -80,6 +80,17 @@ test("모임 털이: 네 개를 훔쳐 목록을 만들고, 담은 표시가 남
   expect(errors).toEqual([]);
 });
 
+test("첫 화면: 인터넷이 끊기면 알려 주고 훔친 물건은 남는다", async ({ page, context }) => {
+  await page.goto("/");
+  await page.getByTestId("goods-hidden").first().click();
+  await expect(page.getByTestId("left")).toContainText("3개만 더");
+  await context.setOffline(true);
+  await expect(page.getByTestId("net-notice")).toContainText("인터넷이 끊겼어요");
+  await expect(page.getByTestId("left")).toContainText("3개만 더");
+  await context.setOffline(false);
+  await expect(page.getByTestId("net-notice")).toHaveCount(0);
+});
+
 test("보따리 바꿔치기: 링크를 받은 친구가 하나를 훔치면 무엇이 바뀌었는지 보인다", async ({ page, browser }) => {
   await page.goto("/");
   await stealFour(page);

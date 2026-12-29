@@ -8,6 +8,7 @@ import { encodeBag, type AskShelf, type Goods, type Shelf } from "@/lib/bag";
 import { flyClone, reducedMotion } from "@/lib/client/fx";
 import { sfx } from "@/lib/client/sound";
 import { GAME_CATEGORIES } from "@/lib/genrank/config";
+import { NetNotice } from "./NetNotice";
 import { ShelfView } from "./ShelfView";
 
 type Loot = { ask: AskShelf; g: Goods };
@@ -84,6 +85,7 @@ export function Heist({ gathering, shelves, week, weekLabel, demo }: { gathering
           보따리 들고 나가기
         </button>
       )}
+      <NetNotice waiting={leaving} href={code ? `/bag/${code}` : undefined} />
     </section>
   );
 }

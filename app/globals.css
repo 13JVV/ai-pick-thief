@@ -1893,3 +1893,18 @@ button:disabled {
     animation: none;
   }
 }
+
+@layer components {
+  .net-notice {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 10px;
+    padding: 8px 12px;
+    font-size: 13px;
+    line-height: 1.4;
+    border: 2.5px solid var(--outline);
+    border-radius: 12px;
+    background: var(--color-paper);
+  }
+}
