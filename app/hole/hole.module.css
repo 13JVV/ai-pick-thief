@@ -1,0 +1,131 @@
+/* 아기 얼굴: 입만 실제 크기라서 높이를 px 로 고정하고 얼굴을 맞춘다 */
+.stage {
+  position: relative;
+  height: 372px;
+  overflow: hidden;
+  background: #bfe3dc;
+  border: 2.5px solid var(--outline);
+  border-bottom: 0;
+  border-radius: 14px 14px 0 0;
+  user-select: none;
+}
+.face {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+/* 테두리를 바깥에 그려 검은 원의 지름이 정확히 구멍 크기가 되게 한다 */
+.hole {
+  position: absolute;
+  left: 50%;
+  top: 60%;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #1d0f0d;
+  /* 장난감을 올리다 화면이 밀리지 않게 */
+  touch-action: none;
+  box-shadow: 0 0 0 7px #e8786a;
+  transform: translate(-50%, -50%);
+}
+.coin {
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  font-size: 30px;
+  font-weight: 900;
+  color: #4a4643;
+  box-shadow: inset 0 0 0 3px rgba(60, 50, 45, 0.45);
+}
+.drop {
+  animation: drop 0.42s cubic-bezier(0.3, 1.3, 0.5, 1);
+}
+.line {
+  padding: 10px 12px;
+  text-align: center;
+  font-size: 19px;
+  font-weight: 800;
+  color: #fff6e6;
+  background: #2a201d;
+  border: 2.5px solid var(--outline);
+  border-radius: 0 0 14px 14px;
+}
+/* 맞추기: 카드가 화면 끝까지 닿을 수 있어 여백 없이 편다 */
+.pad {
+  display: grid;
+  place-items: center;
+  height: 236px;
+  margin-inline: -16px;
+  scroll-margin-top: 0;
+  background: #2a201d;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 100%;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 800;
+  color: #3a2620;
+  background: #ffd58a;
+}
+.card small {
+  font-size: 13px;
+  font-weight: 600;
+}
+.range {
+  width: 100%;
+  min-width: 0;
+  height: 48px;
+  accent-color: var(--color-accent-deep);
+}
+.pick {
+  min-height: 48px;
+  padding: 4px 6px;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 1.2;
+  background: var(--color-paper);
+  border: 2.5px solid color-mix(in srgb, var(--color-fg) 30%, transparent);
+  border-radius: 10px;
+}
+.pick small {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+}
+.pick[aria-pressed="true"] {
+  background: var(--color-accent-soft);
+  border-color: var(--color-hl);
+}
+.field {
+  min-width: 0;
+  font-size: 13px;
+  font-weight: 700;
+}
+.field select {
+  display: block;
+  width: 100%;
+  height: 48px;
+  margin-top: 2px;
+  padding: 0 8px;
+  font-size: 16px;
+  color: var(--color-fg);
+  background: var(--color-field);
+  border: 2.5px solid color-mix(in srgb, var(--color-fg) 30%, transparent);
+  border-radius: 10px;
+}
+@keyframes drop {
+  from {
+    transform: translateY(-190px) scale(1.12);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .drop {
+    animation: none;
+  }
+}
