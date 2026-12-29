@@ -6,13 +6,13 @@ import { GameIcon } from "@/app/_components/GameIcon";
 import { edgeFlash, haptic, reducedMotion, shake } from "@/lib/client/fx";
 import { sfx } from "@/lib/client/sound";
 import type { AskShelf, Goods, Shelf } from "@/lib/bag";
-import { GAME_CATEGORIES } from "@/lib/genrank/config";
+import { GAME_CATEGORIES, genrankQuestionUrl } from "@/lib/genrank/config";
 
 const colorOf = (cat: string) => GAME_CATEGORIES.find((c) => c.key === cat)?.color;
 const soundOn = () => localStorage.getItem("apt_sound") !== "off";
 const PATROL = [0, 1, 2, 1];
 
-export function ShelfView({ shelf, no, onSteal, exclude }: { shelf: Shelf; no?: number; onSteal: (ask: AskShelf, g: Goods, from: HTMLElement) => void; /** 이미 보따리에 있는 물건 */ exclude?: string }) {
+export function ShelfView({ shelf, no, onSteal, exclude, weekLabel, demo }: { shelf: Shelf; no?: number; onSteal: (ask: AskShelf, g: Goods, from: HTMLElement) => void; /** 이미 보따리에 있는 물건 */ exclude?: string; weekLabel: string; /** 데모 물건은 GenRank에 없으므로 링크하지 않는다 */ demo?: boolean }) {
   const [at, setAt] = useState(0);
   const [page, setPage] = useState(0);
   const [lit, setLit] = useState(-1);
@@ -133,6 +133,15 @@ export function ShelfView({ shelf, no, onSteal, exclude }: { shelf: Shelf; no?: 
           </button>
         )}
       </div>
+
+      {!demo && (
+        <p className="kiosk-src" data-testid="shelf-source">
+          {weekLabel} 근거
+          <a href={genrankQuestionUrl(ask.slug)} target="_blank" rel="noopener">
+            GenRank: {ask.text}
+          </a>
+        </p>
+      )}
     </div>
   );
 }

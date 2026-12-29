@@ -56,7 +56,7 @@ export default async function BagPage({ params }: Props) {
           {bag.madeWeek}에 만든 보따리예요. {bag.nowWeek} 답과 비교하니 {gone ? `${gone}개가 자리를 뺏겼어요.` : "모두 살아남았어요."}
         </p>
       )}
-      <BagView bag={bag} shelves={buildShelves(bag.gathering, now)} demo={now.source === "demo"} />
+      <BagView bag={bag} shelves={buildShelves(bag.gathering, now)} weekLabel={now.weekLabel} demo={now.source === "demo"} />
 
       {checks.length > 0 && (
         <section className="mt-9">

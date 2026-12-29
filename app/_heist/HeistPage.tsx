@@ -1,10 +1,10 @@
 // 모임 털이 화면(첫 화면과 /gather/[id] 가 같이 쓴다)
 import Link from "next/link";
 import { CategoryIcon, GameIcon } from "@/app/_components/GameIcon";
-import { NoData, SiteFoot, SiteHead } from "@/app/_components/Site";
+import { GenRankLink, NoData, SiteFoot, SiteHead } from "@/app/_components/Site";
 import { SourceLine } from "@/app/_components/Source";
 import { GATHERINGS, buildShelves, weekCode, type Gathering } from "@/lib/bag";
-import { GAME_CATEGORIES } from "@/lib/genrank/config";
+import { GAME_CATEGORIES, genrankBrandUrl, genrankQuestionUrl } from "@/lib/genrank/config";
 import { buildFacts } from "@/lib/facts";
 import { loadAnswers } from "@/lib/server/snapshot-service";
 import { Heist } from "./Heist";
@@ -29,12 +29,33 @@ export async function HeistPage({ gathering: g }: { gathering: Gathering }) {
       <p className="mt-1.5 text-[15px] leading-snug text-fg/80">AI 6곳이 추천한 물건을 매대마다 하나씩 훔치세요. 네 개면 장보기 목록이 완성돼요.</p>
       <LastBag />
 
-      {now && shelves.length ? <Heist key={g.id} gathering={g.id} shelves={shelves} week={weekCode(now.weekLabel)} /> : <NoData />}
+      {now && shelves.length ? <Heist key={g.id} gathering={g.id} shelves={shelves} week={weekCode(now.weekLabel)} weekLabel={now.weekLabel} demo={now.source === "demo"} /> : <NoData />}
       {now && <SourceLine weekLabel={now.weekLabel} demo={now.source === "demo"} className="mt-3 text-center text-fg/75" />}
+
+      {now?.source === "genrank" && (
+        <details className="mt-2">
+          <summary className="flex min-h-11 cursor-pointer items-center justify-center text-[14px] font-bold text-hl underline underline-offset-4">매대 물건을 GenRank에서 보기</summary>
+          <ul className="rows">
+            {shelves.map((s) => (
+              <li key={s.label} className="flex gap-3 text-[14px]">
+                <b className="flex min-h-11 w-[72px] shrink-0 items-center">{s.label}</b>
+                <span className="flex flex-wrap gap-x-4">
+                  {s.asks[0].front.slice(0, 3).map((x) => (
+                    <GenRankLink key={x.id} href={genrankBrandUrl(x.slug)}>
+                      {x.name} {x.n}/{x.asks}
+                    </GenRankLink>
+                  ))}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
 
       {facts && sum && (
         <section className="mt-10">
           <h2 className="title text-[23px]">훔치기 전에 알아 둘 것</h2>
+          <p className="mt-1 text-[13px] text-fg/75">{now?.weekLabel} 답을 하나씩 세었어요.</p>
           <ul className="mt-3 space-y-3">
             {facts.topics.slice(0, 3).map((f) => (
               <li key={f.id}>
@@ -45,6 +66,11 @@ export async function HeistPage({ gathering: g }: { gathering: Gathering }) {
                   </span>
                   <span className="text-[15px] font-semibold leading-snug underline decoration-line underline-offset-4">{f.sentence}</span>
                 </Link>
+                {now?.source === "genrank" && (
+                  <GenRankLink href={genrankQuestionUrl(f.questions[0].slug)} className="ml-[88px] text-[13px]">
+                    근거 {f.questions.length}개 중 하나: {f.questions[0].text}
+                  </GenRankLink>
+                )}
               </li>
             ))}
           </ul>

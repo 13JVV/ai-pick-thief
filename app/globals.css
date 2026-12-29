@@ -1735,6 +1735,29 @@ button:disabled {
     border: solid var(--outline);
     border-width: 2.5px 0;
   }
+  /* 매대 숫자의 근거: 이름표 아래에 점선으로 나눈 한 줄 */
+  .kiosk-src {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 10px;
+    border-top: 2px dashed var(--color-line);
+    font-size: 12px;
+    white-space: nowrap;
+    color: color-mix(in srgb, var(--color-fg) 78%, transparent);
+  }
+  .kiosk-src a {
+    flex: 1;
+    min-width: 0;
+    padding: 13px 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--color-fg);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
   .kiosk-corner {
     display: flex;
     align-items: center;

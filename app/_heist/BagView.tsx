@@ -13,7 +13,7 @@ import { ShelfView } from "./ShelfView";
 
 const colorOf = (cat: string) => GAME_CATEGORIES.find((c) => c.key === cat)?.color;
 
-export function BagView({ bag, shelves, demo }: { bag: Bag; shelves: Shelf[]; demo: boolean }) {
+export function BagView({ bag, shelves, weekLabel, demo }: { bag: Bag; shelves: Shelf[]; weekLabel: string; demo: boolean }) {
   const router = useRouter();
   const [got, setGot] = useState<number[]>([]);
   const [open, setOpen] = useState<number | null>(null);
@@ -127,7 +127,7 @@ export function BagView({ bag, shelves, demo }: { bag: Bag; shelves: Shelf[]; de
               {open === i && shelves[i] && (
                 <div ref={shelfBox} className="mb-2">
                   <p className="mb-1 text-[14px] font-bold">{mine ? "대신 넣을 물건을 고르세요" : `${josa(g.name, ["을", "를"])} 훔치는 대신 넣어 둘 물건을 고르세요`}</p>
-                  <ShelfView shelf={shelves[i]} onSteal={swap} exclude={g.id} />
+                  <ShelfView shelf={shelves[i]} onSteal={swap} exclude={g.id} weekLabel={weekLabel} demo={demo} />
                 </div>
               )}
             </li>

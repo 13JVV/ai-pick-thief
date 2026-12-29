@@ -12,7 +12,7 @@ import { ShelfView } from "./ShelfView";
 
 type Loot = { ask: AskShelf; g: Goods };
 
-export function Heist({ gathering, shelves, week }: { gathering: string; shelves: Shelf[]; week: string }) {
+export function Heist({ gathering, shelves, week, weekLabel, demo }: { gathering: string; shelves: Shelf[]; week: string; weekLabel: string; demo?: boolean }) {
   const router = useRouter();
   const [loot, setLoot] = useState<(Loot | null)[]>(() => shelves.map(() => null));
   const [at, setAt] = useState(0);
@@ -46,7 +46,7 @@ export function Heist({ gathering, shelves, week }: { gathering: string; shelves
 
   return (
     <section aria-label="매대 털기" className="mt-3">
-      <ShelfView key={at} shelf={shelves[at]} no={at + 1} onSteal={steal} exclude={loot[at]?.g.id} />
+      <ShelfView key={at} shelf={shelves[at]} no={at + 1} onSteal={steal} exclude={loot[at]?.g.id} weekLabel={weekLabel} demo={demo} />
 
       <div className={`sack ${leaving ? "sack-go" : ""}`} data-testid="sack">
         <span className="sack-thief" aria-hidden>
