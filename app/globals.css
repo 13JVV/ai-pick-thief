@@ -3,7 +3,8 @@
 /* 색은 모두 여기서 정한다. 밝은 모드: 아이보리 + 파스텔 주황·코랄, 어두운 모드: 검정 + 파스텔 그린(글자는 아이보리).
    화면 코드는 bg-card·text-fg 같은 이름만 쓰고, 모드에 따라 변수 값만 바뀐다. */
 @theme {
-  --font-sans: system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+  --font-title: "Bagel Fat One", "Pretendard Variable", system-ui, sans-serif;
+  --font-sans: "Pretendard Variable", system-ui, -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
   --color-page: #fff8ee;
   --color-paper: #fffdf8;
   --color-stage: #fff3e4;
@@ -721,6 +722,12 @@ button:disabled {
 /* 가게 차양: 물결 모양 줄무늬 천 */
 .awning {
   height: 27px;
+  /* 줄무늬가 중간에서 잘리지 않게 24px 배수로 맞춘다 */
+  position: relative;
+  left: 50%;
+  width: calc(100% + 12px);
+  width: round(nearest, calc(100% + 10px), 24px);
+  translate: -50% 0;
   filter: drop-shadow(0 2.5px 0 var(--outline)) drop-shadow(0 -2.5px 0 var(--outline)) drop-shadow(2px 0 0 var(--outline)) drop-shadow(-2px 0 0 var(--outline));
 }
 .awning::before {
@@ -1578,6 +1585,283 @@ button:disabled {
   .def-route,
   .def-beam,
   .def-ring {
+    animation: none;
+  }
+}
+
+/* ───────── 모임 털이(첫 화면) ───────── */
+@layer components {
+  .title {
+    font-family: var(--font-title);
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+
+  /* 모임 고르기: 벽에 걸린 나무 팻말 네 개 */
+  .gather-tabs {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 5px;
+    margin-top: 4px;
+    border-top: 3px solid var(--outline);
+  }
+  .gather-tabs > a {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    margin-top: 9px;
+    padding: 2px;
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1.15;
+    text-align: center;
+    background: var(--color-card);
+    border: 2.5px solid var(--outline);
+    border-radius: 5px 7px 6px 8px;
+  }
+  .gather-tabs > a::before {
+    content: "";
+    position: absolute;
+    top: -12px;
+    left: 22%;
+    right: 22%;
+    height: 10px;
+    border: solid var(--outline);
+    border-width: 0 2.5px;
+  }
+  .gather-tabs > [aria-current="page"] {
+    color: var(--color-ink);
+    background: var(--color-accent);
+    transform: translateY(4px) rotate(-1.5deg);
+  }
+
+  /* 매대 */
+  .kiosk {
+    position: relative;
+    background:
+      repeating-linear-gradient(90deg, transparent 0 38px, var(--wall-shade) 38px 40px),
+      var(--wall-a);
+    border: 3px solid var(--outline);
+    border-top: 0;
+    border-radius: 0 0 10px 10px;
+    box-shadow: 0 5px 0 var(--outline);
+  }
+  .kiosk-tag {
+    min-height: 44px;
+    padding: 0 9px;
+    font-size: 13px;
+    font-weight: 700;
+    border-bottom: 3px solid transparent;
+    opacity: 0.8;
+  }
+  .kiosk-tag[aria-pressed="true"] {
+    font-weight: 900;
+    opacity: 1;
+    border-color: var(--color-hl);
+    color: var(--color-hl);
+  }
+  .kiosk-cam {
+    position: absolute;
+    left: 50%;
+    top: -14px;
+    z-index: 2;
+    transform: translateX(-50%);
+  }
+  .kiosk-beam {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 33.333%;
+    pointer-events: none;
+    background: linear-gradient(rgba(255, 226, 120, 0.75), rgba(255, 226, 120, 0.28));
+    clip-path: polygon(34% 0, 66% 0, 100% 100%, 0 100%);
+    transition: transform 0.28s ease-in-out;
+  }
+  [data-theme="dark"] .kiosk-beam {
+    opacity: 0.6;
+  }
+  .goods {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 100%;
+    height: 100%;
+    padding: 6px 3px 9px;
+    text-align: center;
+    transition: transform 0.1s;
+  }
+  .goods-art {
+    transition: transform 0.12s;
+  }
+  @media (hover: hover) {
+    .goods:hover .goods-art {
+      transform: translateY(-5px) rotate(-3deg);
+    }
+  }
+  .goods:active .goods-art {
+    transform: scale(0.93);
+  }
+  .goods-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    min-height: 2.4em;
+    margin-top: 5px;
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.2;
+  }
+  .goods-n {
+    margin-top: 2px;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+  }
+  .goods-n b {
+    color: var(--color-hl);
+    font-size: 14px;
+  }
+  .kiosk-plank {
+    height: 11px;
+    margin: 0 -4px;
+    background: linear-gradient(#d99a6c 45%, #b87848 45%);
+    border: solid var(--outline);
+    border-width: 2.5px 0;
+  }
+  .kiosk-corner {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 9px;
+    color: #f7ecdf;
+    background: linear-gradient(100deg, #2c211d, #45352e);
+    border-bottom: 2.5px solid var(--outline);
+  }
+  .goods-dark {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+    min-height: 48px;
+    padding: 3px 2px;
+    border-radius: 6px;
+  }
+  @media (hover: hover) {
+    .goods-dark:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+  }
+
+  /* 도둑이 멘 보따리 */
+  .sack {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    gap: 6px;
+    margin-top: 16px;
+  }
+  .sack-thief {
+    flex: none;
+    margin-bottom: -2px;
+  }
+  .sack-slot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    width: 100%;
+    height: 66px;
+    padding: 2px 3px 4px;
+    border: 2.5px dashed color-mix(in srgb, var(--color-fg) 45%, transparent);
+    border-radius: 8px;
+  }
+  .sack-slot[aria-current="step"] {
+    border-color: var(--color-hl);
+    border-style: solid;
+  }
+  .sack-slot[data-full] {
+    border: 2.5px solid var(--outline);
+    background: var(--color-card);
+  }
+  .sack-go {
+    animation: sack-go 0.7s cubic-bezier(0.5, 0, 0.9, 0.5) forwards;
+  }
+
+  .last-bag {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 10px 6px 6px;
+    border: solid var(--outline);
+    border-width: 2.5px 0;
+    background: var(--color-accent-soft);
+  }
+
+  /* 발견 숫자 */
+  .big-n {
+    flex: none;
+    min-width: 76px;
+    font-family: var(--font-title);
+    font-size: 38px;
+    line-height: 1;
+    color: var(--color-hl);
+  }
+  .big-n small {
+    font-size: 17px;
+    color: color-mix(in srgb, var(--color-fg) 75%, transparent);
+  }
+  .big-n-lg {
+    font-size: 58px;
+  }
+
+  .tick {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    margin: 0 -8px 0 -8px;
+    background: linear-gradient(var(--color-field), var(--color-field)) center / 27px 27px no-repeat;
+    position: relative;
+  }
+  .tick::before {
+    content: "";
+    position: absolute;
+    inset: 7px;
+    border: 2.5px solid var(--outline);
+    border-radius: 6px;
+  }
+  .tick > svg {
+    position: relative;
+    margin: -8px 0 0 6px;
+  }
+  /* 횟수 막대 */
+  .bar {
+    height: 10px;
+    background: var(--color-track);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .bar > i {
+    display: block;
+    height: 100%;
+    background: var(--color-accent-deep);
+  }
+}
+@keyframes sack-go {
+  25% {
+    transform: translateX(-14px);
+  }
+  to {
+    transform: translateX(120vw);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sack-go {
     animation: none;
   }
 }

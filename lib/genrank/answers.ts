@@ -80,6 +80,9 @@ export function shortId(s: string): string {
   return (h >>> 0).toString(36).padStart(7, "0").slice(-5);
 }
 
+/** GenRank entity id → 공유 주소에 쓰는 8자리. 데모 id 는 UUID 가 아니라 짧은 이름을 만든다 */
+export const itemId = (entityId: string) => (/^[0-9a-f]{8}-/.test(entityId) ? entityId.slice(0, 8) : shortId(entityId).padStart(8, "0"));
+
 export function tallyQuestion(cat: string, r: QuestionResult): AnswerQuestion | null {
   const answered = r.responses.filter((x) => x.response_text);
   if (!answered.length) return null;
@@ -109,7 +112,7 @@ export function tallyQuestion(cat: string, r: QuestionResult): AnswerQuestion | 
   for (const [id, n] of count) {
     const e = names.get(id);
     if (!e || NOT_FOR_ALL_AGES.test(e.name)) continue;
-    all.push({ id: id.replace(/-/g, "").slice(0, 8), slug: e.slug, name: e.name, n: Math.max(n, week.get(id) ?? 0), w: week.get(id) ?? 0 });
+    all.push({ id: itemId(id), slug: e.slug, name: e.name, n: Math.max(n, week.get(id) ?? 0), w: week.get(id) ?? 0 });
   }
   if (all.length < 3) return null;
   all.sort((a, b) => b.n - a.n || b.w - a.w || a.slug.localeCompare(b.slug));
@@ -183,7 +186,7 @@ export function demoAnswers(s: Snapshot): AnswerSnap {
   const questions = s.categories.flatMap((c, ci) =>
     ask.map((t, qi): AnswerQuestion => {
       const items = c.brands.slice(qi * 3, qi * 3 + 24).map((b, i): AnswerItem => ({
-        id: shortId(b.id).padStart(8, "0"),
+        id: itemId(b.id),
         slug: b.slug,
         name: b.name,
         n: Math.max(1, 18 - i * 2 - ((ci + qi) % 3)),
