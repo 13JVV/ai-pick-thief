@@ -14,7 +14,7 @@ export default function MascotsPreview() {
       <div className="grid grid-cols-[90px_repeat(5,130px)] items-center gap-1 text-[10px]">
         {GAME_CATEGORIES.map((c) => (
           <div key={c.key} className="contents">
-            <span>{c.icon} {c.label}</span>
+            <span>{c.label}</span>
             {RARITIES.map((r, i) => (
               <div key={r} className="flex justify-center">
                 <BrandCharacter category={c.key} name={`${c.label}${i}`} color={c.color} rarity={r} size={110} animate cosmetic={i === 1 && c.key.includes("toys") ? "gold" : "none"} />

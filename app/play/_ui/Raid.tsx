@@ -208,7 +208,7 @@ export function RaidModal() {
       if (!alive || !host.current) return;
       destroy = await createRaidGame(host.current, {
         layout: raid.layout,
-        units: raid.units.map((u, i) => ({ ...u, color: cat(u.category)?.color ?? "#999", icon: cat(u.category)?.icon ?? "?", art: images[i] })),
+        units: raid.units.map((u, i) => ({ ...u, color: cat(u.category)?.color ?? "#999", art: images[i] })),
         reducedMotion: reducedMotion(),
         dark: isDark(),
         sprites: Object.fromEntries(trapImages.flat()),

@@ -42,7 +42,7 @@ export default async function BasePage({ params }: Props) {
         )}
       </p>
       <div className="shop-wall mt-6 rounded-t-lg rounded-b-[14px] pb-3">
-        <div className="awning -mx-1.5" aria-hidden />
+        <div className="awning" aria-hidden />
       <ul className="mt-3 grid grid-cols-3 gap-y-4">
         {base.top.map((u, i) => {
           const c = cat(u.category);

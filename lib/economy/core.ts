@@ -1,6 +1,6 @@
 // 경제 규칙 순수 함수. 서버 API(서버 권위)와 화면(예측 표시)이 같이 쓴다.
 import type { BrandSnap, Snapshot } from "../genrank/snapshot.ts";
-import { COSMETIC, CONVEYOR, ECONOMY, RAID, RARITY, REBIRTH, RARITIES, RUSH, BASE_GRID, WEEK_SET, type Cosmetic, type Rarity, type Trait } from "./constants.ts";
+import { COSMETIC, BAG, CONVEYOR, ECONOMY, RAID, RARITY, REBIRTH, RARITIES, RUSH, BASE_GRID, WEEK_SET, type Cosmetic, type Rarity, type Trait } from "./constants.ts";
 import { seeded } from "./random.ts";
 import type { Player, Unit } from "./types.ts";
 
@@ -137,6 +137,7 @@ export function normalizePlayer(p: Player): Player {
   p.rushWeek ??= "";
   p.rushFrom ??= 0;
   p.rushUntil ??= 0;
+  p.bagWeek ??= "";
   return p;
 }
 
@@ -395,6 +396,29 @@ export function buy(p: Player, s: Snapshot, idx: BrandIndex, slotNo: number, now
   p.units.push(unit);
   addToCollection(p, s, brand.key);
   return unit;
+}
+
+export interface BagResult {
+  /** 진열한 브랜드 이름. 없으면 코인으로 받는다 */
+  placed: string | null;
+  /** 도감에 새로 올라간 수 */
+  added: number;
+  coins: number;
+}
+
+/** 모임 털이에서 훔친 물건을 내 가게로. brands 는 서버가 보따리 주소를 풀어 이번 주 순위에서 찾은 것만 넘긴다 */
+export function displayBag(p: Player, s: Snapshot, brands: BrandSnap[], now: number): BagResult {
+  if (p.bagWeek === s.week) throw new GameError("bag_done", "이번 주 보따리는 이미 진열했어요. 다음 주에 새 보따리를 가져오세요");
+  const before = p.collection.length;
+  const slot = freeSlot(p);
+  const pick = brands.filter((b) => BAG.place.includes(b.rarity)).sort((a, b) => a.rank - b.rank)[0];
+  const placed = pick && slot !== null ? pick : null;
+  if (placed) p.units.push(makeUnit(placed, slot!, "none", "free", now, s.week, "모임 털이"));
+  const coins = placed ? 0 : BAG.giftCoins;
+  p.coins += coins;
+  for (const b of brands) addToCollection(p, s, b.key);
+  p.bagWeek = s.week;
+  return { placed: placed?.name ?? null, added: p.collection.length - before, coins };
 }
 
 export function sell(p: Player, idx: BrandIndex, unitId: string): number {

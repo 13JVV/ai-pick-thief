@@ -77,6 +77,22 @@ describe("플레이어 간 털이", () => {
     await expect(game.startRaid("alice", "player:carol")).rejects.toThrow("금고");
   });
 
+  it("모임 털이 보따리는 일주일에 한 번만 진열되고, 고친 주소는 거절한다", async () => {
+    const { GATHERINGS, buildShelves, encodeBag, weekCode } = await import("../bag");
+    const { loadAnswers } = await import("./snapshot-service");
+    const { now } = await loadAnswers();
+    const code = encodeBag({ gathering: "party", week: weekCode(now!.weekLabel), picks: buildShelves(GATHERINGS[0], now!).map((s) => [s.asks[0].qid, s.asks[0].corner[0].id]) });
+    await game.createPlayer("dana");
+    await expect(game.actions.bag("dana", code.replace("party", "nope"))).rejects.toThrow("보따리");
+    const { result, state } = await game.actions.bag("dana", code);
+    expect(result.placed).toBeTruthy();
+    expect(state.player.units).toHaveLength(1);
+    expect(["common", "rare", "epic"]).toContain(state.player.units[0].rarity);
+    expect(state.player.collection.length).toBeGreaterThan(1);
+    await expect(game.actions.bag("dana", code)).rejects.toThrow("이미 진열");
+    expect((await store.getPlayer("dana"))!.units).toHaveLength(1);
+  });
+
   it("AI 창고 털이 성공 문구에 그 AI의 추천 수가 나온다", async () => {
     await game.createPlayer("dave");
     const { raid } = await game.startRaid("dave", "ai:claude");

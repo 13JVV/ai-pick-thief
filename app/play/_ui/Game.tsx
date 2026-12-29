@@ -18,8 +18,9 @@ import { RevealOverlay } from "./Reveal";
 import { ShareSheet } from "./ShareSheet";
 import { Modal } from "./Modal";
 import { Dock } from "./Dock";
+import { BagDelivery } from "./BagDelivery";
 
-export function Game({ raidTarget }: { raidTarget?: string }) {
+export function Game({ raidTarget, bagCode }: { raidTarget?: string; bagCode?: string }) {
   const init = useGame((s) => s.init);
   const refresh = useGame((s) => s.refresh);
   const loading = useGame((s) => s.loading);
@@ -81,6 +82,7 @@ export function Game({ raidTarget }: { raidTarget?: string }) {
         <ThiefRun>
           <p className="mt-6 text-[16px] font-extrabold">아지트로 도망치는 중</p>
           <p className="mt-1 text-[13px] text-fg/75">이번 주 AI 추천 데이터를 불러오고 있어요</p>
+          <p className="mt-4 text-[14px] leading-relaxed">AI 6곳이 추천한 브랜드를 사고 훔쳐 가게를 키우는 게임이에요. 순위가 바뀌는 주마다 내 브랜드의 등급과 수입도 바뀌어요.</p>
           {slow && (
             <p className="mt-3 text-[13px] text-fg/75">
               응답이 느려요. 조금만 기다려 주세요.{" "}
@@ -148,6 +150,7 @@ export function Game({ raidTarget }: { raidTarget?: string }) {
       <OfflinePopup />
       <ShareSheet />
       <WeeklyShowOverlay />
+      {bagCode && <BagDelivery code={bagCode} />}
       {invite && (
         <Modal label="친구 기지 털기" onClose={() => setInvite(null)}>
           <GameIcon name="raid" size={64} />

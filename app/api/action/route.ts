@@ -7,6 +7,7 @@ export const dynamic = "force-dynamic";
 type Body =
   | { type: "buy"; slot: number }
   | { type: "sell"; unitId: string }
+  | { type: "bag"; code: string }
   | { type: "vault"; unitId: string; on: boolean }
   | { type: "move"; unitId: string; slot: number }
   | { type: "rebirth" }
@@ -24,6 +25,8 @@ export async function POST(req: Request) {
         return actions.buy(id, Number(b.slot));
       case "sell":
         return actions.sell(id, String(b.unitId));
+      case "bag":
+        return actions.bag(id, String(b.code ?? ""));
       case "vault":
         return actions.vault(id, String(b.unitId), !!b.on);
       case "move":

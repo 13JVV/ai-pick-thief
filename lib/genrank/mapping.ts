@@ -167,7 +167,6 @@ export function buildCategory(input: CategoryInput): CategorySnap {
   return {
     key: config.key,
     label: config.label,
-    icon: config.icon,
     color: config.color,
     total: input.total,
     brands,

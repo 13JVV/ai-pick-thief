@@ -34,7 +34,7 @@ const rrect = (x: number, y: number, w: number, h: number, r: number) =>
   `M${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h - r}Q${x + w} ${y + h} ${x + w - r} ${y + h}H${x + r}Q${x} ${y + h} ${x} ${y + h - r}V${y + r}Q${x} ${y} ${x + r} ${y}Z`;
 
 export const MASCOTS: Record<string, Mascot> = {
-  // 🧸 장난감: 곰 인형
+  // 장난감: 곰 인형
   "products-baby-toys": {
     behind: [
       { d: circle(29, 32, 11) },
@@ -49,7 +49,7 @@ export const MASCOTS: Record<string, Mascot> = {
     feet: true,
     hi: [36, 40],
   },
-  // 🍔 외식: 햄버거(가운데 소스 층이 브랜드 색)
+  // 외식: 햄버거(가운데 소스 층이 브랜드 색)
   "services-restaurant-brands": {
     bodyFill: "#f4a94b",
     body: "M15 57C15 35 31 24 50 24C69 24 85 35 85 57V60C85 63 83 65 80 65V74C84 74 85 77 85 80C85 86 78 88 50 88C22 88 15 86 15 80C15 77 16 74 20 74V65C17 65 15 63 15 60Z",
@@ -63,7 +63,7 @@ export const MASCOTS: Record<string, Mascot> = {
     feet: true,
     hi: [32, 36],
   },
-  // 🍪 스낵·과자: 초코칩 쿠키
+  // 과자와 스낵: 초코칩 쿠키
   "products-food-snacks": {
     body: circle(50, 58, 32),
     parts: [
@@ -78,7 +78,7 @@ export const MASCOTS: Record<string, Mascot> = {
     feet: true,
     hi: [38, 38],
   },
-  // 🍦 아이스크림: 콘 위 한 덩이(녹아 흐르는 아랫단)
+  // 아이스크림: 콘 위 한 덩이(녹아 흐르는 아랫단)
   "products-food-frozen": {
     behind: [
       { d: "M29 58L71 58L53 94Q50 98 47 94Z", fill: "#e9a956" },
@@ -93,7 +93,7 @@ export const MASCOTS: Record<string, Mascot> = {
     top: { x: 44, y: 23 },
     hi: [36, 32],
   },
-  // 🥤 탄산·주스: 캔 + 빨대
+  // 탄산과 주스: 캔 + 빨대
   "products-food-softdrinks": {
     behind: [{ d: "M58 26L63 7L71 8.5", fill: "none", outline: false, line: { color: "#ffffff", width: 4.5 } }],
     body: rrect(26, 24, 48, 64, 7),
@@ -106,7 +106,7 @@ export const MASCOTS: Record<string, Mascot> = {
     feet: true,
     hi: [34, 44],
   },
-  // 📱 모바일 게임: 휴대폰(화면 위 얼굴)
+  // 모바일 게임: 휴대폰(화면 위 얼굴)
   "content-gaming-mobile": {
     body: rrect(27, 17, 46, 74, 10),
     parts: [
@@ -119,7 +119,7 @@ export const MASCOTS: Record<string, Mascot> = {
     feet: true,
     hi: [33, 22],
   },
-  // 🎮 콘솔 게임: 게임 패드
+  // 콘솔 게임: 게임 패드
   "content-gaming-console": {
     body: "M30 36H70C82 36 90 46 90 60C90 74 84 84 76 84C70 84 66 78 62 72H38C34 78 30 84 24 84C16 84 10 74 10 60C10 46 18 36 30 36Z",
     parts: [
@@ -134,7 +134,7 @@ export const MASCOTS: Record<string, Mascot> = {
     feet: true,
     hi: [24, 44],
   },
-  // 🎬 한국 영화: 슬레이트(클래퍼보드)
+  // 한국 영화: 슬레이트(클래퍼보드)
   "content-film-korean": {
     body: rrect(18, 40, 64, 48, 5),
     over: [
@@ -147,7 +147,7 @@ export const MASCOTS: Record<string, Mascot> = {
     feet: true,
     hi: [28, 50],
   },
-  // 🎞️ 애니메이션 영화: 은색 필름 릴 + 브랜드 색 필름 띠
+  // 애니메이션 영화: 은색 필름 릴 + 브랜드 색 필름 띠
   "content-film-animated": {
     bodyFill: "#cfd6e4",
     behind: [
@@ -168,7 +168,7 @@ export const MASCOTS: Record<string, Mascot> = {
     feet: true,
     hi: [38, 32],
   },
-  // 📺 예능: 옛날 TV(안테나·다이얼)
+  // 예능: 옛날 TV(안테나·다이얼)
   "content-tv-variety": {
     behind: [
       { d: "M50 32L36 12M50 32L66 13", fill: "none", outline: false, line: { color: "#cbd5e1", width: 2.6 } },
@@ -186,7 +186,7 @@ export const MASCOTS: Record<string, Mascot> = {
     feet: true,
     hi: [24, 36],
   },
-  // 📱 웹툰: 말풍선
+  // 웹툰: 말풍선
   "software-entertainment-webtoon": {
     body: "M50 22C72 22 86 34 86 52C86 70 72 80 54 80L38 93L41 79C25 76 14 66 14 52C14 34 28 22 50 22Z",
     over: [{ d: "M78 14L82 22M86 22L80 26M72 12L73 20", fill: "none", outline: false, line: { color: "#facc15", width: 2.4 } }],
@@ -194,7 +194,7 @@ export const MASCOTS: Record<string, Mascot> = {
     top: { x: 50, y: 23 },
     hi: [32, 34],
   },
-  // 📡 라이브: 마이크 + ON AIR 불빛
+  // 라이브: 마이크 + ON AIR 불빛
   "software-entertainment-live": {
     behind: [{ d: "M44 60H56V88Q56 92 52 92H48Q44 92 44 88Z", fill: "#4b5563" }],
     body: circle(50, 41, 26),
@@ -204,7 +204,7 @@ export const MASCOTS: Record<string, Mascot> = {
     top: { x: 50, y: 16 },
     hi: [38, 26],
   },
-  // 🎲 보드게임: 주사위
+  // 보드게임: 주사위
   "products-baby-boardgames": {
     body: rrect(20, 26, 60, 60, 13),
     parts: [
@@ -218,7 +218,7 @@ export const MASCOTS: Record<string, Mascot> = {
     feet: true,
     hi: [32, 33],
   },
-  // 🪆 인형: 마트료시카
+  // 인형: 마트료시카
   "products-baby-dolls": {
     body: "M50 18C62 18 70 27 70 39C70 43 69 46 67 49C78 55 84 65 84 74C84 84 72 90 50 90C28 90 16 84 16 74C16 65 22 55 33 49C31 46 30 43 30 39C30 27 38 18 50 18Z",
     parts: [
@@ -230,7 +230,7 @@ export const MASCOTS: Record<string, Mascot> = {
     top: { x: 50, y: 19 },
     hi: [38, 24],
   },
-  // 📚 아동 도서: 세워 둔 책
+  // 아동 도서: 세워 둔 책
   "content-books-children": {
     body: rrect(22, 22, 56, 66, 5),
     parts: [
@@ -243,7 +243,7 @@ export const MASCOTS: Record<string, Mascot> = {
     feet: true,
     hi: [40, 30],
   },
-  // ⛰️ 산·등산로: 눈 덮인 봉우리
+  // 산과 등산로: 눈 덮인 봉우리
   "places-travel-mountains": {
     body: "M50 18C54 18 56 21 58 24L86 78C89 84 86 88 80 88H20C14 88 11 84 14 78L42 24C44 21 46 18 50 18Z",
     parts: [

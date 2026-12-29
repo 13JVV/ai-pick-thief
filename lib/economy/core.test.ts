@@ -46,7 +46,7 @@ function newPlayer(over: Partial<Player> = {}): Player {
     id: "p1", nickname: "테스트", createdAt: T0, coins: ECONOMY.startCoins, lastCollectedAt: T0, lastSeenAt: T0,
     rebirths: 0, tickets: RAID.maxTickets, ticketsAt: T0, revengeTargets: [], shieldUntil: 0, units: [], defenses: [],
     collection: [], categoryTiers: {}, log: [], week: snap.week, weeklyRaidWins: 0, totalRaidWins: 0, dailyTargets: {},
-    boughtSlots: [], tutorialStep: 0, freeClaimed: false, seenEventWeek: snap.week, weekSetWeek: "", weekSet: [], weekSetDone: false, lossDay: "", lossCount: 0, rushWeek: "", rushFrom: 0, rushUntil: 0, version: 0, ...over,
+    boughtSlots: [], tutorialStep: 0, freeClaimed: false, seenEventWeek: snap.week, weekSetWeek: "", weekSet: [], weekSetDone: false, lossDay: "", lossCount: 0, rushWeek: "", rushFrom: 0, rushUntil: 0, bagWeek: "", version: 0, ...over,
   };
 }
 const common = snap.categories[0].brands.find((b) => b.rarity === "common" && !b.traits.length)!;

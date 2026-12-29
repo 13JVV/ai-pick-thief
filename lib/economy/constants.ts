@@ -30,18 +30,17 @@ export type Trait = "rising" | "new" | "falling" | "unanimous" | "solo";
 
 export interface TraitInfo {
   label: string;
-  badge: string;
   mult: number;
   /** 카드에 보여 줄 설명 (GenRank 데이터에서 왜 붙었는지) */
   why: string;
 }
 
 export const TRAIT: Record<Trait, TraitInfo> = {
-  rising: { label: "급상승", badge: "🔥", mult: 2, why: "지난주보다 순위가 크게 올랐어요" },
-  new: { label: "신규 진입", badge: "🆕", mult: 1.5, why: "지난주 순위에 없다가 이번 주 새로 들어왔어요" },
-  falling: { label: "하락", badge: "📉", mult: 0.7, why: "지난주보다 순위가 크게 떨어졌어요" },
-  unanimous: { label: "만장일치", badge: "🌈", mult: 3, why: "AI 6곳이 모두 자주 추천했어요(질문 10번에 1번 이상)" },
-  solo: { label: "단독픽", badge: "🎯", mult: 2.5, why: "AI 딱 1곳만 추천했어요" },
+  rising: { label: "급상승", mult: 2, why: "지난주보다 순위가 크게 올랐어요" },
+  new: { label: "신규 진입", mult: 1.5, why: "지난주 순위에 없다가 이번 주 새로 들어왔어요" },
+  falling: { label: "하락", mult: 0.7, why: "지난주보다 순위가 크게 떨어졌어요" },
+  unanimous: { label: "만장일치", mult: 3, why: "AI 6곳이 모두 자주 추천했어요(질문 10번에 1번 이상)" },
+  solo: { label: "단독픽", mult: 2.5, why: "AI 딱 1곳만 추천했어요" },
 };
 
 export type Cosmetic = "none" | "gold" | "diamond";
@@ -133,14 +132,17 @@ export const WEEK_SET = {
   commonMaxRank: 60,
 } as const;
 
+/** 모임 털이 보따리 진열: 일주일에 한 번. 전설과 신화를 공짜로 주면 초반 경제가 깨지므로 에픽까지 하나만 진열하고 나머지는 도감에 올린다 */
+export const BAG = { place: ["common", "rare", "epic"] as Rarity[], giftCoins: 1_500 } as const;
+
 export type DefenseType = "lockDoor" | "laser" | "guardBot" | "sticky" | "alarm";
 
-export const DEFENSE: Record<DefenseType, { label: string; icon: string; price: number; desc: string }> = {
-  lockDoor: { label: "자물쇠 문", icon: "🔒", price: 500, desc: "털이 시작 후 5초간 출구가 닫혀요" },
-  sticky: { label: "끈끈이 바닥", icon: "🟩", price: 1_500, desc: "밟으면 2초 동안 느려져요" },
-  laser: { label: "레이저", icon: "🔴", price: 2_000, desc: "일정 주기로 켜졌다 꺼져요" },
-  alarm: { label: "경보기", icon: "🚨", price: 4_000, desc: "털이 시도를 알려 주고 제한 시간을 3초 줄여요" },
-  guardBot: { label: "경비 로봇", icon: "🤖", price: 8_000, desc: "정해진 길을 순찰해요" },
+export const DEFENSE: Record<DefenseType, { label: string; price: number; desc: string }> = {
+  lockDoor: { label: "자물쇠 문", price: 500, desc: "털이 시작 후 5초간 출구가 닫혀요" },
+  sticky: { label: "끈끈이 바닥", price: 1_500, desc: "밟으면 2초 동안 느려져요" },
+  laser: { label: "레이저", price: 2_000, desc: "일정 주기로 켜졌다 꺼져요" },
+  alarm: { label: "경보기", price: 4_000, desc: "털이 시도를 알려 주고 제한 시간을 3초 줄여요" },
+  guardBot: { label: "경비 로봇", price: 8_000, desc: "정해진 길을 순찰해요" },
 };
 
 export const BASE_GRID = { cols: 6, rows: 8, defenseSlots: 3 } as const;

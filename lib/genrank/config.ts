@@ -6,28 +6,26 @@
 export interface CategoryConfig {
   key: string;
   label: string;
-  /** 자체 캐릭터 모양(로고 대신). 이모지는 모자처럼 얹는 장식이다. */
-  icon: string;
   color: string;
 }
 
 export const GAME_CATEGORIES: CategoryConfig[] = [
-  { key: "products-baby-toys", label: "장난감", icon: "🧸", color: "#f59e0b" },
-  { key: "services-restaurant-brands", label: "외식 프랜차이즈", icon: "🍔", color: "#ef4444" },
-  { key: "products-food-snacks", label: "스낵·과자", icon: "🍪", color: "#d97706" },
-  { key: "products-food-frozen", label: "아이스크림", icon: "🍦", color: "#ec4899" },
-  { key: "products-food-softdrinks", label: "탄산·주스", icon: "🥤", color: "#06b6d4" },
-  { key: "content-gaming-mobile", label: "모바일 게임", icon: "🎮", color: "#8b5cf6" },
-  { key: "content-gaming-console", label: "콘솔 게임", icon: "🕹️", color: "#6366f1" },
-  { key: "content-film-korean", label: "한국 영화", icon: "🎬", color: "#64748b" },
-  { key: "content-film-animated", label: "애니메이션 영화", icon: "🎞️", color: "#f97316" },
-  { key: "content-tv-variety", label: "예능 프로그램", icon: "📺", color: "#22c55e" },
-  { key: "software-entertainment-webtoon", label: "웹툰 플랫폼", icon: "📱", color: "#10b981" },
-  { key: "software-entertainment-live", label: "라이브 스트리밍", icon: "📡", color: "#0ea5e9" },
-  { key: "products-baby-boardgames", label: "보드게임·퍼즐", icon: "🎲", color: "#a855f7" },
-  { key: "products-baby-dolls", label: "인형·피규어", icon: "🪆", color: "#f43f5e" },
-  { key: "content-books-children", label: "아동 도서", icon: "📚", color: "#84cc16" },
-  { key: "places-travel-mountains", label: "산·등산로", icon: "⛰️", color: "#15803d" },
+  { key: "products-baby-toys", label: "장난감", color: "#f59e0b" },
+  { key: "services-restaurant-brands", label: "외식 프랜차이즈", color: "#ef4444" },
+  { key: "products-food-snacks", label: "과자와 스낵", color: "#d97706" },
+  { key: "products-food-frozen", label: "아이스크림", color: "#ec4899" },
+  { key: "products-food-softdrinks", label: "탄산과 주스", color: "#06b6d4" },
+  { key: "content-gaming-mobile", label: "모바일 게임", color: "#8b5cf6" },
+  { key: "content-gaming-console", label: "콘솔 게임", color: "#6366f1" },
+  { key: "content-film-korean", label: "한국 영화", color: "#64748b" },
+  { key: "content-film-animated", label: "애니메이션 영화", color: "#f97316" },
+  { key: "content-tv-variety", label: "예능 프로그램", color: "#22c55e" },
+  { key: "software-entertainment-webtoon", label: "웹툰 플랫폼", color: "#10b981" },
+  { key: "software-entertainment-live", label: "라이브 스트리밍", color: "#0ea5e9" },
+  { key: "products-baby-boardgames", label: "보드게임과 퍼즐", color: "#a855f7" },
+  { key: "products-baby-dolls", label: "인형과 피규어", color: "#f43f5e" },
+  { key: "content-books-children", label: "아동 도서", color: "#84cc16" },
+  { key: "places-travel-mountains", label: "산과 등산로", color: "#15803d" },
 ];
 
 export interface AiConfig {

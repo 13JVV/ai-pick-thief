@@ -39,8 +39,6 @@ export function BrandCharacter({
   category?: string;
   name?: string;
   color?: string;
-  /** 예전 호출 호환(이제 쓰지 않음) */
-  icon?: string;
   rarity: Rarity;
   cosmetic?: Cosmetic | string;
   size?: number;

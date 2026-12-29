@@ -99,14 +99,13 @@ export function burst(p: Pt, count: number, opts: { colors?: readonly string[]; 
     const size = 5 + Math.random() * 6;
     const color = colors[i % colors.length];
     const star = opts.stars && i % 3 === 0;
-    const el = spawn(star ? "✦" : "", p.x, p.y, {
-      width: star ? "auto" : `${size}px`,
-      height: star ? "auto" : `${size * (i % 2 ? 1 : 0.55)}px`,
-      background: star ? "transparent" : color,
-      color,
-      fontSize: `${size * 2}px`,
-      lineHeight: "1",
-      borderRadius: i % 4 === 0 ? "50%" : "2px",
+    const el = spawn("", p.x, p.y, {
+      width: `${star ? size * 1.9 : size}px`,
+      height: `${star ? size * 1.9 : size * (i % 2 ? 1 : 0.55)}px`,
+      background: color,
+      // 네 갈래 별
+      clipPath: star ? "polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%)" : "none",
+      borderRadius: !star && i % 4 === 0 ? "50%" : "2px",
     }, "front");
     const rot = (Math.random() - 0.5) * 540;
     const a = el.animate(

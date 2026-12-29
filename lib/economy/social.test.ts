@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { demoSnapshot } from "../genrank/demo";
 import { nextRival, rivals } from "./rivals";
-import { rarityGrid, shareText } from "./share";
+import { raritySummary, shareText } from "./share";
 
 describe("공유 글", () => {
-  it("비싼 등급부터 5칸씩, 빈 칸까지 그린다", () => {
-    expect(rarityGrid(["common", "mythic", "epic"], 10)).toBe("🟥🟪⬜⬛⬛\n⬛⬛⬛⬛⬛");
+  it("비싼 등급부터 개수를 쓴다", () => {
+    expect(raritySummary(["common", "mythic", "common"])).toBe("신화 1개, 일반 2개");
+    expect(raritySummary([])).toBe("아직 빈 가게");
   });
   it("측정 주·링크·출처가 들어간다", () => {
     const t = shareText({ weekLabel: "2026-52주", units: ["rare"], slots: 5, worth: "2.2만", set: { got: 3, total: 12 }, raids: 2, url: "https://x.test/base/a" });

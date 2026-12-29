@@ -3,6 +3,7 @@ import { AI_SERVICES } from "../genrank/config.ts";
 import type { BrandSnap, Snapshot } from "../genrank/snapshot.ts";
 import { DEFENSE, ECONOMY, RAID, RARITY, WEEK_SET, type DefenseType, type Rarity, type Trait } from "../economy/constants.ts";
 import {
+  displayBag,
   addToCollection,
   buy,
   canRebirth,
@@ -38,7 +39,9 @@ import { checkNickname, randomNickname } from "../economy/nickname.ts";
 import { rivals } from "../economy/rivals.ts";
 import { aiVaultLayout, minRunMs, playerBaseLayout, validateDefenses, type RaidTargetUnit } from "../economy/raid.ts";
 import type { DefensePlacement, Player, Unit } from "../economy/types.ts";
-import { loadSnapshot } from "./snapshot-service.ts";
+import { resolveBag } from "../bag.ts";
+import { itemId } from "../genrank/answers.ts";
+import { loadAnswers, loadSnapshot } from "./snapshot-service.ts";
 import { getStore, type PlayerSummary, type RaidRecord } from "./store.ts";
 
 // ───────────── 화면으로 보내는 모양 ─────────────
@@ -178,6 +181,7 @@ function newPlayer(id: string, now: number, week: string): Player {
     rushWeek: "",
     rushFrom: 0,
     rushUntil: 0,
+    bagWeek: "",
     version: 0,
   };
 }
@@ -324,6 +328,16 @@ export const actions = {
       if (p.tutorialStep < 1) p.tutorialStep = 1;
       return { unitId: u.id, name: u.name };
     }),
+  bag: async (id: string, code: string) => {
+    const { now, prev } = await loadAnswers();
+    const bag = now && resolveBag(code.slice(0, 200), now, prev);
+    if (!bag) throw new GameError("bag", "이 보따리를 열 수 없어요. 새로 털어 오세요");
+    return withPlayer(id, (p, { snap, now: at }) => {
+      // 보따리 주소를 고쳐 보내도 이번 주 순위에 실제로 있는 물건만 인정된다
+      const brands = bag.items.flatMap((i) => snap.categories.find((c) => c.key === i.q.cat)?.brands.filter((b) => itemId(b.id) === i.goods.id) ?? []);
+      return displayBag(p, snap, [...new Map(brands.map((b) => [b.key, b])).values()], at);
+    });
+  },
   sell: (id: string, unitId: string) => withPlayer(id, (p, { idx }) => ({ coins: sell(p, idx, unitId) })),
   vault: (id: string, unitId: string, on: boolean) => withPlayer(id, (p) => setVault(p, unitId, on)),
   move: (id: string, unitId: string, slot: number) => withPlayer(id, (p) => moveUnit(p, unitId, slot)),

@@ -11,7 +11,7 @@ import { MAP, PEDESTALS, type Hazard, type RaidLayout, type RaidTargetUnit } fro
 
 export interface RaidGameOptions {
   layout: RaidLayout;
-  units: (RaidTargetUnit & { color: string; icon: string; art?: HTMLImageElement })[];
+  units: (RaidTargetUnit & { color: string; art?: HTMLImageElement })[];
   onPick: (u: RaidTargetUnit) => void;
   onEnd: (pedestal: number | null, outcome: "escaped" | "caught" | "timeout") => void;
   onTick: (remainingMs: number, carrying: boolean, locked: boolean) => void;
@@ -196,7 +196,7 @@ export async function createRaidGame(parent: HTMLElement, opts: RaidGameOptions)
     private artFor(u: (typeof opts.units)[number], size: number): Phaser.GameObjects.Image | Phaser.GameObjects.Text {
       const key = `art-${u.unitId}`;
       if (this.textures.exists(key)) return this.add.image(0, 0, key).setDisplaySize(size, size);
-      return this.add.text(0, 0, u.icon, { resolution: Z, fontFamily: FONT, fontSize: `${Math.round(size * 0.5)}px` }).setOrigin(0.5);
+      return this.add.text(0, 0, u.name.slice(0, 2), { resolution: Z, fontFamily: FONT, fontSize: `${Math.round(size * 0.3)}px`, color: "#33231f", fontStyle: "bold" }).setOrigin(0.5);
     }
 
     /** 나무 바닥 + 받침대 쪽 카펫 + 벽 */
@@ -291,10 +291,10 @@ export async function createRaidGame(parent: HTMLElement, opts: RaidGameOptions)
         const ay = h.y * T + T / 2;
         const a = this.textures.exists("trap-alarm")
           ? this.add.image(ax, ay, "trap-alarm").setDisplaySize(42, 42).setDepth(5)
-          : this.add.text(ax, ay, "🚨", { resolution: Z, fontFamily: FONT, fontSize: "22px" }).setOrigin(0.5).setDepth(5);
+          : this.add.text(ax, ay, "경보", { resolution: Z, fontFamily: FONT, fontSize: "22px" }).setOrigin(0.5).setDepth(5);
         if (!calm) this.tweens.add({ targets: a, alpha: 0.3, yoyo: true, repeat: -1, duration: 300 });
       } else if (h.type === "lockDoor") {
-        this.add.text(MAP.entrance.x * T + T, H - 12, "🔒", { resolution: Z, fontFamily: FONT, fontSize: "16px" }).setOrigin(0.5).setDepth(5);
+        this.add.text(MAP.entrance.x * T + T, H - 12, "잠김", { resolution: Z, fontFamily: FONT, fontStyle: "bold", color: "#33231f", fontSize: "13px" }).setOrigin(0.5).setDepth(5);
       }
     }
 

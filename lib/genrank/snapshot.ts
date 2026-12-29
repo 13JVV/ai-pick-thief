@@ -34,7 +34,6 @@ export interface CitationSnap {
 export interface CategorySnap {
   key: string;
   label: string;
-  icon: string;
   color: string;
   total: number;
   brands: BrandSnap[];

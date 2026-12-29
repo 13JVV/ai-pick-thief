@@ -77,5 +77,7 @@ export interface Player {
   rushFrom: number;
   rushUntil: number;
   lossCount: number;
+  /** 모임 털이 보따리를 마지막으로 진열한 주 */
+  bagWeek: string;
   version: number;
 }
