@@ -6,6 +6,7 @@ import { ECONOMY } from "@/lib/economy/constants";
 import type { PlayerView } from "@/lib/server/game";
 import * as fmt from "@/lib/client/format";
 import { BrandCharacter } from "@/app/_components/BrandCharacter";
+import { GameIcon, type IconName } from "@/app/_components/GameIcon";
 import { useGame } from "./store";
 
 const KEY = "apt_rest";
@@ -34,7 +35,7 @@ function load(p: PlayerView, week: string): Session {
 
 export function RestCard() {
   const [open, setOpen] = useState<"card" | "bye" | null>(null);
-  const [gains, setGains] = useState<string[]>([]);
+  const [gains, setGains] = useState<{ icon: IconName; text: string }[]>([]);
   const [minutes, setMinutes] = useState(10);
   const session = useRef<Session | null>(null);
   const save = () => {
@@ -64,11 +65,11 @@ export function RestCard() {
       const stamps = p.weekSet.got.length - (b.week === g.state.week ? b.stamps : 0);
       setGains(
         [
-          p.incomeRate > b.income && `💰 초당 수입 ${fmt.rate(b.income)} → ${fmt.rate(p.incomeRate)}`,
-          p.collection.length > b.dex && `📖 새 브랜드 ${p.collection.length - b.dex}개`,
-          p.totalRaidWins > b.raids && `🦝 털이 성공 ${p.totalRaidWins - b.raids}번`,
-          stamps > 0 && `📒 주간 세트 도장 ${stamps}개`,
-        ].filter((x): x is string => !!x),
+          p.incomeRate > b.income && { icon: "loot" as const, text: `초당 수입 ${fmt.rate(b.income)}에서 ${fmt.rate(p.incomeRate)}로` },
+          p.collection.length > b.dex && { icon: "dex" as const, text: `새 브랜드 ${p.collection.length - b.dex}개` },
+          p.totalRaidWins > b.raids && { icon: "raid" as const, text: `털이 성공 ${p.totalRaidWins - b.raids}번` },
+          stamps > 0 && { icon: "stamp" as const, text: `주간 세트 도장 ${stamps}개` },
+        ].filter((x) => !!x),
       );
       setMinutes(Math.round(s.activeMs / 60_000));
       setOpen("card");
@@ -85,30 +86,33 @@ export function RestCard() {
         <BrandCharacter name="잘자요" rarity="common" size={130} sleepy animate />
         <h2 className="mt-4 text-2xl font-black">푹 쉬고 와요!</h2>
         <p className="mt-2 text-[14px] leading-relaxed text-fg/75">이제 창을 닫아도 돼요. {offline}</p>
-        <button onClick={() => setOpen(null)} className="mt-6 h-12 w-full max-w-xs rounded-xl bg-btn font-bold">
+        <button onClick={() => setOpen(null)} className="gbtn gbtn-plain mt-6 h-13 w-full max-w-xs">
           다시 돌아왔어요
         </button>
       </div>
     );
 
   return (
-    <aside className="pop fixed inset-x-0 bottom-[calc(72px+env(safe-area-inset-bottom))] z-[45] mx-auto w-[calc(100%-24px)] max-w-[424px] rounded-2xl bg-paper p-4 text-fg shadow-2xl" role="status" data-testid="rest-card">
-      <h2 className="text-[17px] font-black">🌙 {minutes}분 놀았어요. 오늘 수확은 충분해요!</h2>
+    <aside className="pop fixed inset-x-0 bottom-[calc(80px+env(safe-area-inset-bottom))] z-[45] mx-auto w-[calc(100%-24px)] max-w-[424px] sheet p-4 text-fg" role="status" data-testid="rest-card">
+      <h2 className="flex items-center gap-2 text-[17px] font-black">
+        <GameIcon name="moon" size={34} />
+        {minutes}분 놀았어요. 오늘 수확은 충분해요!</h2>
       {gains.length > 0 && (
         <ul className="mt-2 grid gap-1 text-[13px] font-bold">
           {gains.map((g) => (
-            <li key={g} className="rounded-lg bg-accent-soft px-2 py-1">
-              {g}
+            <li key={g.text} className="flex items-center gap-2">
+              <GameIcon name={g.icon} size={26} />
+              {g.text}
             </li>
           ))}
         </ul>
       )}
       <p className="mt-2 text-[12px] text-fg/75">{offline}</p>
       <div className="mt-3 grid grid-cols-2 gap-2">
-        <button onClick={() => setOpen("bye")} className="h-11 rounded-xl bg-accent font-black text-ink">
+        <button onClick={() => setOpen("bye")} className="gbtn">
           오늘은 여기까지
         </button>
-        <button onClick={() => setOpen(null)} className="h-11 rounded-xl bg-well font-bold">
+        <button onClick={() => setOpen(null)} className="gbtn gbtn-plain">
           조금 더 할래요
         </button>
       </div>

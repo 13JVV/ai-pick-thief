@@ -9,6 +9,7 @@ import * as fx from "@/lib/client/fx";
 import { sfx } from "@/lib/client/sound";
 import { BrandCharacter, RarityBadge } from "@/app/_components/BrandCharacter";
 import { DISCLAIMER } from "@/app/_components/Source";
+import { GameIcon, TraitIcon } from "@/app/_components/GameIcon";
 import { useGame, type RevealItem } from "./store";
 import { useCategory } from "./hooks";
 
@@ -73,7 +74,7 @@ function Reveal({ r }: { r: RevealItem }) {
 
   return (
     <div
-      className={`fixed inset-0 z-[80] flex flex-col items-center justify-center px-6 text-center text-fg backdrop-blur-sm ${mythic ? "bg-stage/95" : "bg-stage/95"}`}
+      className={`fixed inset-0 z-[80] flex flex-col items-center justify-center px-6 text-center text-fg backdrop-blur-sm bg-stage/95`}
       role="dialog"
       aria-modal="true"
       aria-label={`${r.name} ${RARITY[r.rarity].label} 등급 획득`}
@@ -87,7 +88,7 @@ function Reveal({ r }: { r: RevealItem }) {
       />
       {revealed && target >= 3 && <div className={`reveal-rays pointer-events-none absolute left-1/2 top-[42%] h-[640px] w-[640px] -translate-x-1/2 -translate-y-1/2 ${mythic ? "reveal-rays-rainbow" : ""}`} aria-hidden />}
 
-      <p className="relative text-[13px] font-bold tracking-widest text-fg/75">{revealed ? "새 브랜드 획득!" : "무슨 등급일까?"}</p>
+      <p className="relative text-[17px] font-black">{revealed ? "새 브랜드 획득!" : "무슨 등급일까?"}</p>
 
       <div ref={art} key={step} className={`relative my-4 ${step < 0 ? "reveal-shake" : "reveal-pop"}`}>
         <div style={revealed ? undefined : { filter: `brightness(0) drop-shadow(0 0 14px ${color})` }}>
@@ -104,12 +105,26 @@ function Reveal({ r }: { r: RevealItem }) {
           <RarityBadge rarity={r.rarity} className="!px-3 !text-[15px] !leading-7" />
           <h2 className="mt-2 text-2xl font-black">{r.name}</h2>
           {b && (
-            <p className="mt-1 text-[14px] text-fg/75">
-              {c?.icon} {c?.label} AI 추천 <b>{b.rank}위</b>
-              {b.traits.length > 0 && <> · {b.traits.map((t) => `${TRAIT[t].badge}${TRAIT[t].label}`).join(" ")}</>}
-            </p>
+            <>
+              <p className="mt-1 text-[14px] text-fg/75">
+                {c?.label} AI 추천 <b>{b.rank}위</b>
+              </p>
+              {b.traits.length > 0 && (
+                <p className="mt-1.5 flex justify-center gap-3 text-[14px] font-extrabold">
+                  {b.traits.map((t) => (
+                    <span key={t} className="flex items-center gap-1">
+                      <TraitIcon trait={t} size={24} />
+                      {TRAIT[t].label}
+                    </span>
+                  ))}
+                </p>
+              )}
+            </>
           )}
-          {r.stamped && <p className="mx-auto mt-2 w-fit rounded-full bg-gold px-3 py-0.5 text-[13px] font-black text-ink">📒 이번 주 세트 도장!</p>}
+          {r.stamped && <p className="mx-auto mt-3 flex w-fit items-center gap-1.5 text-[15px] font-black text-hl">
+              <GameIcon name="stamp" size={30} />
+              이번 주 세트 도장!
+            </p>}
           <p className="mt-3 text-[11px] text-fg/75">{DISCLAIMER}</p>
         </div>
       )}

@@ -7,6 +7,7 @@ import * as fx from "@/lib/client/fx";
 import { sfx } from "@/lib/client/sound";
 import { BrandCharacter, RarityBadge } from "@/app/_components/BrandCharacter";
 import { CoinIcon } from "@/app/_components/CoinIcon";
+import { GameIcon, TraitIcon } from "@/app/_components/GameIcon";
 import { useGame } from "./store";
 import { useCategory, useLiveCoins, useNow } from "./hooks";
 
@@ -78,7 +79,7 @@ export function Conveyor() {
       if (at) {
         fx.burst(at, power.particles, { stars: level >= 2, spread: 46 + level * 16 });
         void fx.floatText({ x: at.x, y: at.y - 18 }, `+${fmt.rate(nu.income)}/초`, { color: "var(--color-good)", size: 13 + level });
-        if (stamped && !ceremony) void fx.floatText({ x: at.x, y: at.y - 40 }, "📒 세트 도장!", { color: "var(--fx)", size: 14, delay: 250 });
+        if (stamped && !ceremony) void fx.floatText({ x: at.x, y: at.y - 40 }, "세트 도장!", { color: "var(--fx)", size: 14, delay: 250 });
       }
     }
     if (ceremony) {
@@ -91,26 +92,32 @@ export function Conveyor() {
 
   return (
     <section id="conveyor" aria-label="컨베이어" className="relative px-3 pt-2">
-      <div className="mb-1 flex items-center justify-between text-[12px] text-fg/75">
-        <span className="font-black tracking-tight">
-          🛒 AI 추천 컨베이어 {mythicBoost ? <b className="rarity-mythic ml-1 rounded px-1.5 text-white">신화 확률 10배!</b> : null}
-        </span>
-        <span className="rounded-full bg-well px-2 py-0.5">🎬 레드카펫 {fmt.duration(nextRed - now)}</span>
-      </div>
       {p.rush.until > now ? (
-        <p className="mb-1 rounded-xl bg-rush px-3 py-1.5 text-center text-[12px] font-black text-ink" data-testid="rush-on">
-          🔥 급상승 러시! 이번 주 순위가 오른 브랜드가 자주 나와요 · {fmt.duration(p.rush.until - now)}
+        <p className="mb-1.5 flex items-center justify-center gap-1.5 text-[13px] font-black" data-testid="rush-on">
+          <GameIcon name="flame" size={26} className="goal-hop" />
+          <span>
+            급상승 러시 <b className="text-hl tabular-nums">{fmt.duration(p.rush.until - now)}</b> 순위가 오른 브랜드가 자주 나와요
+          </span>
         </p>
       ) : p.rush.available ? (
         <button
-          onClick={() => act({ type: "rush" }, "🔥 급상승 러시 시작!")}
-          className="mb-1 flex h-11 w-full items-center justify-center rounded-xl bg-rush px-3 text-[13px] font-black text-ink"
+          onClick={() => act({ type: "rush" }, "급상승 러시 시작!")}
+          className="gbtn gbtn-rush mb-2 mt-1 w-full pl-10 text-[14px]"
           data-testid="rush-start"
         >
-          🔥 급상승 러시 {RUSH.lengthMs / 60000}분 시작하기 <span className="ml-1 text-[11px] font-semibold">· 이번 주 아무 때나 1번</span>
+          <GameIcon name="flame" size={44} className="absolute -top-2 left-2 -rotate-6" />
+          급상승 러시 {RUSH.lengthMs / 60000}분 시작 <span className="text-[12px] font-bold">이번 주 1번</span>
         </button>
       ) : null}
-      <div className="belt-machine relative h-[164px] overflow-hidden rounded-2xl" data-testid="conveyor">
+      <div className="belt-machine overflow-hidden rounded-[14px_14px_8px_8px]">
+        <div className="marquee flex h-9 items-end justify-between px-3 pb-1.5 text-[13px] font-extrabold">
+          {mythicBoost ? <b className="rarity-tag rarity-mythic px-1.5">신화 확률 10배!</b> : <span>AI 추천 컨베이어</span>}
+          <span className="flex items-center gap-1 tabular-nums">
+            <GameIcon name="carpet" size={20} />
+            레드카펫 {fmt.duration(nextRed - now)}
+          </span>
+        </div>
+      <div className="relative h-[158px] overflow-hidden" data-testid="conveyor">
         <div className="belt-track absolute inset-x-0 bottom-0 h-[22px]" />
         {slots.map((slot) => {
           const it = itemAt(slot);
@@ -130,26 +137,24 @@ export function Conveyor() {
             >
               {it.redCarpet && <span className="spotlight pointer-events-none absolute -inset-x-2 -top-2 bottom-0" aria-hidden />}
               {!bought && p.weekSet.keys.includes(it.brandKey) && !p.weekSet.got.includes(it.brandKey) && (
-                <span className="absolute -right-0.5 bottom-[52px] z-10 rotate-12 rounded-md bg-gold px-1 text-[11px] font-black leading-4 text-ink shadow" title="이번 주 세트 브랜드">
-                  📒세트
+                <span className="stamp-tag absolute -right-0.5 bottom-[52px] z-10 rotate-12 px-1 text-[11px] font-black leading-4" title="이번 주 세트 브랜드">
+                  세트
                 </span>
               )}
               <span className="relative flex items-center gap-0.5">
                 <RarityBadge rarity={b.rarity} className="!text-[11px] !leading-4" />
                 {b.traits.map((t) => (
-                  <span key={t} title={TRAIT[t].label} className="text-[11px]">
-                    {TRAIT[t].badge}
-                  </span>
+                  <TraitIcon key={t} trait={t} size={17} title={TRAIT[t].label} />
                 ))}
               </span>
               <span className="relative mt-0.5 line-clamp-2 h-[26px] w-[68px] text-[11px] font-bold leading-[13px]">{b.name}</span>
               <span
-                className={`price-tag relative mt-0.5 inline-flex items-center gap-0.5 rounded-md px-1.5 text-[12px] font-black tabular-nums leading-5 ${
+                className={`price-tag relative mt-0.5 inline-flex items-center gap-0.5 rounded-[3px] border-[1.5px] border-[var(--outline)] px-1.5 text-[12px] font-black tabular-nums leading-5 ${
                   bought ? "bg-btn text-fg/75" : free ? "bg-mint text-ink" : afford ? "bg-gold text-ink" : "bg-well text-fg/75"
                 }`}
               >
                 {bought ? (
-                  "구매함 ✓"
+                  "샀어요"
                 ) : free ? (
                   "무료!"
                 ) : (
@@ -166,6 +171,7 @@ export function Conveyor() {
             </BeltItem>
           );
         })}
+      </div>
       </div>
       {full && <p className="mt-1 text-center text-[12px] text-bad">기지 칸이 가득 찼어요 ({p.units.length}/{p.slotCount}). 싼 브랜드를 팔거나 환생해 칸을 늘리세요.</p>}
     </section>

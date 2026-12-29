@@ -115,7 +115,7 @@ export const useGame = create<GameStore>((set, get) => {
     set({ state: s, offset: s.now - Date.now(), receivedAt: Date.now(), offline: false });
     if (prev && prev.player.id === s.player.id)
       for (const [key, tier] of Object.entries(s.player.categoryTiers))
-        if (tier > (prev.player.categoryTiers[key] ?? 0)) get().toast(`📖 ${get().snap?.categories.find((c) => c.key === key)?.label ?? "카테고리"} 수집 단계 달성! 수입 ×${tierMult(tier)}`, "good");
+        if (tier > (prev.player.categoryTiers[key] ?? 0)) get().toast(`${get().snap?.categories.find((c) => c.key === key)?.label ?? "카테고리"} 수집 단계 달성! 수입 ×${tierMult(tier)}`, "good");
     // 켜 둔 채로 주가 바뀌면 새 스냅숏을 먼저 받고 발표 쇼를 연다(옛 순위로 발표하거나 컨베이어가 서버와 어긋나지 않게)
     const event = s.event;
     const snap = get().snap;
@@ -129,8 +129,8 @@ export const useGame = create<GameStore>((set, get) => {
     else if (prev) {
       const last = prev.player.log[0]?.at ?? 0;
       for (const l of s.player.log.filter((x) => x.at > last).slice(0, 2)) {
-        if (l.kind === "stolen") get().toast(`😱 ${l.byNickname}에게 '${l.unitName}'을(를) 털렸어요`, "bad");
-        else get().toast(`🛡️ ${l.byNickname}의 털이를 막았어요${l.reward ? ` +${fmt.coins(l.reward)}코인` : ""}`, "good");
+        if (l.kind === "stolen") get().toast(`${l.byNickname}에게 '${l.unitName}'${fmt.josa(l.unitName ?? "", ["을", "를"]).slice((l.unitName ?? "").length)} 털렸어요`, "bad");
+        else get().toast(`${l.byNickname}의 털이를 막았어요${l.reward ? ` +${fmt.coins(l.reward)}코인` : ""}`, "good");
       }
     }
   };

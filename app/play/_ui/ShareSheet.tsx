@@ -1,6 +1,7 @@
 "use client";
 // 공유 창(리서치 문서 U11): 보내기 전에 카드와 글을 그대로 미리 보여 준다.
 import { useEffect, useMemo, useState } from "react";
+import { TabHead } from "@/app/_components/TabHead";
 import { useGame } from "./store";
 import { Modal } from "./Modal";
 import { copyText, myShare, nativeShare } from "./share";
@@ -42,8 +43,8 @@ function Sheet({ headline }: { headline?: string }) {
   if (!s) return null;
   return (
     <Modal onClose={close} label="내 가게 자랑하기">
-      <h2 className="pr-10 text-xl font-black">📸 이번 주 내 가게</h2>
-      <div className="mt-3 aspect-[1200/630] overflow-hidden rounded-xl bg-page">
+      <TabHead icon="camera" title="이번 주 내 가게" />
+      <div className="mt-4 aspect-[1200/630] overflow-hidden border-[2.5px] border-[var(--outline)] bg-page shadow-[0_4px_0_var(--outline)]">
         {src ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={src} alt="이번 주 내 가게 카드" className="h-full w-full" data-testid="share-card" />
@@ -53,14 +54,14 @@ function Sheet({ headline }: { headline?: string }) {
           <div className="skeleton h-full" />
         )}
       </div>
-      <pre className="mt-3 whitespace-pre-wrap break-all rounded-xl bg-well p-3 font-sans text-[13px] leading-5" data-testid="share-text">
+      <pre className="mt-3 whitespace-pre-wrap break-all border-l-4 border-[var(--color-accent)] bg-well p-3 font-sans text-[13px] leading-5" data-testid="share-text">
         {s.text}
       </pre>
       <div className="mt-3 grid grid-cols-[1fr_auto] gap-2">
-        <button onClick={() => nativeShare(s.text, card)} className="h-12 rounded-xl bg-accent font-black text-ink">
+        <button onClick={() => nativeShare(s.text, card)} className="gbtn h-13">
           공유하기
         </button>
-        <button onClick={() => copyText(s.text)} className="h-12 rounded-xl bg-fg px-4 font-bold text-page">
+        <button onClick={() => copyText(s.text)} className="gbtn gbtn-plain h-13">
           글 복사
         </button>
       </div>

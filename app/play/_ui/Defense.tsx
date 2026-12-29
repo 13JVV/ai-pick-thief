@@ -7,6 +7,8 @@ import * as fx from "@/lib/client/fx";
 import { BrandCharacter } from "@/app/_components/BrandCharacter";
 import { DefenseSprite } from "@/app/_components/DefenseSprite";
 import { CoinIcon } from "@/app/_components/CoinIcon";
+import { GameIcon } from "@/app/_components/GameIcon";
+import { TabHead } from "@/app/_components/TabHead";
 import { useGame } from "./store";
 import { useCategory, useLiveCoins } from "./hooks";
 
@@ -59,18 +61,21 @@ export function DefenseTab() {
 
   return (
     <section className="px-3 pt-3 text-fg">
-      <div className="flex items-center justify-between">
-        <h2 className="text-lg font-black">🛡️ 방어 배치</h2>
-        <span className="flex items-center gap-1 text-[13px] font-bold" aria-label={`슬롯 ${p.defenses.length}/${p.defenseSlotCount}`}>
+      <TabHead
+        icon="defense"
+        title="방어"
+        side={
+        <span className="flex items-center gap-1" aria-label={`슬롯 ${p.defenses.length}/${p.defenseSlotCount}`}>
           슬롯 {p.defenses.length}/{p.defenseSlotCount}
           {Array.from({ length: p.defenseSlotCount }, (_, i) => (
-            <span key={i} className={`h-3 w-3 rounded-[4px] border-2 border-[var(--route)] ${i < p.defenses.length ? "bg-[var(--route)]" : ""}`} aria-hidden />
+            <span key={i} className={`h-3.5 w-3.5 rounded-[3px] border-2 border-[var(--outline)] ${i < p.defenses.length ? "bg-[var(--route)]" : "bg-track"}`} aria-hidden />
           ))}
         </span>
-      </div>
-      <p className="mt-1 text-[13px] text-fg/75">방어물을 고른 뒤 타일을 누르세요. 털러 온 사람은 이 맵에서 뛰어요.</p>
+        }
+      />
+      <p className="mt-2 text-[13px] text-fg/75">방어물을 고른 뒤 타일을 누르세요. 털러 온 사람은 이 맵에서 뛰어요.</p>
 
-      <ul className="mt-2 grid grid-cols-5 gap-1.5" aria-label="방어물 고르기">
+      <ul className="mt-2 grid grid-cols-5 gap-1" aria-label="방어물 고르기">
         {(Object.keys(DEFENSE) as DefenseType[]).map((t) => {
           const info = DEFENSE[t];
           const afford = coins >= info.price;
@@ -85,10 +90,10 @@ export function DefenseTab() {
                 }}
                 disabled={full}
                 aria-pressed={on}
-                className={`flex h-[86px] w-full flex-col items-center justify-center gap-0.5 rounded-2xl px-0.5 text-center transition-transform ${on ? "-translate-y-1 bg-accent text-ink shadow-[0_5px_0_var(--color-accent-deep)]" : "card"} disabled:opacity-45`}
+                className={`tool flex w-full flex-col items-center text-center ${on ? "tool-on" : ""} disabled:opacity-45`}
               >
-                <DefenseSprite type={t} size={34} />
-                <b className="text-[11px] leading-4">{info.label}</b>
+                <DefenseSprite type={t} size={44} />
+                <b className="mt-1 text-[12px] leading-4">{info.label}</b>
                 <span className={`flex items-center gap-0.5 text-[12px] font-black leading-4 ${afford || on ? "" : "text-bad"}`}>
                   <CoinIcon size={12} />
                   {fmt.coins(info.price)}
@@ -157,8 +162,8 @@ export function DefenseTab() {
               </span>
             )}
             {/* 도둑이 드나드는 문 */}
-            <span className="absolute bottom-0 flex h-[10.5%] w-[37%] -translate-x-1/2 items-center justify-center gap-1 rounded-t-xl bg-mint text-[12px] font-black text-ink shadow-[0_0_0_2px_var(--outline)]" style={{ left: pct(MAP.entrance.x, MAP.cols) }}>
-              {rules.lockMs > 0 ? <DefenseSprite type="lockDoor" size={20} /> : <span className="text-[15px]">🦝</span>}
+            <span className="absolute bottom-0 flex h-[10.5%] w-[37%] -translate-x-1/2 items-center justify-center gap-1 rounded-t-[8px] bg-mint text-[12px] font-black text-ink shadow-[0_0_0_2px_var(--outline)]" style={{ left: pct(MAP.entrance.x, MAP.cols) }}>
+              {rules.lockMs > 0 ? <DefenseSprite type="lockDoor" size={20} /> : <GameIcon name="raid" size={22} />}
               {rules.lockMs > 0 ? `${rules.lockMs / 1000}초 잠김` : "입구·출구"}
             </span>
           </div>
@@ -166,18 +171,18 @@ export function DefenseTab() {
       </div>
       <p className="mt-3 text-center text-[12px] font-semibold text-fg/75">
         도둑에게 주어지는 시간 <b className="text-hl">{rules.timeLimitMs / 1000}초</b>
-        {shown.length > 0 && <> · 노리는 브랜드 <b className="text-hl">{shown.length}개</b></>}
+        {shown.length > 0 && <>, 노리는 브랜드 <b className="text-hl">{shown.length}개</b></>}
       </p>
       {moving !== null && <p className="mt-2 text-center text-[13px] font-bold text-hl">옮길 타일을 누르세요</p>}
       {selected !== null && p.defenses[selected] && (
-        <div className="mt-2 flex items-center gap-2 card rounded-xl p-2 text-[13px]">
+        <div className="sheet mt-2 flex items-center gap-2 p-2 text-[13px]">
           <DefenseSprite type={p.defenses[selected].type} size={34} />
           <span className="flex-1">
             <b className="block">{DEFENSE[p.defenses[selected].type].label}</b>
             <span className="text-[12px] text-fg/75">{DEFENSE[p.defenses[selected].type].desc}</span>
           </span>
           <button
-            className="h-11 rounded-lg bg-btn px-3 font-bold"
+            className="gbtn gbtn-plain px-2.5"
             onClick={() => {
               setMoving(selected);
               setPick(null);
@@ -187,7 +192,7 @@ export function DefenseTab() {
             옮기기
           </button>
           <button
-            className="h-11 rounded-lg bg-danger px-3 font-bold text-white"
+            className="gbtn gbtn-red px-2.5"
             onClick={async () => {
               await act({ type: "defense", action: "remove", index: selected }, "치웠어요(50% 환불)");
               setSelected(null);
@@ -198,8 +203,9 @@ export function DefenseTab() {
         </div>
       )}
 
-      <button onClick={() => startRaid("self:me")} className="mt-4 h-12 w-full rounded-xl bg-btn font-bold">
-        🧪 내 기지 시험 주행 (티켓 안 씀)
+      <button onClick={() => startRaid("self:me")} className="gbtn gbtn-plain mt-4 h-13 w-full pl-12">
+        <GameIcon name="flag" size={44} className="absolute -top-2 left-2.5 -rotate-6" />
+        내 기지 시험 주행 <span className="text-[12px] font-bold">티켓 안 써요</span>
       </button>
     </section>
   );

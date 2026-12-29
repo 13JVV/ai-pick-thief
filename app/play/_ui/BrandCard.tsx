@@ -7,6 +7,7 @@ import * as fmt from "@/lib/client/format";
 import { CoinIcon } from "@/app/_components/CoinIcon";
 import { BrandCharacter, RarityBadge } from "@/app/_components/BrandCharacter";
 import { DISCLAIMER, GAME_VALUE_NOTE } from "@/app/_components/Source";
+import { GameIcon, TraitIcon } from "@/app/_components/GameIcon";
 import { useGame } from "./store";
 import { useCategory } from "./hooks";
 import { Modal } from "./Modal";
@@ -41,10 +42,8 @@ export function BrandCard() {
       <div className="flex items-center gap-3">
         <BrandCharacter category={c?.key} name={name} color={c?.color} rarity={rarity} cosmetic={unit?.cosmetic} size={92} animate />
         <div className="min-w-0">
-          <p className="text-[12px] text-fg/75">
-            {c?.icon} {c?.label}
-          </p>
-          <h2 className="text-xl font-black leading-tight">{name}</h2>
+          <p className="text-[13px] font-bold text-fg/75">{c?.label}</p>
+          <h2 className="pr-10 text-[22px] font-black leading-tight">{name}</h2>
           <p className="mt-1 flex flex-wrap items-center gap-1 text-[13px]">
             <RarityBadge rarity={rarity} />
             {b ? (
@@ -60,41 +59,47 @@ export function BrandCard() {
       </div>
 
       {b && b.traits.length > 0 && (
-        <ul className="mt-3 space-y-1">
+        <ul className="mt-3 space-y-1.5">
           {b.traits.map((t) => (
-            <li key={t} className="rounded-lg bg-accent-soft px-2 py-1 text-[13px]">
-              {TRAIT[t].badge} <b>{TRAIT[t].label}</b> ×{TRAIT[t].mult} · {TRAIT[t].why}
+            <li key={t} className="flex items-center gap-2 text-[13px] leading-snug">
+              <TraitIcon trait={t} size={28} />
+              <span>
+                <b className="text-hl">
+                  {TRAIT[t].label} ×{TRAIT[t].mult}
+                </b>{" "}
+                {TRAIT[t].why}
+              </span>
             </li>
           ))}
         </ul>
       )}
 
-      <div className="mt-3 grid grid-cols-2 gap-2 text-center text-[13px]">
-        <div className="rounded-xl bg-mint-soft py-1.5">
+      <div className="mt-3 grid grid-cols-2 divide-x-2 divide-dashed divide-line border-y-2 border-dashed border-line py-2 text-center text-[13px]">
+        <div>
           초당 수입
           <br />
-          <b className="text-lg">+{fmt.rate(unit?.income ?? b?.income ?? RARITY[rarity].baseIncome)}</b>
+          <b className="text-[22px] font-black leading-7 text-good">+{fmt.rate(unit?.income ?? b?.income ?? RARITY[rarity].baseIncome)}</b>
         </div>
-        <div className="rounded-xl bg-accent-soft py-1.5">
+        <div>
           {unit ? "팔면" : "가격"}
           <br />
-          <b className="inline-flex items-center gap-1 text-lg">
-            <CoinIcon size={18} />
+          <b className="inline-flex items-center gap-1 text-[22px] font-black leading-7">
+            <CoinIcon size={24} />
             {fmt.coins(unit ? unit.price * ECONOMY.sellRate : (b?.price ?? 0))}</b>
         </div>
       </div>
 
       {b?.mentions && (
         <section className="mt-3">
-          <h3 className="text-[13px] font-bold">AI 6곳이 추천한 횟수 {perAiTrials ? `(각 ${perAiTrials}번 질문 중)` : ""}</h3>
+          <h3 className="text-[14px] font-black">AI 6곳이 추천한 횟수 {perAiTrials ? `(각 ${perAiTrials}번 질문 중)` : ""}</h3>
           <ul className="mt-1 space-y-1">
             {AI_SERVICES.map((a) => {
               const n = b.mentions?.[a.id] ?? 0;
               return (
                 <li key={a.id} className="flex items-center gap-2 text-[12px]">
                   <span className="w-24 shrink-0 truncate">{a.label}</span>
-                  <span className="h-3 flex-1 overflow-hidden rounded-full bg-well">
-                    <span className="block h-full rounded-full" style={{ width: `${(n / maxMention) * 100}%`, background: a.color }} />
+                  <span className="h-3.5 flex-1 overflow-hidden rounded-[4px] border-2 border-[var(--outline)] bg-track">
+                    <span className="block h-full" style={{ width: `${(n / maxMention) * 100}%`, background: a.color }} />
                   </span>
                   <b className="w-6 text-right tabular-nums">{n}</b>
                 </li>
@@ -112,8 +117,11 @@ export function BrandCard() {
       {b && b.history.some((r) => r !== null) && <Sparkline ranks={b.history} weeks={snap.historyWeeks} />}
 
       {c?.topCitation && (
-        <p className="mt-3 rounded-lg bg-accent-soft px-2 py-1.5 text-[12px]">
-          📣 이 카테고리에서 AI가 가장 많이 인용한 곳: <b>{c.topCitation.domain}</b> ({c.topCitation.typeLabel}). 소문 부스터 시간에는 이 카테고리 수입이 ×1.2!
+        <p className="mt-3 flex items-center gap-2 text-[12px] leading-snug">
+          <GameIcon name="horn" size={28} />
+          <span>
+            이 카테고리에서 AI가 가장 많이 인용한 곳은 <b>{c.topCitation.domain}</b> ({c.topCitation.typeLabel}). 소문 부스터 시간에는 이 카테고리 수입이 ×1.2!
+          </span>
         </p>
       )}
 
@@ -122,9 +130,10 @@ export function BrandCard() {
           <button
             onClick={() => act({ type: "vault", unitId: unit.id, on: !unit.vault }, unit.vault ? "금고에서 뺐어요" : "금고에 넣었어요. 이제 털리지 않아요")}
             disabled={!unit.vault && vaultCount >= ECONOMY.vaultSlots}
-            className="h-11 rounded-xl bg-info font-bold disabled:opacity-40 text-ink"
+            className="gbtn gbtn-blue text-[14px]"
           >
-            {unit.vault ? "🔓 금고에서 빼기" : `🔐 금고 넣기 (${vaultCount}/${ECONOMY.vaultSlots})`}
+            <GameIcon name={unit.vault ? "unlock" : "lock"} size={26} />
+            {unit.vault ? "금고에서 빼기" : `금고 넣기 (${vaultCount}/${ECONOMY.vaultSlots})`}
           </button>
           <button
             onClick={async () => {
@@ -132,28 +141,31 @@ export function BrandCard() {
               setAskSell(null);
               if (await act({ type: "sell", unitId: unit.id }, (r) => `${fmt.coins((r as { coins: number }).coins)}코인에 팔았어요`)) close();
             }}
-            className="h-11 rounded-xl bg-danger font-bold text-white"
+            className="gbtn gbtn-red text-[14px]"
           >
             {askSell === unit.id ? "정말 팔까요?" : "팔기 (50%)"}
           </button>
         </div>
       )}
-      {unit?.via === "raid" && unit.from && <p className="mt-2 text-[12px] text-fg/75">🦝 {unit.from}에서 훔쳐 왔어요</p>}
+      {unit?.via === "raid" && unit.from && <p className="mt-2 flex items-center gap-1.5 text-[12px] font-bold">
+          <GameIcon name="raid" size={22} />
+          {unit.from}에서 훔쳐 왔어요
+        </p>}
 
       <div className="mt-3 flex gap-2 text-[12px]">
         {b && (
-          <a className="flex min-h-11 flex-1 items-center justify-center rounded-lg bg-fg px-1 text-center font-bold text-page" href={genrankBrandUrl(b.slug)} target="_blank" rel="noopener">
-            GenRank에서 원문 보기 ↗
+          <a className="gbtn flex-1 px-1" href={genrankBrandUrl(b.slug)} target="_blank" rel="noopener">
+            GenRank에서 원문 보기
           </a>
         )}
         {c && (
-          <a className="flex min-h-11 flex-1 items-center justify-center rounded-lg bg-well px-1 text-center font-bold" href={genrankCategoryUrl(c.key)} target="_blank" rel="noopener">
-            {c.label} 전체 순위 ↗
+          <a className="gbtn gbtn-plain flex-1 px-1" href={genrankCategoryUrl(c.key)} target="_blank" rel="noopener">
+            {c.label} 전체 순위
           </a>
         )}
       </div>
       <p className="mt-2 text-[11px] leading-snug text-fg/75">
-        {snap.weekLabel} · 출처: GenRank.com · {DISCLAIMER} {GAME_VALUE_NOTE}
+        {snap.weekLabel}, 출처: GenRank.com. {DISCLAIMER} {GAME_VALUE_NOTE}
       </p>
     </Modal>
   );
@@ -168,7 +180,7 @@ function Sparkline({ ranks, weeks }: { ranks: (number | null)[]; weeks: string[]
   const path = pts.reduce((d, p, i) => (p ? d + `${d && pts[i - 1] ? "L" : "M"}${p.x.toFixed(1)},${p.y.toFixed(1)}` : d), "");
   return (
     <section className="mt-3">
-      <h3 className="text-[13px] font-bold">최근 {ranks.length}주 순위 (위로 갈수록 높음)</h3>
+      <h3 className="text-[14px] font-black">최근 {ranks.length}주 순위 (위로 갈수록 높음)</h3>
       <svg viewBox={`0 0 ${w} ${h}`} className="mt-1 w-full" role="img" aria-label={`최근 순위 ${ranks.map((r) => r ?? "-").join(", ")}`}>
         <path d={path} fill="none" stroke="var(--color-accent-deep)" strokeWidth="2.5" strokeLinejoin="round" />
         {pts.map((p, i) =>

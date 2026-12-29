@@ -1,7 +1,7 @@
 "use client";
 import { useEffect } from "react";
 
-export function Modal({ children, onClose, label, dark = false }: { children: React.ReactNode; onClose?: () => void; label: string; dark?: boolean }) {
+export function Modal({ children, onClose, label }: { children: React.ReactNode; onClose?: () => void; label: string }) {
   useEffect(() => {
     if (!onClose) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -22,12 +22,14 @@ export function Modal({ children, onClose, label, dark = false }: { children: Re
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 sm:items-center" onClick={onClose} role="dialog" aria-modal="true" aria-label={label}>
       <div
-        className={`pop relative max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-3xl p-4 pb-[max(env(safe-area-inset-bottom),16px)] sm:rounded-3xl ${dark ? "bg-paper text-fg" : "bg-paper text-fg"}`}
+        className="pop relative max-h-[92dvh] w-full max-w-md overflow-y-auto overscroll-contain rounded-t-[18px] border-[3px] border-b-0 border-[var(--outline)] bg-paper p-4 pb-[max(env(safe-area-inset-bottom),16px)] text-fg shadow-[inset_0_0_0_2px_var(--rimlight)] sm:rounded-[14px_18px_12px_16px] sm:border-b-[3px]"
         onClick={(e) => e.stopPropagation()}
       >
         {onClose && (
-          <button onClick={onClose} className="absolute right-2 top-2 h-11 w-11 rounded-full text-xl" aria-label="닫기">
-            ✕
+          <button onClick={onClose} className="gbtn gbtn-red absolute right-3 top-3 z-10 h-11 w-11 px-0" aria-label="닫기">
+            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+              <path d="M3 3l12 12M15 3L3 15" stroke="#fff" strokeWidth="4" strokeLinecap="round" />
+            </svg>
           </button>
         )}
         {children}

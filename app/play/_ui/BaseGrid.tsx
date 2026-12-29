@@ -1,10 +1,11 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ECONOMY, RARITY, TRAIT } from "@/lib/economy/constants";
 import * as fmt from "@/lib/client/format";
 import * as fx from "@/lib/client/fx";
 import { BrandCharacter } from "@/app/_components/BrandCharacter";
 import { CoinIcon } from "@/app/_components/CoinIcon";
+import { GameIcon, TraitIcon } from "@/app/_components/GameIcon";
 import { useGame } from "./store";
 import { useCategory, useLiveCoins } from "./hooks";
 
@@ -22,11 +23,12 @@ export function BaseGrid() {
 
   return (
     <section aria-label="내 기지" className="px-3 pt-3">
-      <div className="shop-wall relative overflow-hidden rounded-3xl px-2 pb-2 pt-3">
-        <div className="flex justify-center">
-          <h2 className={`${SIGNS[Math.min(p.rebirths, SIGNS.length - 1)]} relative rounded-xl px-4 py-1 text-center text-[15px] font-black leading-5`}>
+      <div className="shop-wall relative rounded-t-lg rounded-b-[14px] px-2 pb-2">
+        <div className="awning -mx-3.5" aria-hidden />
+        <div className="-mt-4 flex justify-center">
+          <h2 className={`${SIGNS[Math.min(p.rebirths, SIGNS.length - 1)]} relative rounded-[7px] px-5 py-1.5 text-center text-[16px] font-black leading-5`}>
             {p.nickname}의 가게
-            {p.rebirths > 0 && <span className="ml-1 text-[11px]">★{p.rebirths}</span>}
+            {p.rebirths > 0 && <span className="ml-1.5 text-[12px]">환생 {p.rebirths}</span>}
           </h2>
         </div>
         <div className="mt-1.5 flex items-center justify-between px-1 text-[11px] font-semibold text-fg/75">
@@ -59,11 +61,15 @@ export function BaseGrid() {
                 data-unit-id={u.id}
               >
                 {u.traits.length > 0 && (
-                  <span className="absolute left-0 top-0 z-10 text-[10px] leading-none">{u.traits.map((t) => TRAIT[t].badge).join("")}</span>
+                  <span className="absolute left-0 top-0 z-10 flex flex-col">
+                    {u.traits.map((t) => (
+                      <TraitIcon key={t} trait={t} size={17} title={TRAIT[t].label} />
+                    ))}
+                  </span>
                 )}
                 {u.vault && (
                   <span className="vault-dome pointer-events-none absolute inset-x-0.5 bottom-[14px] top-0.5 z-10" title="금고: 털리지 않아요">
-                    <span className="absolute right-0.5 top-0 text-[11px]">🔒</span>
+                    <GameIcon name="lock" size={18} className="absolute right-0 top-0" />
                   </span>
                 )}
                 <span className="relative z-[1] -mb-2">
@@ -121,29 +127,35 @@ export function RebirthPanel() {
   const p = state.player;
   const pct = Math.min(1, coins / p.rebirth.cost);
   const ready = coins >= p.rebirth.cost && p.rebirth.hasMythic;
+  // 되돌릴 수 없는 일이라 한 번 더 누르게 한다
+  const [ask, setAsk] = useState(false);
   return (
-    <section id="rebirth" className="mx-3 mt-3 rounded-2xl bg-well p-3 text-fg">
+    <section id="rebirth" className="relative mx-3 mt-5 pl-[62px] text-fg">
+      <GameIcon name="rebirth" size={52} className="absolute left-0 top-0" />
       <div className="flex items-center justify-between text-[13px]">
-        <b>🔁 환생 {p.rebirths + 1}회차</b>
-        <span className="flex items-center gap-1 text-fg/75">
+        <b className="text-[16px] font-black">환생 {p.rebirths + 1}회차</b>
+        <span className="flex items-center gap-1 font-bold">
           <CoinIcon size={14} />
-          {fmt.coins(p.rebirth.cost)} + 신화 1개 {p.rebirth.hasMythic ? "✅" : "❌"}
+          {fmt.coins(p.rebirth.cost)} + 신화 1개
+          <GameIcon name={p.rebirth.hasMythic ? "check" : "cross"} size={17} title={p.rebirth.hasMythic ? "있음" : "없음"} />
         </span>
       </div>
-      <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-track">
-        <div className="h-full rounded-full bg-gradient-to-r from-gold to-accent transition-[width]" style={{ width: `${pct * 100}%` }} />
+      <div className="gauge gauge-gold mt-1 h-4">
+        <span style={{ width: `${pct * 100}%` }} />
       </div>
-      <p className="mt-1 text-[11px] text-fg/75">
+      <p className="mt-1.5 text-[12px] text-fg/75">
         환생하면 수입 배수 +1, 칸 +{ECONOMY.slotsPerRebirth}, 방어 슬롯 +1. 코인과 브랜드는 초기화되고 금고 {ECONOMY.vaultSlots}칸만 남아요. 신화는 AI 창고 맨 위 가운데 받침대에 있어요!
       </p>
       {ready && (
         <button
           onClick={() => {
-            if (confirm("환생할까요? 코인과 금고 밖 브랜드가 초기화돼요.")) void act({ type: "rebirth" }, "환생 성공! 수입 배수가 올랐어요");
+            if (!ask) return setAsk(true);
+            setAsk(false);
+            void act({ type: "rebirth" }, "환생 성공! 수입 배수가 올랐어요");
           }}
-          className="mt-2 h-11 w-full rounded-xl bg-gradient-to-r from-gold to-rush text-ink font-black"
+          className={`gbtn mt-2 w-full ${ask ? "gbtn-red" : "gbtn-gold"}`}
         >
-          지금 환생하기
+          {ask ? "코인과 금고 밖 브랜드가 사라져요. 환생할까요?" : "지금 환생하기"}
         </button>
       )}
     </section>

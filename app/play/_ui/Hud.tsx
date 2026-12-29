@@ -5,6 +5,7 @@ import type { PlayerView } from "@/lib/server/game";
 import * as fx from "@/lib/client/fx";
 import { CoinIcon } from "@/app/_components/CoinIcon";
 import * as fmt from "@/lib/client/format";
+import { CategoryIcon, GameIcon, type IconName } from "@/app/_components/GameIcon";
 import { SourceLine } from "@/app/_components/Source";
 import { useGame, type Tab } from "./store";
 import { useCategory, useLiveCoins, useNow } from "./hooks";
@@ -24,38 +25,44 @@ export function Hud() {
   const boostCat = boost ? cat(boost.category) : undefined;
 
   return (
-    <header className="sticky top-0 z-30 bg-page/95 px-3 pb-2 pt-[max(env(safe-area-inset-top),8px)] text-fg backdrop-blur">
+    <header className="sticky top-0 z-30 bg-page/95 px-3 pb-1.5 pt-[max(env(safe-area-inset-top),8px)] text-fg backdrop-blur">
       <div className="flex items-center gap-2">
-        <div className="flex min-w-0 flex-1 items-center gap-2 rounded-2xl bg-well px-3 py-1.5" aria-label="코인">
-          <CoinIcon size={30} id="hud-coin" />
-          <div className="min-w-0">
-            <div ref={numRef} className="origin-left truncate text-[22px] font-black leading-6 tabular-nums" data-testid="coins">
-              {fmt.coins(coins)}
-            </div>
-            <div className="text-[12px] font-semibold text-good tabular-nums">+{fmt.rate(p.incomeRate)}/초{p.incomeMult > 1 ? ` (×${p.incomeMult})` : ""}</div>
+        <div className="purse min-w-0 flex-1 pl-9 pr-2.5" aria-label="코인">
+          <span className="absolute -left-1 -top-1.5">
+            <CoinIcon size={40} id="hud-coin" />
+          </span>
+          <div ref={numRef} className="min-w-0 flex-1 origin-left truncate text-[22px] font-black leading-none tabular-nums" data-testid="coins">
+            {fmt.coins(coins)}
+          </div>
+          <div className="shrink-0 text-[13px] font-extrabold text-good tabular-nums">
+            +{fmt.rate(p.incomeRate)}/초{p.incomeMult > 1 ? ` ×${p.incomeMult}` : ""}
           </div>
         </div>
         <button
           onClick={() => setTab("raid")}
-          className="flex h-12 min-w-12 flex-col items-center justify-center rounded-2xl bg-well px-2"
+          className="relative -my-1 flex h-11 items-center"
           aria-label={`털이 티켓 ${p.tickets}장`}
         >
-          <span className="text-[18px] font-black leading-5">🎟️ {p.tickets}</span>
-          <span className="text-[10px] text-fg/75">{p.nextTicketAt ? fmt.duration(p.nextTicketAt - now) : `최대 ${RAID.maxTickets}`}</span>
+          <span className="purse pl-9 pr-2">
+            <GameIcon name="ticket" size={42} className="absolute -left-2 -top-1.5" />
+            <span className="text-[19px] font-black leading-none tabular-nums">{p.tickets}</span>
+            <span className="text-[12px] font-bold text-fg/75 tabular-nums">{p.nextTicketAt ? <span className="ml-1.5">{fmt.duration(p.nextTicketAt - now)}</span> : `/${RAID.maxTickets}`}</span>
+          </span>
         </button>
         {p.shieldUntil > now && (
-          <span className="flex h-12 flex-col items-center justify-center rounded-2xl bg-info/40 px-2 text-[11px]" title="보호막">
-            🛡️
-            <span>{fmt.duration(p.shieldUntil - now)}</span>
+          <span className="flex flex-col items-center text-[11px] font-bold leading-3" title="보호막">
+            <GameIcon name="defense" size={26} />
+            {fmt.duration(p.shieldUntil - now)}
           </span>
         )}
       </div>
       <div className="mt-1 flex items-center justify-between gap-2">
         <SourceLine weekLabel={snap.weekLabel} className="text-fg/75" demo={snap.source === "demo"} />
         {boostCat && (
-          <span className="truncate rounded-full bg-accent/30 px-2 text-[11px]">
-            📣 {boostCat.icon}
-            {boostCat.label} 소문 ×1.2 · {fmt.duration(boost!.until - now)}
+          <span className="flex min-w-0 items-center gap-0.5 text-[11px] font-bold" title={`${boostCat.label} 소문: 수입 ×1.2`}>
+            <GameIcon name="horn" size={18} />
+            <CategoryIcon category={boostCat.key} color={boostCat.color} size={20} />
+            <span className="shrink-0 tabular-nums">×1.2 {Math.max(1, Math.ceil((boost!.until - now) / 60000))}분</span>
           </span>
         )}
       </div>
@@ -121,7 +128,7 @@ function useCoinDelta(serverCoins: number, numRef: React.RefObject<HTMLDivElemen
 
 interface Goal {
   id: string;
-  icon: string;
+  icon: IconName;
   text: string;
   progress: number;
   tab: Tab;
@@ -133,7 +140,7 @@ interface Goal {
  * 목표에 가까울수록 더 열심히 한다는 목표 기울기 효과(Kivetz 2006)를 쓰되, 한 번에 하나만 보여 화면을 어지럽히지 않는다.
  */
 export function nextGoal(p: PlayerView, coins: number): Goal {
-  if (!p.units.length) return { id: "first", icon: "🎁", text: "컨베이어에서 첫 브랜드를 골라요(무료)", progress: 0, tab: "base", scrollTo: "conveyor" };
+  if (!p.units.length) return { id: "first", icon: "gift", text: "컨베이어에서 첫 브랜드를 골라요(무료)", progress: 0, tab: "base", scrollTo: "conveyor" };
   const goals: Goal[] = [];
   const owned = new Set<Rarity>(p.units.map((u) => u.rarity));
   const best = Math.max(...p.units.map((u) => RARITIES.indexOf(u.rarity)));
@@ -142,7 +149,7 @@ export function nextGoal(p: PlayerView, coins: number): Goal {
     const price = RARITY[next].price;
     goals.push({
       id: `buy-${next}`,
-      icon: "🛒",
+      icon: "base",
       text: coins >= price ? `${RARITY[next].label} 브랜드를 살 수 있어요!` : `${RARITY[next].label} 사기까지 ${fmt.coins(price - coins)}코인`,
       progress: Math.min(1, coins / price),
       tab: "base",
@@ -152,20 +159,20 @@ export function nextGoal(p: PlayerView, coins: number): Goal {
   const set = p.weekSet;
   if (!set.done) {
     const got = set.got.length;
-    goals.push({ id: "set", icon: "📒", text: `이번 주 세트 ${got}/${set.keys.length} → 수입 ×${set.mult}`, progress: got / set.keys.length, tab: "dex" });
+    goals.push({ id: "set", icon: "stamp", text: `이번 주 세트 ${got}/${set.keys.length} 모으면 수입 ×${set.mult}`, progress: got / set.keys.length, tab: "dex" });
   }
   if (p.rebirth.hasMythic || coins >= p.rebirth.cost * 0.3) {
     const pct = Math.min(1, coins / p.rebirth.cost);
     goals.push({
       id: "rebirth",
-      icon: "🔁",
-      text: p.rebirth.hasMythic ? (p.rebirth.ok ? "환생할 수 있어요!" : `환생까지 ${Math.floor(pct * 100)}%`) : `환생까지 ${Math.floor(pct * 100)}% · 신화 1개 필요`,
+      icon: "rebirth",
+      text: p.rebirth.hasMythic ? (p.rebirth.ok ? "환생할 수 있어요!" : `환생까지 ${Math.floor(pct * 100)}%`) : `환생까지 ${Math.floor(pct * 100)}%, 신화 1개 필요`,
       progress: p.rebirth.hasMythic ? pct : pct * 0.9,
       tab: "base",
       scrollTo: "rebirth",
     });
   }
-  if (!goals.length) return { id: "done", icon: "🏆", text: "이번 주 순위표 1위에 도전!", progress: 1, tab: "rank" };
+  if (!goals.length) return { id: "done", icon: "rank", text: "이번 주 순위표 1위에 도전!", progress: 1, tab: "rank" };
   return goals.sort((a, b) => b.progress - a.progress)[0];
 }
 
@@ -180,15 +187,14 @@ function GoalChip({ p, coins }: { p: PlayerView; coins: number }) {
         if (tab !== g.tab) setTab(g.tab);
         if (g.scrollTo) requestAnimationFrame(() => document.getElementById(g.scrollTo!)?.scrollIntoView({ behavior: "smooth", block: "center" }));
       }}
-      className={`goal-chip relative mt-1.5 flex h-8 w-full items-center gap-1.5 overflow-hidden rounded-full px-3 text-left text-[12px] font-bold ${hot ? "goal-hot bg-gold text-ink" : "card text-fg"}`}
+      className={`memo mt-1 h-8 w-full gap-1.5 pl-9 pr-5 text-left text-[13px] font-extrabold`}
       style={{ ["--g" as string]: `${Math.round(g.progress * 100)}%` }}
       aria-label={`다음 목표: ${g.text}`}
       data-testid="goal"
     >
-      <span className={`absolute inset-y-0 left-0 w-[var(--g)] transition-[width] duration-700 ${hot ? "bg-white/40" : "bg-mint/30"}`} aria-hidden />
-      <span className="relative">{g.icon}</span>
-      <span className="relative min-w-0 flex-1 truncate">{g.text}</span>
-      <span className="relative shrink-0 text-[11px] opacity-70">다음 목표 ›</span>
+      <GameIcon name={g.icon} size={32} className={`absolute left-0 top-0 -rotate-6 ${hot ? "goal-hop" : ""}`} />
+      <span className="min-w-0 flex-1 truncate">{g.text}</span>
+      <span className="shrink-0 text-[11px] text-fg/75">다음 목표</span>
     </button>
   );
 }
