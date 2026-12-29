@@ -91,6 +91,10 @@ export const PARTS: Record<Kind, string[]> = {
   game: ["말", "주사위", "토큰", "그 밖의 조각"],
 };
 
+/** 구멍 화면에서 재 볼 수 있는 질문과 카테고리 */
+export const HOLE_ASKS = ASKS.map((a) => a.slug);
+export const TOY_CATS = ["products-baby-toys", "products-baby-dolls", "products-baby-boardgames"];
+
 export interface ToyAsk {
   slug: string;
   /** 고르는 창의 짧은 이름 */
@@ -123,16 +127,21 @@ export function toysToCheck(a: AnswerSnap, max = 8): ToyAsk[] {
 }
 
 /**
- * 2026-53주 장난감, 교육용 완구, 인형, 보드게임 질문 44개의 답 268개를 2026-12-29에 센 값.
+ * 2026-53주 장난감, 교육용 완구, 인형, 보드게임 질문 32개의 답 192개를 2026-12-30에 센 값.
+ * GenRank 가 측정을 끝낸(retired) 질문은 옛 주의 답이라 뺀다
  * warned: 삼킴, 삼키, 삼킬, 질식, 목에 걸, 작은 부품/조각/부속/피스/구슬 가운데 하나라도 있는 답
- * sized: 그 55개 가운데 몇 cm 부터 위험한지, 또는 견줄 물건(휴지심, 동전)을 말한 답. 걸린 문장은 직접 읽고 확인했다
- * duplo: 같은 주 돌 아기 블록 질문에서 Gemini 와 ChatGPT 가 듀플로를 다르게 말한 답을 직접 읽고 확인했다
+ * sized: 그 27개 가운데 몇 cm 부터 위험한지, 또는 견줄 물건(휴지심, 동전)을 말한 답. 걸린 문장은 직접 읽고 확인했다
  */
 export const SIZE_FACT = {
   weekLabel: "2026-53주",
-  questions: 44,
-  answers: 268,
-  warned: 55,
+  questions: 32,
+  answers: 192,
+  warned: 27,
   sized: 0,
-  duplo: { slug: "baby-toys-best-educational-blocks", text: "돌 아기 블록 교구 추천해 줘" },
-};
+} as const;
+
+/** 이번 주에 센 값. 삼킴 집계를 넣기 전에 받은 주라면 직접 확인한 2026-53주 값을 그 주 이름과 함께 쓴다 */
+export const sizeFact = (a: AnswerSnap | null) => (a?.sizes ? { weekLabel: a.weekLabel, ...a.sizes } : SIZE_FACT);
+
+/** 2026-53주 답에서 Gemini 와 ChatGPT 가 듀플로를 다르게 말한 질문(직접 읽고 확인) */
+export const DUPLO = { weekLabel: "2026-53주", slug: "baby-toys-best-educational-blocks", text: "돌 아기 블록 교구 추천해 줘" };

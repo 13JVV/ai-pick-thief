@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GenRankClient } from "./client";
-import { MAX_ITEMS, TOPICS, demoAnswers, shortId, syncAnswers, tallyQuestion, tallyTopics } from "./answers";
+import { MAX_ITEMS, TOPICS, demoAnswers, shortId, syncAnswers, tallyQuestion, tallySizes, tallyTopics } from "./answers";
 import { GAME_CATEGORIES } from "./config";
 import { demoSnapshot } from "./demo";
 import { displayName, shelfReady } from "./names";
@@ -125,5 +125,22 @@ describe("이름과 짧은 id", () => {
     expect(displayName("Häagen-Dazs")).toBe("하겐다즈");
     expect(shelfReady("Häagen-Dazs")).toBe(true);
     expect(["GS25", "뉴 포켓몬스터 피규어 세트12종", "코주부 육포 120g", "Just One"].some(shelfReady)).toBe(false);
+  });
+});
+
+describe("삼킴 경고와 크기", () => {
+  const toy = (...texts: (string | null)[]) => ({
+    cat: "products-baby-toys",
+    r: question({ responses: texts.map((response_text, i) => ({ model_id: String(i), response_text, entities: [] })) }),
+  });
+  it("경고한 답과 크기까지 말한 답을 센다", () => {
+    const r = tallySizes([toy("작은 부품은 삼킬 수 있어요. 조심하세요", "작은 조각은 3.2cm 이하면 위험해요", "튼튼한 원목이에요", null)]);
+    expect(r).toEqual({ questions: 1, answers: 3, warned: 2, sized: 1 });
+  });
+  it("제품 크기를 말한 것은 크기를 알려 준 것으로 세지 않는다", () => {
+    expect(tallySizes([toy("약 30cm 인형이에요.\n작은 부품이 없어 삼킴 걱정이 적어요")]).sized).toBe(0);
+  });
+  it("장난감이 아닌 답은 세지 않는다", () => {
+    expect(tallySizes([{ cat: "products-food-snacks", r: question() }]).answers).toBe(0);
   });
 });

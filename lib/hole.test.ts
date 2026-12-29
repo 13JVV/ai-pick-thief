@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { AnswerSnap } from "./genrank/answers.ts";
-import { COINS, HOLE_MM, RULERS, addCheck, guessScale, okScale, parseChecks, parseScale, rulerRange, scaleFrom, shareText, toPx, toysToCheck, type Check } from "./hole.ts";
+import { COINS, HOLE_MM, RULERS, addCheck, guessScale, okScale, parseChecks, parseScale, rulerRange, scaleFrom, shareText, sizeFact, toPx, toysToCheck, type Check } from "./hole.ts";
 
 const c = (o: Partial<Check> = {}): Check => ({ toy: "젠가", part: "말", shape: "part", inside: true, at: 1, ...o });
 
@@ -74,5 +74,14 @@ describe("검사할 장난감", () => {
   });
   it("데모 데이터에서도 장난감 질문을 쓴다", () => {
     expect(toysToCheck(snap([q("demo-0-q0", "products-baby-toys", [["가짜곰", 5]]), q("demo-1-q0", "products-food-snacks", [["가짜칩", 5]])]))).toHaveLength(1);
+  });
+});
+
+describe("삼킴 집계", () => {
+  it("이번 주 집계가 있으면 그 값을, 없으면 직접 확인한 주의 값과 주 이름을 쓴다", () => {
+    const sizes = { questions: 1, answers: 6, warned: 2, sized: 1 };
+    expect(sizeFact({ weekLabel: "2027-01주", sizes } as unknown as AnswerSnap)).toEqual({ weekLabel: "2027-01주", ...sizes });
+    expect(sizeFact({ weekLabel: "2027-01주" } as unknown as AnswerSnap)).toMatchObject({ weekLabel: "2026-53주", warned: 27 });
+    expect(sizeFact(null).answers).toBe(192);
   });
 });

@@ -51,6 +51,17 @@ export interface AnswerSnap {
   syncedAt: string;
   questions: AnswerQuestion[];
   facts: TopicFact[];
+  /** 장난감 답이 삼킴을 경고하면서 크기를 알려 줬는지. 이 집계를 넣기 전에 받은 주에는 없다 */
+  sizes?: SizeCount;
+}
+
+export interface SizeCount {
+  questions: number;
+  answers: number;
+  /** 삼킴이나 작은 부품을 말한 답 */
+  warned: number;
+  /** 그 문장에서 몇 cm 인지, 또는 견줄 물건을 말한 답 */
+  sized: number;
 }
 
 export const MAX_ITEMS = 36;
@@ -69,6 +80,21 @@ export const TOPICS: { id: TopicId; label: string; cats: string[]; match: RegExp
   { id: "rating", label: "관람 등급", cats: ["content-film-korean", "content-film-animated"], match: /관람가|관람\s?등급|청불|청소년 관람불가/ },
   { id: "closure", label: "탐방로 통제", cats: ["places-travel-mountains"], match: /통제/ },
 ];
+
+/** 삼킴 경고를 세는 카테고리. 교육용 완구는 게임에는 쓰지 않고 여기서 세기만 한다 */
+const COUNT_ONLY = "products-baby-educational-toys";
+export const SIZE_CATS = ["products-baby-toys", "products-baby-dolls", "products-baby-boardgames", COUNT_ONLY];
+const SWALLOW = /삼킴|삼키|삼킬|질식|목에 걸|작은 (부품|조각|부속|피스|구슬)/;
+const SIZE = /\d\s?(cm|mm|㎝|㎜|센티|밀리)|휴지\s?심|동전/i;
+
+/** 제품 크기(높이 30cm 인형)를 경고로 세지 않으려고 삼킴을 말한 문장 안에서만 크기를 찾는다 */
+export function tallySizes(results: { cat: string; r: QuestionResult }[]): SizeCount {
+  const toys = results.filter((x) => SIZE_CATS.includes(x.cat));
+  const texts = toys.flatMap(({ r }) => r.responses.map((x) => x.response_text).filter((x): x is string => !!x));
+  const warned = texts.filter((t) => SWALLOW.test(t));
+  const sized = warned.filter((t) => t.split(/\n|[.!?](?=\s|$)/).some((line) => SWALLOW.test(line) && SIZE.test(line)));
+  return { questions: toys.length, answers: texts.length, warned: warned.length, sized: sized.length };
+}
 
 /** 짧고 늘 같은 이름(FNV-1a, 36진수 5자리) */
 export function shortId(s: string): string {
@@ -149,7 +175,7 @@ export async function syncAnswers(client: GenRankClient, week: string): Promise<
   const errors: string[] = [];
   const results: { cat: string; r: QuestionResult }[] = [];
   let window: AnswerSnap["window"] = { from: week, to: week };
-  for (const c of GAME_CATEGORIES) {
+  for (const c of [...GAME_CATEGORIES, { key: COUNT_ONLY }]) {
     try {
       const list = await client.get<CategoryQuestionsResponse>(`/categories/${encodeURIComponent(c.key)}/questions?language=ko`);
       const slugs = list.questions
@@ -171,11 +197,11 @@ export async function syncAnswers(client: GenRankClient, week: string): Promise<
       errors.push(`${c.key}/questions: ${(e as Error).message}`);
     }
   }
-  const questions = results.map(({ cat, r }) => tallyQuestion(cat, r)).filter((q): q is AnswerQuestion => !!q);
+  const questions = results.filter((x) => x.cat !== COUNT_ONLY).map(({ cat, r }) => tallyQuestion(cat, r)).filter((q): q is AnswerQuestion => !!q);
   // 절반도 못 받았으면 버리고 지난 집계로 운영한다
   if (new Set(questions.map((q) => q.cat)).size < GAME_CATEGORIES.length / 2) return { answers: null, errors: [...errors, "받은 질문이 너무 적어 답변 집계를 버림"] };
   return {
-    answers: { source: "genrank", week, weekLabel: weekLabel(week), window, syncedAt: new Date().toISOString(), questions, facts: tallyTopics(results) },
+    answers: { source: "genrank", week, weekLabel: weekLabel(week), window, syncedAt: new Date().toISOString(), questions, facts: tallyTopics(results), sizes: tallySizes(results) },
     errors,
   };
 }
