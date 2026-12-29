@@ -75,12 +75,12 @@ export function shareText(list: Check[]): string {
 // ── 검사할 장난감(이번 주 GenRank 답에서) ──
 
 type Kind = "block" | "toy" | "doll" | "game";
-const ASKS: { slug: string; kind: Kind }[] = [
-  { slug: "baby-toys-best-educational-blocks", kind: "block" },
-  { slug: "baby-toys-best-general", kind: "toy" },
-  { slug: "baby-dolls-best-baby-doll", kind: "doll" },
-  { slug: "baby-boardgames-best-toddler-boardgames", kind: "game" },
-  { slug: "baby-toys-best-general-2", kind: "toy" },
+const ASKS: { slug: string; kind: Kind; label: string }[] = [
+  { slug: "baby-toys-best-educational-blocks", kind: "block", label: "돌 블록" },
+  { slug: "baby-toys-best-general", kind: "toy", label: "국민 장난감" },
+  { slug: "baby-dolls-best-baby-doll", kind: "doll", label: "애착인형" },
+  { slug: "baby-boardgames-best-toddler-boardgames", kind: "game", label: "첫 보드게임" },
+  { slug: "baby-toys-best-general-2", kind: "toy", label: "어린이날 선물" },
 ];
 
 /** 종류마다 먼저 볼 조각 */
@@ -93,6 +93,8 @@ export const PARTS: Record<Kind, string[]> = {
 
 export interface ToyAsk {
   slug: string;
+  /** 고르는 창의 짧은 이름 */
+  label: string;
   text: string;
   asks: number;
   kind: Kind;
@@ -100,19 +102,20 @@ export interface ToyAsk {
 }
 
 export function toysToCheck(a: AnswerSnap, max = 8): ToyAsk[] {
-  const real = ASKS.flatMap(({ slug, kind }) => {
+  const real = ASKS.flatMap(({ slug, kind, label }) => {
     const q = a.questions.find((x) => x.slug === slug);
-    return q ? [{ q, kind }] : [];
+    return q ? [{ q, kind, label }] : [];
   });
-  const qs = real.length ? real : a.questions.filter((q) => q.cat === "products-baby-toys").map((q) => ({ q, kind: "toy" as Kind }));
+  const qs = real.length ? real : a.questions.filter((q) => q.cat === "products-baby-toys").map((q, i) => ({ q, kind: "toy" as Kind, label: `장난감 ${i + 1}` }));
   return qs
-    .map(({ q, kind }) => ({
+    .map(({ q, kind, label }) => ({
       slug: q.slug,
+      label,
       text: q.text,
       asks: q.asks,
       kind,
       toys: q.items
-        .map((i) => ({ id: i.id, name: displayName(i.name), n: i.n }))
+        .map((i) => ({ id: i.id, name: displayName(i.name).replace(/(?<=[가-힣]) \([A-Za-z'’ ]+\)$/, ""), n: i.n }))
         .filter((t) => t.n > 1 && t.name.length <= 22)
         .slice(0, max),
     }))

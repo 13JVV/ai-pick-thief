@@ -68,6 +68,10 @@ describe("검사할 장난감", () => {
     expect(r.map((x) => x.slug)).toEqual(["baby-toys-best-educational-blocks", "baby-dolls-best-baby-doll"]);
     expect(r[0].toys.map((t) => t.name)).toEqual(["듀플로"]);
   });
+  it("한글 이름 뒤에 겹쳐 적힌 영어 이름은 뺀다", () => {
+    const r = toysToCheck(snap([q("baby-toys-best-educational-blocks", "products-baby-toys", [["레고 듀플로 (LEGO Duplo)", 8]])]));
+    expect(r[0].toys[0].name).toBe("레고 듀플로");
+  });
   it("데모 데이터에서도 장난감 질문을 쓴다", () => {
     expect(toysToCheck(snap([q("demo-0-q0", "products-baby-toys", [["가짜곰", 5]]), q("demo-1-q0", "products-food-snacks", [["가짜칩", 5]])]))).toHaveLength(1);
   });

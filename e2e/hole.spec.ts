@@ -49,3 +49,47 @@ test("동전을 떨어뜨리면 검은 테두리가 남게 구멍 안에 놓인�
   expect(coin.width).toBeLessThan(hole.width);
   expect(Math.abs(coin.x + coin.width / 2 - hole.x - hole.width / 2)).toBeLessThan(1);
 });
+
+test("답을 눌러도 구멍이 움직이지 않는다", async ({ page }) => {
+  await page.goto("/hole");
+  await page.getByTestId("fit-start").click();
+  await page.getByTestId("fitted").click();
+  const y = async () => (await page.getByTestId("hole").boundingBox())!.y;
+  await expect(page.getByTestId("in")).toBeVisible();
+  const before = await y();
+  for (const answer of ["in", "out"]) {
+    await page.getByTestId(answer).click();
+    expect(Math.abs((await y()) - before)).toBeLessThan(1);
+    await page.getByRole("button", { name: "다시 재기" }).click();
+    expect(Math.abs((await y()) - before)).toBeLessThan(1);
+  }
+});
+
+test("장난감과 조각을 골라 재고, 다음 조각으로 넘어간다", async ({ page }) => {
+  await page.goto("/hole");
+  await page.getByTestId("fit-start").click();
+  await page.getByTestId("by-coin").click();
+  await page.getByTestId("fitted").click();
+  await page.getByTestId("what").click();
+  const first = page.getByTestId("toys").getByRole("button").nth(1);
+  const name = (await first.locator("span").innerText()).trim();
+  await first.click();
+  await page.getByTestId("part").nth(1).click();
+  const part = await page.getByTestId("part").nth(1).innerText();
+  await page.getByTestId("picked").click();
+  await expect(page.getByTestId("what")).toContainText(name);
+  await expect(page.getByTestId("what")).toContainText(part);
+  await page.getByTestId("in").click();
+  await expect(page.getByTestId("board")).toContainText(part);
+  await page.getByTestId("next").click();
+  await expect(page.getByTestId("what")).not.toContainText(part);
+  await expect(page.getByTestId("in")).toBeVisible();
+});
+
+test("크기 맞추기는 뒤로 가기 키로 닫힌다", async ({ page }) => {
+  await page.goto("/hole");
+  await page.getByTestId("fit-start").click();
+  await page.keyboard.press("Escape");
+  await expect(page.getByTestId("fit")).toHaveCount(0);
+  await expect(page.getByTestId("fit-start")).toBeVisible();
+});

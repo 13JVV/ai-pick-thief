@@ -1,42 +1,56 @@
-// 입을 벌린 아기. 입(검은 구멍)만 실제 크기이고, 얼굴은 화면 너비에 맞춘다.
+// 너구리 두건을 쓴 아기. 입(검은 구멍)은 실제 크기이고, 얼굴은 구멍 크기에 맞춰 입 둘레에 그린다.
+// 그림의 (0, 0)이 구멍의 한가운데라서, 구멍이 커지면 눈과 두건이 함께 위로 올라간다.
 import s from "./hole.module.css";
 
-export type Mood = "wait" | "worry";
+const INK = "#33231f";
 
-const EYES: Record<Mood, React.ReactNode> = {
-  wait: (
-    <>
-      <circle cx="104" cy="62" r="11" />
-      <circle cx="256" cy="62" r="11" />
-      <circle cx="108" cy="58" r="3.6" fill="#fff" />
-      <circle cx="260" cy="58" r="3.6" fill="#fff" />
-    </>
-  ),
-  worry: (
-    <>
-      <circle cx="104" cy="66" r="15" fill="#fff" stroke="#3f2a22" strokeWidth="4" />
-      <circle cx="256" cy="66" r="15" fill="#fff" stroke="#3f2a22" strokeWidth="4" />
-      <circle cx="107" cy="69" r="6" />
-      <circle cx="253" cy="69" r="6" />
-      <path d="M84 42 L116 34 M276 42 L244 34" fill="none" stroke="#3f2a22" strokeWidth="6" strokeLinecap="round" />
-    </>
-  ),
-};
-
-export function Baby({ mood, holePx, children }: { mood: Mood; holePx: number; children?: React.ReactNode }) {
+export function Baby({ worried, holePx, children }: { worried: boolean; holePx: number; children?: React.ReactNode }) {
+  const r = holePx / 2;
+  const eye = -(r + 36);
+  const hood = r + 68;
+  const face = r + 38;
   return (
-    <div className={s.stage} data-testid="stage" data-mood={mood}>
-      <svg viewBox="0 0 360 372" preserveAspectRatio="xMidYMid slice" className={s.face} aria-hidden>
-        <circle cx="30" cy="190" r="26" fill="#f7bd97" stroke="#3f2a22" strokeWidth="4" />
-        <circle cx="330" cy="190" r="26" fill="#f7bd97" stroke="#3f2a22" strokeWidth="4" />
-        <rect x="32" y="-40" width="296" height="452" rx="146" fill="#ffd3b4" stroke="#3f2a22" strokeWidth="4" />
-        <path d="M150 -4 Q152 26 182 24 Q208 21 201 4 Q195 -9 183 -1" fill="none" stroke="#8a5a3c" strokeWidth="7" strokeLinecap="round" />
-        <g fill="#3f2a22">{EYES[mood]}</g>
-        <ellipse cx="66" cy="128" rx="22" ry="16" fill="#ff9c86" opacity=".65" />
-        <ellipse cx="294" cy="128" rx="22" ry="16" fill="#ff9c86" opacity=".65" />
-      </svg>
-      <div className={s.hole} style={{ width: holePx, height: holePx }} data-testid="hole">
-        {children}
+    <div className={s.stage} style={{ "--r": `${r}px` } as React.CSSProperties} data-testid="stage" data-worried={worried || undefined} data-big={r > 120 || undefined}>
+      <div className={s.baby}>
+        <svg viewBox="-260 -360 520 720" width="520" height="720" className={s.face} aria-hidden>
+          <g stroke={INK} strokeWidth="4" strokeLinejoin="round" strokeLinecap="round">
+            {[-1, 1].map((d) => (
+              <g key={d} transform={`translate(${d * (r + 26)} ${-(r + 74)}) rotate(${d * 24})`}>
+                <path d="M-34 26Q-36 -34 0 -36Q36 -34 34 26z" fill="#6b5146" />
+                <path d="M-17 20Q-18 -16 0 -18Q18 -16 17 20z" fill="#f2b8a0" stroke="none" />
+              </g>
+            ))}
+            <rect x={-hood} y={-(r + 94)} width={hood * 2} height={r * 2 + 440} rx={r + 62} fill="#b39d90" />
+            <path d={`M-20 ${-(r + 92)}Q0 ${-(r + 96)} 20 ${-(r + 92)}L10 ${-(r + 72)}Q0 ${-(r + 66)} -10 ${-(r + 72)}z`} fill="#6b5146" stroke="none" />
+            <path d={`M0 ${r + 38}V460`} strokeWidth="3" />
+            <rect x="-6" y={r + 42} width="12" height="20" rx="5" fill="#ffd58a" strokeWidth="3" />
+            <rect x={-face} y={-(r + 70)} width={face * 2} height={r * 2 + 106} rx={r + 22} fill="#ffd9bd" />
+          </g>
+          <path d={`M-22 ${-(r + 69)}q3 20 17 21q-5 -9 -3 -14q7 15 24 12q-9 -7 -8 -19z`} fill="#8a5a3c" />
+          <g fill="#ff9c86" opacity=".7">
+            <ellipse cx={-(r * 0.99)} cy={-(r * 0.82)} rx="17" ry="11" />
+            <ellipse cx={r * 0.99} cy={-(r * 0.82)} rx="17" ry="11" />
+          </g>
+          {worried ? (
+            <g stroke={INK} strokeWidth="4" strokeLinecap="round">
+              <circle cx="-48" cy={eye} r="15" fill="#fff" />
+              <circle cx="48" cy={eye} r="15" fill="#fff" />
+              <circle cx="-42" cy={eye + 6} r="4.5" fill={INK} />
+              <circle cx="42" cy={eye + 6} r="4.5" fill={INK} />
+              <path d={`M-66 ${eye - 17}l22 -8M66 ${eye - 17}l-22 -8`} strokeWidth="5" />
+            </g>
+          ) : (
+            <g className={s.blink} fill={INK}>
+              <circle cx="-48" cy={eye} r="11" />
+              <circle cx="48" cy={eye} r="11" />
+              <circle cx="-44" cy={eye - 4} r="3.8" fill="#fff" />
+              <circle cx="52" cy={eye - 4} r="3.8" fill="#fff" />
+            </g>
+          )}
+        </svg>
+        <div className={s.hole} style={{ width: holePx, height: holePx }} data-testid="hole">
+          {children}
+        </div>
       </div>
     </div>
   );
