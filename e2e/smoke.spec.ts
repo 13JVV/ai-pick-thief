@@ -54,6 +54,46 @@ test("첫 화면에 게임 설명·측정 주·출처가 보인다", async ({ pa
   expect(img.headers()["content-type"]).toBe("image/png");
 });
 
+test("시작 버튼: 도둑이 훔쳐 간 뒤 게임으로 가고, 돌아와도 다시 누를 수 있다", async ({ page }) => {
+  await page.goto("/");
+  const start = page.getByTestId("start");
+  for (let i = 0; i < 2; i++) {
+    await expect(start).not.toHaveClass(/heist-go/);
+    await page.getByRole("link", { name: /바로 시작/ }).click();
+    await expect(start).toHaveClass(/heist-go/);
+    await expect(page).toHaveURL(/\/play$/, { timeout: 15_000 });
+    await expect(page.getByTestId("coins")).toBeVisible({ timeout: 30_000 });
+    await page.goBack();
+  }
+});
+
+test("시작 버튼: 동작 줄이기 설정이면 바로 이동한다", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+  await page.getByRole("link", { name: /바로 시작/ }).click();
+  await expect(page).toHaveURL(/\/play$/, { timeout: 15_000 });
+});
+
+test("아래 메뉴: 평소에는 줄어 있다가 호버하거나 누르면 커진다", async ({ page, isMobile }) => {
+  await page.goto("/play");
+  await expect(page.getByTestId("coins")).toBeVisible({ timeout: 30_000 });
+  const dock = page.getByTestId("dock");
+  const height = async () => Math.round((await dock.boundingBox())!.height);
+  await expect(dock).toHaveAttribute("data-open", "false", { timeout: 10_000 });
+  await expect.poll(height).toBeLessThan(50);
+
+  const dex = page.getByTestId("tab-dex");
+  if (isMobile) await dex.tap();
+  else await dex.hover();
+  await expect(dock).toHaveAttribute("data-open", "true");
+  if (!isMobile) await dex.click();
+  await expect(dex).toHaveAttribute("aria-current", "page");
+  await expect(page.getByTestId("tab-base")).not.toHaveAttribute("aria-current", "page");
+
+  if (!isMobile) await page.mouse.move(5, 200);
+  await expect(dock).toHaveAttribute("data-open", "false", { timeout: 10_000 });
+});
+
 test("튜토리얼: 무료 브랜드 구매 → 첫 털이 성공", async ({ page }) => {
   // 실패했을 때 원인을 바로 볼 수 있게 브라우저 오류·서버 오류 응답을 로그로 남긴다
   page.on("pageerror", (e) => console.log("[pageerror]", e.message));
@@ -114,7 +154,7 @@ test("주간 발표 다시 보기·AI 경쟁자·확률 공개·공유 카드", 
   const show = page.getByTestId("weekly-show");
   await show.getByRole("button", { name: "발표 보기" }).click();
   await show.getByRole("button", { name: "바로 공개" }).click();
-  await expect(show.getByText("🏆")).toBeVisible();
+  await expect(show.getByTestId("leader")).toBeVisible();
   await expect(show.getByRole("link", { name: "출처: GenRank.com" })).toBeVisible();
   await expect(show.getByText("품질·판매 순위가 아닙니다")).toBeVisible();
   await show.getByRole("button", { name: "건너뛰기" }).click();

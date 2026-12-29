@@ -189,8 +189,8 @@ GAME_DEMO_DATA=1 npm run dev
 
 | 에셋 | 출처 |
 |---|---|
-| 브랜드 캐릭터 | 직접 만든 SVG(카테고리 색, 이모지, 등급 테두리). 브랜드 로고는 쓰지 않음 |
-| 아이콘 | 시스템 이모지 |
+| 브랜드 캐릭터 | 직접 만든 SVG(카테고리 색, 등급 장식). 브랜드 로고는 쓰지 않음 |
+| 도둑 캐릭터, 아이콘, 제목 글자 | 직접 만든 SVG. 공유 글의 색 네모 같은 기호만 기기의 이모지 |
 | 효과음 | Web Audio API로 코드에서 합성. 음원 파일 없음 |
 | 시연 영상 배경음악 | "Treasure Hunt"(Jeremy Korpas), YouTube 오디오 보관함 라이선스(저작자 표시 필요 없음). 게임에는 배경음악 없음 |
 | 글꼴 | 기기 기본 글꼴. 공유 이미지(OG)에만 Google Fonts의 Noto Sans KR(SIL Open Font License) |
