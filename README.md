@@ -265,7 +265,7 @@ Phaser 3로 만든 탑다운 미니게임입니다. 브랜드를 들면 느려�
 | 상태 | Zustand 5 |
 | 저장소 | Supabase Postgres(PostgREST). service_role은 서버에서만 쓰고, RLS를 켠 뒤 정책을 두지 않음. 환경 변수가 없으면 로컬 JSON 파일을 씀 |
 | 배포 | Vercel, Vercel Cron |
-| 테스트 | Vitest 107개(규칙, 집계, 보따리, 서버 통합, Supabase 저장소), Playwright 31개(휴대폰과 PC 크기), GitHub Actions |
+| 테스트 | Vitest 118개(규칙, 집계, 보따리, 서버 통합, Supabase 저장소), Playwright 35개(휴대폰과 PC 크기), GitHub Actions |
 
 ```
 app/            화면과 API 라우트

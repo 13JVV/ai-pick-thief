@@ -29,6 +29,11 @@ function tone(freq: number, dur: number, type: OscillatorType = "square", gain =
 }
 
 export const sfx = {
+  /** 초인종 딩동 */
+  bell() {
+    tone(784, 0.5, "triangle", 0.09);
+    tone(622, 0.7, "triangle", 0.09, 0.32);
+  },
   buy() {
     tone(660, 0.08, "square");
     tone(990, 0.12, "square", 0.05, 0.07);
