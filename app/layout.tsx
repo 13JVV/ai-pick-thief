@@ -8,8 +8,8 @@ import { PAGE_COLOR, THEME_SCRIPT } from "@/lib/client/theme";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "AI 픽 도둑: 모임에 뭐 사 갈지 훔쳐서 정하는 게임",
-  description: "AI 6곳이 실제로 추천한 물건을 매대에서 하나씩 훔쳐 장보기 목록을 만들고, 친구와 바꿔치기하고, 내 가게에 진열하는 게임. 데이터 출처: GenRank.com",
+  title: "AI 픽 도둑: 이 장난감, 아기 입에 들어갈까?",
+  description: "휴대폰 화면에 실제 크기 구멍을 띄워, AI가 추천한 장난감의 조각이 아기가 삼킬 수 있는 크기인지 재 보세요. 데이터 출처: GenRank.com",
   openGraph: {
     siteName: "AI 픽 도둑",
     type: "website",

@@ -15,14 +15,14 @@ const SCALE = "apt_hole_scale";
 const CHECKS = "apt_hole_checks";
 const OTHER = "목록에 없는 장난감";
 
-export function Hole({ asks, weekLabel, demo, head }: { asks: ToyAsk[]; weekLabel: string; demo: boolean; head: React.ReactNode }) {
+export function Hole({ asks, weekLabel, demo, head, start = 0 }: { asks: ToyAsk[]; weekLabel: string; demo: boolean; head: React.ReactNode; /** 처음 고를 질문 */ start?: number }) {
   const [scale, setScale] = useState(guessScale(true));
   const [fitted, setFitted] = useState(false);
   const [open, setOpen] = useState<"fit" | "pick" | null>(null);
   const [shape, setShape] = useState<Shape>("part");
   const [coin, setCoin] = useState<(typeof COINS)[number] | null>(null);
   const [verdict, setVerdict] = useState<boolean | null>(null);
-  const [pick, setPick] = useState<Pick>({ ask: 0, toy: 0, part: PARTS[asks[0].kind][0] });
+  const [pick, setPick] = useState<Pick>({ ask: start, toy: 0, part: PARTS[asks[start].kind][0] });
   const [checks, setChecks] = useState<Check[]>([]);
   const [sent, setSent] = useState("");
   const board = useRef<HTMLElement>(null);

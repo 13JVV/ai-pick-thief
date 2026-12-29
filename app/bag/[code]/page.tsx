@@ -85,7 +85,7 @@ export default async function BagPage({ params }: Props) {
       <section className="mt-9">
         <h2 className="title text-[22px]">다음 주에 다시 열어 보세요</h2>
         <p className="mt-1 text-[15px] leading-snug text-fg/80">AI에는 매주 새로 물어봐요. 이 주소를 다시 열면 자리를 뺏긴 물건을 알려 드려요.</p>
-        <Link href={bag.gathering.id === "party" ? "/" : `/gather/${bag.gathering.id}`} className="gbtn gbtn-plain mt-3 h-12 px-5">
+        <Link href={`/gather/${bag.gathering.id}`} className="gbtn gbtn-plain mt-3 h-12 px-5">
           새 보따리 털기
         </Link>
       </section>

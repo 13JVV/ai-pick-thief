@@ -12,7 +12,7 @@ export function Lost({ title, text }: { title: string; text: string }) {
         내 가게로 가기
       </Link>
       <Link href="/" className="mt-3 flex h-11 items-center text-sm text-fg/75 underline underline-offset-2">
-        AI 픽 도둑은 어떤 게임인가요?
+        첫 화면으로 가기
       </Link>
     </main>
   );

@@ -5,6 +5,7 @@ import { GenRankLink, NoData, SiteFoot, SiteHead } from "@/app/_components/Site"
 import { CHECKS } from "@/lib/bag";
 import { buildFacts, type FactRow } from "@/lib/facts";
 import { genrankQuestionUrl } from "@/lib/genrank/config";
+import { sizeFact } from "@/lib/hole";
 import { loadAnswers } from "@/lib/server/snapshot-service";
 
 export const dynamic = "force-dynamic";
@@ -41,6 +42,7 @@ export default async function FactsPage() {
   const { now } = await loadAnswers();
   const f = now ? buildFacts(now) : null;
   const demo = now?.source === "demo";
+  const size = sizeFact(now);
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col px-4 pb-8 pt-1 text-fg">
       <SiteHead />
@@ -52,6 +54,23 @@ export default async function FactsPage() {
           <p className="mt-2 text-[15px] leading-relaxed text-fg/80">
             AI가 물건을 추천할 때 고르는 사람에게 꼭 필요한 말을 함께 했는지, {now.weekLabel} 답을 하나씩 세었어요. 순위표에는 없는 숫자예요.
           </p>
+          <section id="size" className="mt-8 scroll-mt-4">
+            <div className="flex items-end gap-3">
+              <span className="big-n big-n-lg" aria-hidden>
+                {size.sized}
+                <small>/{size.warned}</small>
+              </span>
+              <h2 className="pb-1 text-[18px] font-extrabold leading-snug">
+                삼킴을 조심하라고 한 장난감 답 {size.warned}개 중 몇 cm부터 위험한지 말한 답은 {size.sized}개
+              </h2>
+            </div>
+            <p className="mt-2 text-[15px] leading-relaxed">
+              {size.weekLabel} 장난감, 교육용 완구, 인형, 보드게임 답 {size.answers}개에서 셌어요. 집에 있는 조각은{" "}
+              <Link href="/" className="-my-3 inline-block py-3 font-bold underline underline-offset-4">
+                실제 크기 구멍으로 재 보세요
+              </Link>
+            </p>
+          </section>
           {f.topics.map((t) => (
             <section key={t.id} id={t.id} className="mt-8 scroll-mt-4">
               <div className="flex items-end gap-3">
@@ -112,7 +131,7 @@ export default async function FactsPage() {
             </p>
             <p className="mt-2">AI가 말하지 않았다고 그 물건에 알레르기 성분이 있거나 안전하지 않다는 뜻은 아니에요. 답변 원문은 저장하지 않고 숫자만 남겨요.</p>
           </section>
-          <Link href="/" className="gbtn mt-8 h-14 text-[18px]">
+          <Link href="/gather/party" className="gbtn mt-8 h-14 text-[18px]">
             알고 털러 가기
           </Link>
         </>

@@ -102,7 +102,7 @@ export default async function Tycoon() {
           <Link href="/about" className="inline-flex min-h-11 items-center underline underline-offset-2">
             데이터 사용, AI 도구 공개, 출처 안내
           </Link>
-          <Link href="/" className="ml-4 inline-flex min-h-11 items-center underline underline-offset-2">
+          <Link href="/gather/party" className="ml-4 inline-flex min-h-11 items-center underline underline-offset-2">
             모임 털이로 가기
           </Link>
         </p>

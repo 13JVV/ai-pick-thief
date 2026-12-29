@@ -8,6 +8,7 @@ import { GenRankLink, NoData, SiteFoot, SiteHead } from "@/app/_components/Site"
 import { GAME_CATEGORIES, genrankCategoryUrl } from "@/lib/genrank/config";
 import { displayName } from "@/lib/genrank/names";
 import { TOP_N } from "@/lib/server/lookup";
+import { TOY_CATS } from "@/lib/hole";
 import { loadAnswers, loadSnapshot } from "@/lib/server/snapshot-service";
 
 export const dynamic = "force-dynamic";
@@ -37,6 +38,7 @@ export default async function CategoryPage({ params }: Props) {
   const brands = cat?.brands.slice(0, TOP_N) ?? [];
   const i = GAME_CATEGORIES.indexOf(config);
   const near = [1, 2, 3].map((k) => GAME_CATEGORIES[(i + k) % GAME_CATEGORIES.length]);
+  const toy = TOY_CATS.includes(config.key);
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col px-4 pb-8 pt-1 text-fg">
       <SiteHead />
@@ -90,8 +92,8 @@ export default async function CategoryPage({ params }: Props) {
           </Link>
         ))}
       </nav>
-      <Link href="/" className="gbtn mt-4 h-14 text-[18px]">
-        모임 털이 하러 가기
+      <Link href={toy ? "/" : "/gather/party"} className="gbtn mt-4 h-14 text-[18px]">
+        {toy ? "장난감 조각 재 보기" : "모임 털이 하러 가기"}
       </Link>
       <SiteFoot weekLabel={snap?.weekLabel ?? null} demo={demo} />
     </main>

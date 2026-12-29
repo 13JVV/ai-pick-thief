@@ -8,6 +8,7 @@ import { findUrl } from "@/lib/bag";
 import { josa } from "@/lib/client/format";
 import { AI_SERVICES, GAME_CATEGORIES, genrankBrandUrl } from "@/lib/genrank/config";
 import { TOP_N, brandPage, decodeSlug } from "@/lib/server/lookup";
+import { TOY_CATS } from "@/lib/hole";
 import { loadAnswers, loadSnapshot } from "@/lib/server/snapshot-service";
 
 export const dynamic = "force-dynamic";
@@ -41,6 +42,7 @@ export default async function BrandPage({ params }: Props) {
   const find = findUrl(cat, p.name);
   const ment = p.ranks[0]?.b.mentions;
   const most = Math.max(1, ...Object.values(ment ?? {}));
+  const toy = TOY_CATS.includes(cat);
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col px-4 pb-8 pt-1 text-fg">
       <SiteHead />
@@ -103,8 +105,8 @@ export default async function BrandPage({ params }: Props) {
           {find.label}
         </a>
       </p>
-      <Link href="/" className="gbtn mt-4 h-14 text-[18px]">
-        모임 털이 하러 가기
+      <Link href={toy ? "/" : "/gather/party"} className="gbtn mt-4 h-14 text-[18px]">
+        {toy ? "장난감 조각 재 보기" : "모임 털이 하러 가기"}
       </Link>
       <SiteFoot weekLabel={now?.weekLabel ?? snap?.weekLabel ?? null} demo={demo} />
     </main>

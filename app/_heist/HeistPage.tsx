@@ -1,4 +1,4 @@
-// 모임 털이 화면(첫 화면과 /gather/[id] 가 같이 쓴다)
+// 모임 털이 화면(/gather/[id])
 import Link from "next/link";
 import { CategoryIcon, GameIcon } from "@/app/_components/GameIcon";
 import { GenRankLink, NoData, SiteFoot, SiteHead } from "@/app/_components/Site";
@@ -20,7 +20,7 @@ export async function HeistPage({ gathering: g }: { gathering: Gathering }) {
       <SiteHead />
       <nav aria-label="모임 고르기" className="gather-tabs">
         {GATHERINGS.map((x) => (
-          <Link key={x.id} href={x.id === GATHERINGS[0].id ? "/" : `/gather/${x.id}`} aria-current={x.id === g.id ? "page" : undefined} scroll={false}>
+          <Link key={x.id} href={`/gather/${x.id}`} aria-current={x.id === g.id ? "page" : undefined} scroll={false}>
             {x.label}
           </Link>
         ))}
@@ -31,6 +31,12 @@ export async function HeistPage({ gathering: g }: { gathering: Gathering }) {
 
       {now && shelves.length ? <Heist key={g.id} gathering={g.id} shelves={shelves} week={weekCode(now.weekLabel)} weekLabel={now.weekLabel} demo={now.source === "demo"} /> : <NoData />}
       {now && <SourceLine weekLabel={now.weekLabel} demo={now.source === "demo"} className="mt-3 text-center text-fg/75" />}
+
+      {g.id === "gift" && (
+        <Link href="/" className="gbtn gbtn-plain mt-3 h-12 px-5">
+          사기 전에 조각 크기 재 보기
+        </Link>
+      )}
 
       {now?.source === "genrank" && (
         <details className="mt-2">

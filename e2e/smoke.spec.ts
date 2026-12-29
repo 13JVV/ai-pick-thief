@@ -49,8 +49,8 @@ async function stealFour(page: Page) {
   await expect(page).toHaveURL(/\/bag\/party-/, { timeout: 15_000 });
 }
 
-test("첫 화면: 바로 훔칠 수 있고 측정 주, 출처, 고지가 보인다", async ({ page }) => {
-  await page.goto("/");
+test("모임 털이: 바로 훔칠 수 있고 측정 주, 출처, 고지가 보인다", async ({ page }) => {
+  await page.goto("/gather/party");
   await expect(page.getByRole("heading", { level: 1, name: "친구 집에 뭐 사 가지?" })).toBeVisible();
   await expect(page.getByTestId("goods").first()).toBeInViewport();
   await expect(page.getByRole("link", { name: "출처: GenRank.com" }).first()).toBeVisible();
@@ -67,7 +67,7 @@ test("첫 화면: 바로 훔칠 수 있고 측정 주, 출처, 고지가 보인�
 test("모임 털이: 네 개를 훔쳐 목록을 만들고, 담은 표시가 남고, 다시 오면 지난 보따리가 보인다", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
-  await page.goto("/");
+  await page.goto("/gather/party");
   await stealFour(page);
   const items = page.getByTestId("bag-items").locator("> li");
   await expect(items).toHaveCount(4);
@@ -75,13 +75,13 @@ test("모임 털이: 네 개를 훔쳐 목록을 만들고, 담은 표시가 남
   await expect(page.getByTestId("progress")).toHaveText("4개 중 1개 담았어요");
   await page.reload();
   await expect(page.getByRole("checkbox").first()).toHaveAttribute("aria-checked", "true");
-  await page.goto("/");
+  await page.goto("/gather/party");
   await expect(page.getByTestId("last-bag")).toBeVisible();
   expect(errors).toEqual([]);
 });
 
-test("첫 화면: 인터넷이 끊기면 알려 주고 훔친 물건은 남는다", async ({ page, context }) => {
-  await page.goto("/");
+test("모임 털이: 인터넷이 끊기면 알려 주고 훔친 물건은 남는다", async ({ page, context }) => {
+  await page.goto("/gather/party");
   await page.getByTestId("goods-hidden").first().click();
   await expect(page.getByTestId("left")).toContainText("3개만 더");
   await context.setOffline(true);
@@ -92,7 +92,7 @@ test("첫 화면: 인터넷이 끊기면 알려 주고 훔친 물건은 남는�
 });
 
 test("보따리 바꿔치기: 링크를 받은 친구가 하나를 훔치면 무엇이 바뀌었는지 보인다", async ({ page, browser }) => {
-  await page.goto("/");
+  await page.goto("/gather/party");
   await stealFour(page);
   const friend = await (await browser.newContext()).newPage();
   await friend.goto(page.url());
@@ -106,7 +106,7 @@ test("보따리 바꿔치기: 링크를 받은 친구가 하나를 훔치면 무
 });
 
 test("보따리를 내 가게에 진열한다", async ({ page }) => {
-  await page.goto("/");
+  await page.goto("/gather/party");
   await stealFour(page);
   await page.getByTestId("display").click();
   await page.getByTestId("bag-display").click();
@@ -121,7 +121,7 @@ test("발견, 카테고리, 질문, 브랜드 화면은 제목, 설명, 대표 �
   const paths = [...sitemap.matchAll(/<loc>[^<]*?:\d+([^<]*)<\/loc>/g)].map((m) => m[1]);
   const pick = ["/c/", "/q/", "/b/"].map((p) => paths.find((x) => x.startsWith(p))!);
   const seen = new Set<string>();
-  for (const path of ["/", "/facts", ...pick]) {
+  for (const path of ["/", "/gather/party", "/facts", ...pick]) {
     expect((await page.goto(path))!.status()).toBe(200);
     const meta = async (s: string, a = "content") => (await page.locator(s).first().getAttribute(a)) ?? "";
     const row = [await page.title(), await meta('meta[name="description"]'), await meta('link[rel="canonical"]', "href")];

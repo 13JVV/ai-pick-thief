@@ -6,6 +6,7 @@ import { BrandCharacter } from "@/app/_components/BrandCharacter";
 import { JsonLd } from "@/app/_components/JsonLd";
 import { GenRankLink, SiteFoot, SiteHead } from "@/app/_components/Site";
 import { CHECKS, GATHERINGS } from "@/lib/bag";
+import { HOLE_ASKS } from "@/lib/hole";
 import { GAME_CATEGORIES, genrankQuestionUrl } from "@/lib/genrank/config";
 import { displayName, shelfReady } from "@/lib/genrank/names";
 import { TOP_N, decodeSlug } from "@/lib/server/lookup";
@@ -95,7 +96,12 @@ export default async function QuestionPage({ params }: Props) {
           GenRank에서 AI 6곳의 답 원문 읽기
         </GenRankLink>
       )}
-      <Link href={g && g.id !== "party" ? `/gather/${g.id}` : "/"} className="gbtn mt-4 h-14 text-[18px]">
+      {HOLE_ASKS.includes(q.slug) && (
+        <Link href={`/?q=${q.slug}`} className="gbtn mt-4 h-14 text-[18px]">
+          이 장난감 조각 재 보기
+        </Link>
+      )}
+      <Link href={`/gather/${g?.id ?? "party"}`} className={`gbtn mt-4 h-14 text-[18px] ${HOLE_ASKS.includes(q.slug) ? "gbtn-plain" : ""}`}>
         {g ? "이 매대 털러 가기" : "모임 털이 하러 가기"}
       </Link>
       <JsonLd data={{ "@type": "ItemList", name: q.text, itemListElement: top.map((i, k) => ({ "@type": "ListItem", position: k + 1, name: displayName(i.name) })) }} />

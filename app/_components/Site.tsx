@@ -12,8 +12,11 @@ export function SiteHead() {
         AI 픽 도둑
       </Link>
       <nav className="flex items-center text-[14px] font-bold" aria-label="주요 메뉴">
+        <Link href="/gather/party" className="flex min-h-11 items-center px-2.5 underline-offset-4 hover:underline">
+          모임 털이
+        </Link>
         <Link href="/facts" className="flex min-h-11 items-center px-2.5 underline-offset-4 hover:underline">
-          이번 주 발견
+          발견
         </Link>
         <Link href="/tycoon" className="flex min-h-11 items-center pl-2.5 underline-offset-4 hover:underline">
           내 가게
@@ -32,6 +35,12 @@ export function SiteFoot({ weekLabel, demo = false }: { weekLabel: string | null
       <SourceLine weekLabel={weekLabel} demo={demo} />
       <p className="text-xs">{DISCLAIMER}</p>
       <p className="flex flex-wrap gap-x-4 text-xs">
+        <Link href="/" className="inline-flex min-h-11 items-center underline underline-offset-2">
+          장난감 조각 재기
+        </Link>
+        <Link href="/gather/party" className="inline-flex min-h-11 items-center underline underline-offset-2">
+          모임 털이
+        </Link>
         <Link href="/facts" className="inline-flex min-h-11 items-center underline underline-offset-2">
           이번 주 발견
         </Link>

@@ -14,7 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const brands = new Set((snap?.categories ?? []).flatMap((c) => c.brands.filter((b) => b.rank <= TOP_N).map((b) => b.slug)));
   return [
     url("/", 1),
-    ...GATHERINGS.slice(1).map((g) => url(`/gather/${g.id}`, 0.9)),
+    ...GATHERINGS.map((g) => url(`/gather/${g.id}`, 0.9)),
     url("/facts", 0.9),
     url("/tycoon", 0.7),
     url("/about", 0.4),
