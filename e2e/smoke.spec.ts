@@ -1,4 +1,4 @@
-// 스모크: 첫 화면 → 바로 시작 → 첫 브랜드 무료 구매 → ChatGPT 창고 튜토리얼 털이 성공.
+// 스모크: 모임 털이와 보따리, 그리고 내 가게: 바로 시작 → 첫 브랜드 무료 구매 → ChatGPT 창고 튜토리얼 털이 성공.
 // CI 에는 GenRank 키가 없으므로 데모 데이터(GAME_DEMO_DATA=1)로 돈다.
 import { expect, test, type Page } from "@playwright/test";
 
@@ -39,13 +39,23 @@ async function walk(page: Page, axis: "x" | "y", target: number, tolerance = 0.3
   );
 }
 
-test("첫 화면에 게임 설명·측정 주·출처가 보인다", async ({ page }) => {
+/** 매대에서 하나 훔친다. 불빛 위치와 상관없이 되도록 구석 자리(불빛이 닿지 않는 곳)를 고른다 */
+async function stealFour(page: Page) {
+  for (let i = 0; i < 4; i++) {
+    await expect(page.getByTestId("sack").locator("[data-full]")).toHaveCount(i);
+    await page.getByTestId("goods-hidden").first().dispatchEvent("click");
+  }
+  await page.getByTestId("leave").click();
+  await expect(page).toHaveURL(/\/bag\/party-/, { timeout: 15_000 });
+}
+
+test("첫 화면: 바로 훔칠 수 있고 측정 주, 출처, 고지가 보인다", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { name: "AI 픽 도둑" })).toBeVisible();
-  await expect(page.getByText("AI 6곳이 이번 주 추천한 브랜드")).toBeVisible();
-  await expect(page.getByRole("link", { name: "출처: GenRank.com" })).toBeVisible();
-  await expect(page.getByText(/\d{4}-\d{2}주 AI 추천 기준/)).toBeVisible();
-  await expect(page.getByText("품질·판매 순위가 아닙니다")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "친구 집에 뭐 사 가지?" })).toBeVisible();
+  await expect(page.getByTestId("goods").first()).toBeInViewport();
+  await expect(page.getByRole("link", { name: "출처: GenRank.com" }).first()).toBeVisible();
+  await expect(page.getByText(/\d{4}-\d{2}주 AI 추천 기준/).first()).toBeVisible();
+  await expect(page.getByText("품질이나 판매 순위가 아닙니다")).toBeVisible();
 
   // 링크를 보냈을 때 나오는 미리보기 이미지
   const og = await page.locator('meta[property="og:image"]').getAttribute("content");
@@ -54,8 +64,76 @@ test("첫 화면에 게임 설명·측정 주·출처가 보인다", async ({ pa
   expect(img.headers()["content-type"]).toBe("image/png");
 });
 
-test("시작 버튼: 도둑이 훔쳐 간 뒤 게임으로 가고, 돌아와도 다시 누를 수 있다", async ({ page }) => {
+test("모임 털이: 네 개를 훔쳐 목록을 만들고, 담은 표시가 남고, 다시 오면 지난 보따리가 보인다", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/");
+  await stealFour(page);
+  const items = page.getByTestId("bag-items").locator("> li");
+  await expect(items).toHaveCount(4);
+  await page.getByRole("checkbox").first().click();
+  await expect(page.getByTestId("progress")).toHaveText("4개 중 1개 담았어요");
+  await page.reload();
+  await expect(page.getByRole("checkbox").first()).toHaveAttribute("aria-checked", "true");
+  await page.goto("/");
+  await expect(page.getByTestId("last-bag")).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test("보따리 바꿔치기: 링크를 받은 친구가 하나를 훔치면 무엇이 바뀌었는지 보인다", async ({ page, browser }) => {
+  await page.goto("/");
+  await stealFour(page);
+  const friend = await (await browser.newContext()).newPage();
+  await friend.goto(page.url());
+  await friend.getByTestId("swap").first().click();
+  await friend.getByTestId("shelf").getByTestId("goods-hidden").first().dispatchEvent("click");
+  await expect(friend).toHaveURL(/-s0/, { timeout: 15_000 });
+  await expect(friend.getByTestId("swapped")).toContainText("훔쳐 가고");
+  await page.goto(friend.url());
+  await expect(page.getByTestId("swapped")).toBeVisible();
+  await friend.context().close();
+});
+
+test("보따리를 내 가게에 진열한다", async ({ page }) => {
+  await page.goto("/");
+  await stealFour(page);
+  await page.getByTestId("display").click();
+  await page.getByTestId("bag-display").click();
+  await expect(page.getByText(/진열했어요|코인을 받았어요/).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page).toHaveURL(/\/play$/);
+});
+
+test("발견, 카테고리, 질문, 브랜드 화면은 제목, 설명, 대표 주소, 미리보기 그림이 저마다 다르다", async ({ page }) => {
+  await page.goto("/facts");
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  const sitemap = await (await page.request.get("/sitemap.xml")).text();
+  const paths = [...sitemap.matchAll(/<loc>[^<]*?:\d+([^<]*)<\/loc>/g)].map((m) => m[1]);
+  const pick = ["/c/", "/q/", "/b/"].map((p) => paths.find((x) => x.startsWith(p))!);
+  const seen = new Set<string>();
+  for (const path of ["/", "/facts", ...pick]) {
+    expect((await page.goto(path))!.status()).toBe(200);
+    const meta = async (s: string, a = "content") => (await page.locator(s).first().getAttribute(a)) ?? "";
+    const row = [await page.title(), await meta('meta[name="description"]'), await meta('link[rel="canonical"]', "href")];
+    for (const v of row) {
+      expect(v.length).toBeGreaterThan(5);
+      expect(seen.has(v)).toBe(false);
+      seen.add(v);
+    }
+    const img = await page.request.get(new URL(await meta('meta[property="og:image"]')).pathname);
+    expect(img.headers()["content-type"]).toBe("image/png");
+  }
+});
+
+test("고장 난 보따리 주소도 돌아갈 길을 보여 준다", async ({ page }) => {
+  expect((await page.goto("/bag/nope"))!.status()).toBe(404);
+  await expect(page.getByRole("link").first()).toBeVisible();
+  const api = await page.request.get("/api/bag/nope");
+  expect(api.status()).toBe(404);
+  expect((await api.json()).error).toMatch(/[가-힣]/);
+});
+
+test("시작 버튼: 도둑이 훔쳐 간 뒤 게임으로 가고, 돌아와도 다시 누를 수 있다", async ({ page }) => {
+  await page.goto("/tycoon");
   const start = page.getByTestId("start");
   for (let i = 0; i < 2; i++) {
     await expect(start).not.toHaveClass(/heist-go/);
@@ -69,7 +147,7 @@ test("시작 버튼: 도둑이 훔쳐 간 뒤 게임으로 가고, 돌아와도 
 
 test("시작 버튼: 동작 줄이기 설정이면 바로 이동한다", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/tycoon");
   await page.getByRole("link", { name: /바로 시작/ }).click();
   await expect(page).toHaveURL(/\/play$/, { timeout: 15_000 });
 });
@@ -100,7 +178,7 @@ test("튜토리얼: 무료 브랜드 구매 → 첫 털이 성공", async ({ pag
   page.on("response", async (r) => {
     if (r.status() >= 400 && r.url().includes("/api/")) console.log("[api]", r.status(), r.url(), (await r.text().catch(() => "")).slice(0, 200));
   });
-  await page.goto("/");
+  await page.goto("/tycoon");
   await page.getByRole("link", { name: /바로 시작/ }).click();
   await expect(page.getByTestId("coins")).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId("tutorial")).toContainText("무료");
@@ -116,7 +194,7 @@ test("튜토리얼: 무료 브랜드 구매 → 첫 털이 성공", async ({ pag
   // 브랜드 카드에 AI 6곳·출처·고지
   await page.getByTestId("base-unit").first().click();
   await expect(page.getByText("출처: GenRank.com", { exact: false }).last()).toBeVisible();
-  await expect(page.getByText("품질·판매 순위가 아닙니다", { exact: false }).last()).toBeVisible();
+  await expect(page.getByText("품질이나 판매 순위가 아닙니다", { exact: false }).last()).toBeVisible();
   await page.getByRole("button", { name: "닫기" }).click();
 
   // 털이 탭 → ChatGPT 창고(튜토리얼: 함정 없음)
@@ -156,7 +234,7 @@ test("주간 발표 다시 보기·AI 경쟁자·확률 공개·공유 카드", 
   await show.getByRole("button", { name: "바로 공개" }).click();
   await expect(show.getByTestId("leader")).toBeVisible();
   await expect(show.getByRole("link", { name: "출처: GenRank.com" })).toBeVisible();
-  await expect(show.getByText("품질·판매 순위가 아닙니다")).toBeVisible();
+  await expect(show.getByText("품질이나 판매 순위가 아닙니다")).toBeVisible();
   await show.getByRole("button", { name: "건너뛰기" }).click();
   await expect(show).toHaveCount(0);
 
