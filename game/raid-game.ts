@@ -19,6 +19,8 @@ export interface RaidGameOptions {
   reducedMotion?: boolean;
   /** 방어 배치 화면과 같은 함정 그림. 없으면 도형으로 그린다 */
   sprites?: Partial<Record<DefenseType, HTMLImageElement>>;
+  /** 첫 화면과 같은 도둑 너구리 그림. 없으면 도형으로 그린다 */
+  thief?: HTMLImageElement;
   /** 화면 색 모드에 맞춘 방 색 */
   dark?: boolean;
 }
@@ -187,6 +189,7 @@ export async function createRaidGame(parent: HTMLElement, opts: RaidGameOptions)
       vig.refresh();
 
       for (const [k, img] of Object.entries(opts.sprites ?? {})) this.textures.addImage(`trap-${k}`, img);
+      if (opts.thief) this.textures.addImage("thief", opts.thief);
       for (const u of opts.units) if (u.art && !this.textures.exists(`art-${u.unitId}`)) this.textures.addImage(`art-${u.unitId}`, u.art);
     }
 
@@ -217,6 +220,7 @@ export async function createRaidGame(parent: HTMLElement, opts: RaidGameOptions)
 
     private makeThief(x: number, y: number) {
       const c = this.add.container(x, y).setDepth(6);
+      if (this.textures.exists("thief")) return c.add([this.add.ellipse(0, 17, 30, 8, 0x000000, 0.3), this.add.image(0, -8, "thief").setDisplaySize(56, 56)]);
       const tail = this.add.container(-12, 6);
       tail.add(this.add.ellipse(0, 0, 22, 10, 0x9ca3af).setStrokeStyle(2, INK).setAngle(-30));
       tail.add(this.add.rectangle(-4, -2, 3, 9, 0x374151).setAngle(-30));
