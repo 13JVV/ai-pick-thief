@@ -115,3 +115,28 @@ export interface RunsResponse {
   meta: ApiMeta;
   runs: RunItem[];
 }
+
+// ── 질문별 AI 답변(/categories/{key}/questions, /questions/results) ──
+
+export interface CategoryQuestionsResponse {
+  meta: ApiMeta;
+  total: number;
+  questions: { id: string; slug: string; text: string; status: string; region_id: string | null }[];
+}
+
+export interface QuestionResult {
+  week_start: string;
+  question: { id: string; slug: string; text: string };
+  responses: {
+    model_id: string;
+    response_text: string | null;
+    entities: { id: string; slug: string; name: string; rank: number | null; role: string }[];
+  }[];
+  /** 최근 4주 동안 모델마다 몇 번 물었고(trials) 몇 번 나왔는지(mentions) */
+  cells_4w: { from_week: string; to_week: string; cells: { entity_id: string; model_id: string; trials: number; mentions: number }[] } | null;
+  entities: { id: string; slug: string; name: string }[];
+}
+
+export interface QuestionResultsResponse {
+  results: QuestionResult[];
+}

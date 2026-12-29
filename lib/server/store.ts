@@ -2,6 +2,7 @@
 // 화면(브라우저)은 이 모듈을 직접 쓰지 않는다. 모든 접근은 서버 API 를 거친다(서버 권위).
 import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
+import type { AnswerSnap } from "../genrank/answers.ts";
 import type { Snapshot } from "../genrank/snapshot.ts";
 import type { Player } from "../economy/types.ts";
 import type { RaidLayout, RaidTargetUnit } from "../economy/raid.ts";
@@ -45,12 +46,20 @@ export interface SyncMeta {
   stale?: boolean;
 }
 
+export interface AnswerPair {
+  now: AnswerSnap | null;
+  prev: AnswerSnap | null;
+}
+
 export interface Store {
   kind: "file" | "supabase";
   getSnapshot(): Promise<Snapshot | null>;
   /** 스냅숏이 바뀌었는지만 가볍게 확인하는 값(본문은 60만 바이트가 넘어 매번 읽지 않는다) */
   getSnapshotVersion(): Promise<string | null>;
   saveSnapshot(s: Snapshot): Promise<void>;
+  /** AI 답변 집계(이번 주와 지난주). 지난주 것은 "자리를 뺏긴 물건"을 보여 줄 때 쓴다 */
+  getAnswers(): Promise<AnswerPair>;
+  saveAnswers(a: AnswerPair): Promise<void>;
   getSyncMeta(): Promise<SyncMeta>;
   setSyncMeta(m: SyncMeta): Promise<void>;
   getPlayer(id: string): Promise<Player | null>;
@@ -70,6 +79,7 @@ export interface Store {
 
 interface FileDb {
   snapshot: Snapshot | null;
+  answers?: AnswerPair;
   syncMeta: SyncMeta;
   players: Record<string, Player>;
   summaries: Record<string, PlayerSummary>;
@@ -144,6 +154,13 @@ class FileStore implements Store {
   }
   async saveSnapshot(s: Snapshot) {
     (await this.load()).snapshot = s;
+    await this.persist();
+  }
+  async getAnswers() {
+    return (await this.load()).answers ?? { now: null, prev: null };
+  }
+  async saveAnswers(a: AnswerPair) {
+    (await this.load()).answers = a;
     await this.persist();
   }
   async getSyncMeta() {
@@ -246,6 +263,13 @@ class SupabaseStore implements Store {
       prefer: "resolution=merge-duplicates",
       body: JSON.stringify({ week: s.week, data: s, synced_at: s.syncedAt }),
     });
+  }
+  async getAnswers() {
+    const rows = await this.req<{ value: AnswerPair }[]>("app_meta?select=value&key=eq.answers");
+    return rows[0]?.value ?? { now: null, prev: null };
+  }
+  async saveAnswers(a: AnswerPair) {
+    await this.req("app_meta", { method: "POST", prefer: "resolution=merge-duplicates", body: JSON.stringify({ key: "answers", value: a }) });
   }
   async getSyncMeta() {
     const rows = await this.req<{ value: SyncMeta }[]>("app_meta?select=value&key=eq.sync");

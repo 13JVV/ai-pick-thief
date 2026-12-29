@@ -69,6 +69,8 @@ export const GENRANK_SITE = "https://www.genrank.com";
 export const genrankCategoryUrl = (key: string) => `${GENRANK_SITE}/ko-kr/c/${key}`;
 export const genrankBrandUrl = (slug: string) => `${GENRANK_SITE}/ko-kr/e/${encodeURIComponent(slug)}`;
 
+export const genrankQuestionUrl = (slug: string) => `${GENRANK_SITE}/ko-kr/q/${encodeURIComponent(slug)}`;
+
 /** 2026-12-20(주 시작일) → "2026-52주" (ISO 주차: 주 시작이 일요일이라 다음 날 기준) */
 export function weekLabel(weekStart: string): string {
   const d = new Date(weekStart + "T00:00:00Z");

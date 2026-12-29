@@ -1,9 +1,10 @@
 // 스냅숏 읽기(메모리 캐시, 60초마다 바뀌었는지만 확인)와 동기화 실행. 게임은 DB에 저장된 주별 스냅숏만 읽는다.
+import { demoAnswers, syncAnswers, type AnswerSnap } from "../genrank/answers.ts";
 import { GenRankClient } from "../genrank/client.ts";
 import { demoSnapshot } from "../genrank/demo.ts";
 import { brandIndex, type BrandSnap, type Snapshot } from "../genrank/snapshot.ts";
-import { syncGenRank, type SyncResult } from "../genrank/sync.ts";
-import { getStore, type SyncMeta } from "./store.ts";
+import { latestCompletedWeek, syncGenRank, type SyncResult } from "../genrank/sync.ts";
+import { getStore, type AnswerPair, type SyncMeta } from "./store.ts";
 
 let cache: { at: number; version: string | null; snap: Snapshot | null; idx: Map<string, BrandSnap> } | null = null;
 
@@ -24,8 +25,47 @@ export async function loadSnapshot(): Promise<{ snap: Snapshot | null; idx: Map<
   return cache;
 }
 
+let answerCache: { at: number; pair: AnswerPair } | null = null;
+
+/** AI 답변 집계. 하루에 한 번도 바뀌지 않으므로 10분 동안 메모리에 둔다 */
+export async function loadAnswers(): Promise<AnswerPair> {
+  if (answerCache && Date.now() - answerCache.at < 600_000) return answerCache.pair;
+  let pair = await getStore().getAnswers();
+  if (!pair.now && demoMode()) {
+    const { snap } = await loadSnapshot();
+    if (snap) pair = { now: demoAnswers(snap), prev: null };
+  }
+  // 아직 집계가 없으면 짧게만 기억해서 동기화가 끝나면 바로 보이게 한다
+  answerCache = { at: pair.now ? Date.now() : Date.now() - 570_000, pair };
+  return pair;
+}
+
 export function clearSnapshotCache() {
   cache = null;
+  answerCache = null;
+}
+
+export interface AnswerSyncResult {
+  status: "updated" | "unchanged" | "skipped";
+  week: string | null;
+  calls: number;
+  errors: string[];
+  answers?: AnswerSnap;
+}
+
+/** 답변 집계 동기화. 순위 동기화와 따로 돌려서 서버 제한 시간을 넘지 않게 한다. 실패하면 지난 집계를 그대로 쓴다 */
+export async function runAnswerSync(opts: { force?: boolean; log?: (s: string) => void } = {}): Promise<AnswerSyncResult> {
+  const store = getStore();
+  const client = new GenRankClient({ log: (i) => opts.log?.(`${i.status} ${i.path.slice(0, 80)} 남은 하루 한도 ${i.quotaRemaining ?? "?"}`) });
+  const week = await latestCompletedWeek(client);
+  const old = await store.getAnswers();
+  if (!week) return { status: "skipped", week, calls: client.calls, errors: ["완료된 주간 수집이 없음"] };
+  if (!opts.force && old.now?.week === week) return { status: "unchanged", week, calls: client.calls, errors: [] };
+  const { answers, errors } = await syncAnswers(client, week);
+  if (!answers) return { status: "skipped", week, calls: client.calls, errors };
+  await store.saveAnswers({ now: answers, prev: old.now && old.now.week < week ? old.now : old.prev });
+  clearSnapshotCache();
+  return { status: "updated", week, calls: client.calls, errors, answers };
 }
 
 export interface DataStatus {
