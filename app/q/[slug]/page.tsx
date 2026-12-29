@@ -85,7 +85,7 @@ export default async function QuestionPage({ params }: Props) {
             이번 주 답 {topic.x.total}개 중 {CHECKS[topic.f.id].ask} 답은 {topic.x.said}개예요.
           </b>{" "}
           {CHECKS[topic.f.id].todo}{" "}
-          <Link href={`/facts#${topic.f.id}`} className="underline underline-offset-4">
+          <Link href={`/facts#${topic.f.id}`} className="-my-3 inline-block px-1 py-3 underline underline-offset-4">
             자세히
           </Link>
         </p>

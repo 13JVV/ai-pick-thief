@@ -125,7 +125,7 @@ function Reveal({ r }: { r: RevealItem }) {
               <GameIcon name="stamp" size={30} />
               이번 주 세트 도장!
             </p>}
-          <p className="mt-3 text-[11px] text-fg/75">{DISCLAIMER}</p>
+          <p className="mt-3 text-[12px] text-fg/75">{DISCLAIMER}</p>
         </div>
       )}
 

@@ -49,7 +49,7 @@ export default async function Tycoon() {
       ) : (
         <section className="mt-5" aria-label="이번 주 카테고리 1위">
           <div className="shop-wall relative rounded-t-lg rounded-b-[14px] pb-2">
-            <div className="awning" aria-hidden />
+            <div className="awning awning-fit" aria-hidden />
             <p className="mt-1 text-center text-[13px] font-bold text-fg/75">이번 주 카테고리 1위, 신화 등급</p>
             <ul className="mt-2 grid grid-cols-3">
               {(show.length ? show : mythics.slice(0, 3)).map(({ c, b }, i) => (

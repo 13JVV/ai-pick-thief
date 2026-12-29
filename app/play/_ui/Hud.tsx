@@ -50,7 +50,7 @@ export function Hud() {
           </span>
         </button>
         {p.shieldUntil > now && (
-          <span className="flex flex-col items-center text-[11px] font-bold leading-3" title="보호막">
+          <span className="flex flex-col items-center text-[12px] font-bold leading-3" title="보호막">
             <GameIcon name="defense" size={26} />
             {fmt.duration(p.shieldUntil - now)}
           </span>
@@ -59,7 +59,7 @@ export function Hud() {
       <div className="mt-1 flex items-center justify-between gap-2">
         <SourceLine weekLabel={snap.weekLabel} className="text-fg/75" demo={snap.source === "demo"} />
         {boostCat && (
-          <span className="flex min-w-0 items-center gap-0.5 text-[11px] font-bold" title={`${boostCat.label} 소문: 수입 ×1.2`}>
+          <span className="flex min-w-0 items-center gap-0.5 text-[12px] font-bold" title={`${boostCat.label} 소문: 수입 ×1.2`}>
             <GameIcon name="horn" size={18} />
             <CategoryIcon category={boostCat.key} color={boostCat.color} size={20} />
             <span className="shrink-0 tabular-nums">×1.2 {Math.max(1, Math.ceil((boost!.until - now) / 60000))}분</span>
@@ -187,14 +187,14 @@ function GoalChip({ p, coins }: { p: PlayerView; coins: number }) {
         if (tab !== g.tab) setTab(g.tab);
         if (g.scrollTo) requestAnimationFrame(() => document.getElementById(g.scrollTo!)?.scrollIntoView({ behavior: "smooth", block: "center" }));
       }}
-      className={`memo mt-1 h-8 w-full gap-1.5 pl-9 pr-5 text-left text-[13px] font-extrabold`}
+      className={`memo mt-1 h-11 w-full gap-1.5 pl-9 pr-5 text-left text-[13px] font-extrabold`}
       style={{ ["--g" as string]: `${Math.round(g.progress * 100)}%` }}
       aria-label={`다음 목표: ${g.text}`}
       data-testid="goal"
     >
-      <GameIcon name={g.icon} size={32} className={`absolute left-0 top-0 -rotate-6 ${hot ? "goal-hop" : ""}`} />
+      <GameIcon name={g.icon} size={32} className={`absolute left-0 top-1.5 -rotate-6 ${hot ? "goal-hop" : ""}`} />
       <span className="min-w-0 flex-1 truncate">{g.text}</span>
-      <span className="shrink-0 text-[11px] text-fg/75">다음 목표</span>
+      <span className="shrink-0 text-[12px] text-fg/75">다음 목표</span>
     </button>
   );
 }

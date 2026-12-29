@@ -114,7 +114,7 @@ function Show({ ev }: { ev: WeeklyShow }) {
         </button>
         <div className="mt-3 space-y-0.5 text-fg/75">
           <SourceLine weekLabel={ev.weekLabel} demo={snap.source === "demo"} />
-          <p className="text-[11px]">{DISCLAIMER}</p>
+          <p className="text-[12px]">{DISCLAIMER}</p>
         </div>
       </div>
     </div>

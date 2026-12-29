@@ -31,7 +31,7 @@ export function BaseGrid() {
             {p.rebirths > 0 && <span className="ml-1.5 text-[12px]">환생 {p.rebirths}</span>}
           </h2>
         </div>
-        <div className="mt-1.5 flex items-center justify-between px-1 text-[11px] font-semibold text-fg/75">
+        <div className="mt-1.5 flex items-center justify-between px-1 text-[12px] font-semibold text-fg/75">
           <span>
             진열대 {p.units.length}/{p.slotCount}칸
           </span>
@@ -76,15 +76,15 @@ export function BaseGrid() {
                   <BrandCharacter category={u.category} name={u.name} color={c?.color} rarity={u.rarity} cosmetic={u.cosmetic} size={50} seed={i} sleepy={!u.inSnapshot} animate={u.inSnapshot} />
                 </span>
                 <span className="pedestal" style={rare ? { ["--rim" as string]: RARITY[u.rarity].color } : undefined} />
-                <span className="name-plate mt-0.5 line-clamp-1 w-full rounded px-0.5 text-[11px] font-bold leading-[14px]">{u.name}</span>
-                <span className="text-[11px] font-black leading-3 text-good tabular-nums">+{fmt.rate(u.income)}/초</span>
+                <span className="name-plate mt-0.5 line-clamp-1 w-full rounded px-0.5 text-[12px] font-bold leading-[14px]">{u.name}</span>
+                <span className="text-[12px] font-black leading-3 text-good tabular-nums">+{fmt.rate(u.income)}/초</span>
               </button>
             );
           })}
         </div>
       </div>
       {p.units.length <= 2 && (
-        <p className="mt-1.5 text-[11px] text-fg/75">브랜드를 누르면 AI 6곳의 추천 수와 8주 순위를 볼 수 있어요. 금고 {ECONOMY.vaultSlots}칸은 털리지 않아요.</p>
+        <p className="mt-1.5 text-[12px] text-fg/75">브랜드를 누르면 AI 6곳의 추천 수와 8주 순위를 볼 수 있어요. 금고 {ECONOMY.vaultSlots}칸은 털리지 않아요.</p>
       )}
     </section>
   );

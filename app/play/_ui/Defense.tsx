@@ -164,7 +164,7 @@ export function DefenseTab() {
             {/* 도둑이 드나드는 문 */}
             <span className="absolute bottom-0 flex h-[10.5%] w-[37%] -translate-x-1/2 items-center justify-center gap-1 rounded-t-[8px] bg-mint text-[12px] font-black text-ink shadow-[0_0_0_2px_var(--outline)]" style={{ left: pct(MAP.entrance.x, MAP.cols) }}>
               {rules.lockMs > 0 ? <DefenseSprite type="lockDoor" size={20} /> : <GameIcon name="raid" size={22} />}
-              {rules.lockMs > 0 ? `${rules.lockMs / 1000}초 잠김` : "입구·출구"}
+              {rules.lockMs > 0 ? `${rules.lockMs / 1000}초 잠김` : "입구와 출구"}
             </span>
           </div>
         </div>

@@ -53,7 +53,7 @@ export function ShelfView({ shelf, no, onSteal, exclude }: { shelf: Shelf; no?: 
 
   return (
     <div ref={box} className="kiosk" data-testid="shelf">
-      <div className="awning" aria-hidden />
+      <div className="awning awning-fit" aria-hidden />
       <div className="flex items-end justify-between gap-2 px-2.5 pt-1.5">
         <h2 className="title text-[22px] leading-none">
           {no ? <span className="mr-1.5 text-hl">{no}</span> : null}

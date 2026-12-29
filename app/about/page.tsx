@@ -6,25 +6,35 @@ import { dataStatus } from "@/lib/server/snapshot-service";
 
 export const dynamic = "force-dynamic";
 
-export const metadata = { title: "데이터·출처 안내 | AI 픽 도둑" };
+export const metadata = { title: "데이터와 AI 도구 안내 | AI 픽 도둑", description: "AI 픽 도둑이 GenRank 데이터를 어떻게 세고 규칙으로 바꾸는지, 개발에 어떤 AI 도구를 썼는지 안내합니다.", alternates: { canonical: "/about" } };
 
 export default async function About() {
   const status = await dataStatus();
   return (
     <main className="mx-auto max-w-md px-5 py-8 text-fg/75">
-      <Link href="/" className="text-sm underline">
-        ← 처음으로
+      <Link href="/" className="inline-flex min-h-11 items-center text-sm underline">
+        처음으로
       </Link>
-      <h1 className="mt-4 text-2xl font-black text-fg">데이터 사용·출처 안내</h1>
+      <h1 className="mt-4 text-2xl font-black text-fg">데이터와 AI 도구 안내</h1>
       <SourceLine weekLabel={status.weekLabel} className="mt-2 text-fg/75" demo={status.source === "demo"} />
 
       <section className="mt-6 space-y-2 text-[15px] leading-relaxed">
         <h2 className="text-lg font-bold text-fg">어떤 데이터를 쓰나요?</h2>
         <p>
-          <a className="underline" href="https://www.genrank.com/ko-kr" target="_blank" rel="noopener">
+          <a className="-my-3.5 inline-block py-3.5 underline" href="https://www.genrank.com/ko-kr" target="_blank" rel="noopener">
             GenRank.com
           </a>
-          은 AI 서비스 6곳({AI_SERVICES.map((a) => a.label).join(", ")})에 매주 같은 질문을 하고, 답에 나온 브랜드로 순위를 만듭니다. 이 게임은 GenRank API로 주 1회 받은 순위를 서버에 저장해 게임 규칙으로 씁니다.
+          은 AI 서비스 6곳({AI_SERVICES.map((a) => a.label).join(", ")})에 매주 같은 질문을 하고, 답에 나온 브랜드로 순위를 만듭니다. 이 게임은 GenRank API로 주 1회 받은 순위와 답을 서버에서 세어 저장하고, 화면은 저장된 숫자만 읽습니다.
+        </p>
+        <p>
+          <b>모임 털이</b>는 최근 4주 답에서 물건이 몇 번 나왔는지 셉니다. 절반 이상 나오면 대세 픽, 한 번만 나오면 숨은 픽입니다. 빠진 정보를 세는 방법과 근거 질문은{" "}
+          <Link href="/facts" className="-my-3.5 inline-block py-3.5 underline">
+            이번 주 발견
+          </Link>
+          에 적었습니다. 답변 원문은 저장하지 않습니다.
+        </p>
+        <p>
+          <b>내 가게</b>는 카테고리 순위를 규칙으로 씁니다.
         </p>
         <ul className="list-disc space-y-1 pl-5">
           <li>등급 = 이번 주 순위 (1위 신화, 2~3위 전설, 4~10위 에픽, 11~30위 레어, 그 아래 일반)</li>
@@ -53,7 +63,7 @@ export default async function About() {
         <ul className="mt-2 grid grid-cols-2 gap-1 text-sm">
           {GAME_CATEGORIES.map((c) => (
             <li key={c.key}>
-              <a className="flex items-center gap-1.5 underline underline-offset-2" href={genrankCategoryUrl(c.key)} target="_blank" rel="noopener">
+              <a className="flex min-h-11 items-center gap-1.5 underline underline-offset-2" href={genrankCategoryUrl(c.key)} target="_blank" rel="noopener">
                 <CategoryIcon category={c.key} color={c.color} size={30} />
                 {c.label}
               </a>
@@ -68,9 +78,9 @@ export default async function About() {
           방향, 데이터 사용 원칙, 보안 규칙은 개발자가 정했습니다. 기획안 초안 작성과 수치 검토, 코드 작성과 테스트에는 AI를 썼고, 코드는 Anthropic의 Claude Code로 만들었습니다. 자세한 범위는 저장소 README에 적었습니다.
         </p>
         <h2 className="pt-2 text-lg font-bold text-fg">에셋 출처</h2>
-        <p>캐릭터, 아이콘, 제목 글자는 모두 SVG로 직접 그렸습니다. 다만 공유 글에 들어가는 색 네모 같은 기호는 기기의 이모지입니다. 효과음은 Web Audio로 직접 합성해 외부 음원이 없습니다. 브랜드 로고는 쓰지 않습니다.</p>
+        <p>캐릭터, 아이콘, 내 가게의 제목 글자는 모두 SVG로 직접 그렸습니다. 글꼴은 Pretendard와 Bagel Fat One(둘 다 SIL Open Font License)입니다. 효과음은 Web Audio로 직접 합성해 외부 음원이 없습니다. 브랜드 로고는 쓰지 않습니다.</p>
         <h2 className="pt-2 text-lg font-bold text-fg">개인정보</h2>
-        <p>가입 없이 익명으로 시작하며, 기기에 플레이어 식별 쿠키 하나만 저장합니다. 닉네임 외 개인정보를 받지 않고, 채팅·결제·광고가 없습니다.</p>
+        <p>가입 없이 익명으로 시작하며, 기기에 플레이어 식별 쿠키 하나만 저장합니다. 닉네임 외 개인정보를 받지 않고, 채팅, 결제, 광고가 없습니다.</p>
       </section>
     </main>
   );

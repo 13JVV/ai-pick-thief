@@ -80,8 +80,8 @@ export function RaidTab() {
                   ))}
                 </span>
               )}
-              <span className="mt-1.5 line-clamp-2 min-h-8 text-[11px] font-semibold leading-4">{a.top.map((t) => `${RARITY[t.rarity].label} ${t.name}`).join(", ")}</span>
-              {next?.aiId === a.aiId && <span className="stamp-tag absolute -right-2 -top-2 rotate-6 px-1.5 text-[11px] font-black leading-5">다음 상대</span>}
+              <span className="mt-1.5 line-clamp-2 min-h-8 text-[12px] font-semibold leading-4">{a.top.map((t) => `${RARITY[t.rarity].label} ${t.name}`).join(", ")}</span>
+              {next?.aiId === a.aiId && <span className="stamp-tag absolute -right-2 -top-2 rotate-6 px-1.5 text-[12px] font-black leading-5">다음 상대</span>}
             </button>
           ))}
         </div>

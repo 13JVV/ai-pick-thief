@@ -86,7 +86,7 @@ export function Game({ raidTarget, bagCode }: { raidTarget?: string; bagCode?: s
           {slow && (
             <p className="mt-3 text-[13px] text-fg/75">
               응답이 느려요. 조금만 기다려 주세요.{" "}
-              <button onClick={() => init()} className="underline">
+              <button onClick={() => init()} className="min-h-11 px-2 underline">
                 다시 시도
               </button>
             </p>

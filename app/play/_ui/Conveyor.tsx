@@ -137,17 +137,17 @@ export function Conveyor() {
             >
               {it.redCarpet && <span className="spotlight pointer-events-none absolute -inset-x-2 -top-2 bottom-0" aria-hidden />}
               {!bought && p.weekSet.keys.includes(it.brandKey) && !p.weekSet.got.includes(it.brandKey) && (
-                <span className="stamp-tag absolute -right-0.5 bottom-[52px] z-10 rotate-12 px-1 text-[11px] font-black leading-4" title="이번 주 세트 브랜드">
+                <span className="stamp-tag absolute -right-0.5 bottom-[52px] z-10 rotate-12 px-1 text-[12px] font-black leading-4" title="이번 주 세트 브랜드">
                   세트
                 </span>
               )}
               <span className="relative flex items-center gap-0.5">
-                <RarityBadge rarity={b.rarity} className="!text-[11px] !leading-4" />
+                <RarityBadge rarity={b.rarity} className="!text-[12px] !leading-4" />
                 {b.traits.map((t) => (
                   <TraitIcon key={t} trait={t} size={17} title={TRAIT[t].label} />
                 ))}
               </span>
-              <span className="relative mt-0.5 line-clamp-2 h-[26px] w-[68px] text-[11px] font-bold leading-[13px]">{b.name}</span>
+              <span className="relative mt-0.5 line-clamp-2 h-[26px] w-[68px] text-[12px] font-bold leading-[13px]">{b.name}</span>
               <span
                 className={`price-tag relative mt-0.5 inline-flex items-center gap-0.5 rounded-[3px] border-[1.5px] border-[var(--outline)] px-1.5 text-[12px] font-black tabular-nums leading-5 ${
                   bought ? "bg-btn text-fg/75" : free ? "bg-mint text-ink" : afford ? "bg-gold text-ink" : "bg-well text-fg/75"

@@ -226,7 +226,7 @@ export function MascotDefs() {
 export function RarityBadge({ rarity, className = "" }: { rarity: Rarity; className?: string }) {
   return (
     <span
-      className={`rarity-tag inline-flex items-center px-1.5 text-[11px] font-black leading-4 text-white ${rarity === "mythic" ? "rarity-mythic" : ""} ${className}`}
+      className={`rarity-tag inline-flex items-center px-1.5 text-[12px] font-black leading-4 text-white ${rarity === "mythic" ? "rarity-mythic" : ""} ${className}`}
       style={{ background: rarity === "mythic" ? undefined : RARITY[rarity].color }}
     >
       {RARITY[rarity].label}

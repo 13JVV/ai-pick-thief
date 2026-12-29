@@ -42,7 +42,7 @@ export default async function BasePage({ params }: Props) {
         )}
       </p>
       <div className="shop-wall mt-6 rounded-t-lg rounded-b-[14px] pb-3">
-        <div className="awning" aria-hidden />
+        <div className="awning awning-fit" aria-hidden />
       <ul className="mt-3 grid grid-cols-3 gap-y-4">
         {base.top.map((u, i) => {
           const c = cat(u.category);
@@ -53,7 +53,7 @@ export default async function BasePage({ params }: Props) {
               </span>
               <span className="pedestal" />
               <span className="mt-2 line-clamp-1 text-[13px] font-bold">{u.name}</span>
-              <span className="text-[11px] text-fg/75">{c?.label}</span>
+              <span className="text-[12px] text-fg/75">{c?.label}</span>
               <span className="mt-0.5 flex items-center gap-0.5">
                 <RarityBadge rarity={u.rarity} />
                 {u.traits.map((t) => (

@@ -35,5 +35,5 @@ export function RivalFace({ color, difficulty, size = 40 }: { color: string; dif
 }
 
 export function AiBadge() {
-  return <span className="shrink-0 rounded bg-info px-1 text-[10px] font-black leading-4 text-ink">AI</span>;
+  return <span className="shrink-0 rounded bg-info px-1 text-[12px] font-black leading-4 text-ink">AI</span>;
 }

@@ -68,7 +68,7 @@ export function Heist({ gathering, shelves, week }: { gathering: string; shelves
                   data-full={!!x || undefined}
                 >
                   {x ? <BrandCharacter category={x.ask.cat} name={x.g.name} color={GAME_CATEGORIES.find((c) => c.key === x.ask.cat)?.color} rarity="common" size={38} /> : <span className="title text-[17px] opacity-50">{i + 1}</span>}
-                  <span className="w-full truncate text-[11px] font-bold">{x ? x.g.name : s.label}</span>
+                  <span className="w-full truncate font-bold tracking-tight">{x ? x.g.name : s.label}</span>
                 </button>
               </li>
             );

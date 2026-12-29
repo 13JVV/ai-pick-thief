@@ -63,7 +63,7 @@ export default async function FactsPage() {
               </div>
               <p className="mt-2 text-[15px] leading-relaxed">
                 {CHECKS[t.id].todo}{" "}
-                <a href={CHECKS[t.id].url} target="_blank" rel="noopener" className="font-bold underline underline-offset-4">
+                <a href={CHECKS[t.id].url} target="_blank" rel="noopener" className="-my-3 inline-block py-3 font-bold underline underline-offset-4">
                   {CHECKS[t.id].site}
                 </a>
               </p>

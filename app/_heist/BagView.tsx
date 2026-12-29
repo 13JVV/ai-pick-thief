@@ -150,18 +150,18 @@ export function BagView({ bag, shelves, demo }: { bag: Bag; shelves: Shelf[]; de
         </Link>
       </div>
       {!demo && (
-        <p className="mt-3 text-[12px] leading-relaxed text-fg/75">
-          근거 질문:{" "}
-          {[...new Map(bag.items.map((i) => [i.q.slug, i.q])).values()].map((q, k) => (
-            <span key={q.slug}>
-              {k ? ", " : ""}
-              <a href={genrankQuestionUrl(q.slug)} target="_blank" rel="noopener" className="underline underline-offset-2">
-                {q.text}
-              </a>
-            </span>
-          ))}{" "}
-          (GenRank.com)
-        </p>
+        <details className="mt-3 text-[14px]">
+          <summary className="flex min-h-11 cursor-pointer items-center font-bold text-hl underline underline-offset-4">GenRank에서 AI에 물은 질문 보기</summary>
+          <ul>
+            {[...new Map(bag.items.map((i) => [i.q.slug, i.q])).values()].map((q) => (
+              <li key={q.slug}>
+                <a href={genrankQuestionUrl(q.slug)} target="_blank" rel="noopener" className="flex min-h-11 items-center underline underline-offset-4">
+                  {q.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </details>
       )}
     </>
   );

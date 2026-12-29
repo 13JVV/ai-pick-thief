@@ -107,7 +107,7 @@ export function BrandCard() {
             })}
           </ul>
           {snap.matrixWindow && (
-            <p className="mt-1 text-[11px] text-fg/75">
+            <p className="mt-1 text-[12px] text-fg/75">
               {snap.matrixWindow.from} ~ {snap.matrixWindow.to} 4주 합계
             </p>
           )}
@@ -164,7 +164,7 @@ export function BrandCard() {
           </a>
         )}
       </div>
-      <p className="mt-2 text-[11px] leading-snug text-fg/75">
+      <p className="mt-2 text-[12px] leading-snug text-fg/75">
         {snap.weekLabel}, 출처: GenRank.com. {DISCLAIMER} {GAME_VALUE_NOTE}
       </p>
     </Modal>

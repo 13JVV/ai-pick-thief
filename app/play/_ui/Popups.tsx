@@ -25,7 +25,7 @@ export function OfflinePopup() {
             <CoinIcon size={34} />
             <span className="flex-1">
               <b>{fmt.coins(r.coins)}코인</b> 벌었어요
-              <span className="block text-[11px] text-fg/75">오프라인 수입은 최대 2시간, 50% 효율</span>
+              <span className="block text-[12px] text-fg/75">오프라인 수입은 최대 2시간, 50% 효율</span>
             </span>
           </li>
         )}
@@ -94,7 +94,7 @@ export function TutorialBar() {
   let text: string | null = null;
   let action: { label: string; run: () => void } | null = null;
   if (step === 0) {
-    text = "컨베이어에 흐르는 브랜드를 하나 눌러 보세요. 첫 일반·레어 브랜드는 무료예요!";
+    text = "컨베이어에 흐르는 브랜드를 하나 눌러 보세요. 첫 일반, 레어 브랜드는 무료예요!";
     if (tab !== "base") action = { label: "기지로", run: () => setTab("base") };
   } else if (step === 1 || step === 2) {
     if (tab !== "raid") {

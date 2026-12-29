@@ -4,6 +4,7 @@ import { CategoryIcon, GameIcon } from "@/app/_components/GameIcon";
 import { NoData, SiteFoot, SiteHead } from "@/app/_components/Site";
 import { SourceLine } from "@/app/_components/Source";
 import { GATHERINGS, buildShelves, weekCode, type Gathering } from "@/lib/bag";
+import { GAME_CATEGORIES } from "@/lib/genrank/config";
 import { buildFacts } from "@/lib/facts";
 import { loadAnswers } from "@/lib/server/snapshot-service";
 import { Heist } from "./Heist";
@@ -37,7 +38,7 @@ export async function HeistPage({ gathering: g }: { gathering: Gathering }) {
           <ul className="mt-3 space-y-3">
             {facts.topics.slice(0, 3).map((f) => (
               <li key={f.id}>
-                <Link href={`/facts#${f.id}`} className="flex items-center gap-3">
+                <Link href={`/facts#${f.id}`} className="flex min-h-12 items-center gap-3">
                   <span className="big-n" aria-hidden>
                     {f.said}
                     <small>/{f.total}</small>
@@ -81,7 +82,7 @@ export async function HeistPage({ gathering: g }: { gathering: Gathering }) {
             {[...new Map(shelves.flatMap((s) => s.asks).map((a) => [a.slug, a])).values()].map((a) => (
               <li key={a.slug}>
                 <Link href={`/q/${a.slug}`} className="flex min-h-13 items-center gap-1.5 text-[13px] font-semibold leading-tight underline decoration-line underline-offset-4">
-                  <CategoryIcon category={a.cat} size={32} />
+                  <CategoryIcon category={a.cat} color={GAME_CATEGORIES.find((c) => c.key === a.cat)?.color} size={32} />
                   {a.text}
                 </Link>
               </li>

@@ -40,6 +40,7 @@ export default async function BrandPage({ params }: Props) {
   const demo = snap?.source === "demo";
   const find = findUrl(cat, p.name);
   const ment = p.ranks[0]?.b.mentions;
+  const most = Math.max(1, ...Object.values(ment ?? {}));
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col px-4 pb-8 pt-1 text-fg">
       <SiteHead />
@@ -68,7 +69,7 @@ export default async function BrandPage({ params }: Props) {
                 <li key={a.id} className="grid grid-cols-[112px_1fr_44px] items-center gap-2 text-[14px]">
                   <span>{a.label}</span>
                   <span className="bar" aria-hidden>
-                    <i style={{ width: `${Math.min(100, (n / (p.ranks[0].b.trials ?? 32)) * 100)}%` }} />
+                    <i style={{ width: `${(n / most) * 100}%` }} />
                   </span>
                   <span className="text-right font-bold tabular-nums">{n}번</span>
                 </li>

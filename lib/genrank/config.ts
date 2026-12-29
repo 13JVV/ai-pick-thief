@@ -52,7 +52,7 @@ export function aiIdForModel(modelId: string): string | null {
 }
 
 export const CITATION_TYPE_LABEL: Record<string, string> = {
-  portal: "포털·블로그",
+  portal: "포털과 블로그",
   social: "소셜미디어",
   community: "커뮤니티",
   directory: "디렉터리",

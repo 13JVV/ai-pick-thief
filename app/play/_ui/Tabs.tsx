@@ -42,14 +42,14 @@ export function DexTab() {
               <button className="flex w-full items-center gap-2.5 px-2.5 py-2 text-left" onClick={() => setOpen(open === c.key ? null : c.key)} aria-expanded={open === c.key}>
                 <CategoryIcon category={c.key} color={c.color} size={44} />
                 <span className="min-w-0 flex-1">
-                  <b className="font-black">{c.label}</b> {tier > 0 && <span className="stamp-tag px-1 text-[11px] font-black">×{tierMult(tier)}</span>}
+                  <b className="font-black">{c.label}</b> {tier > 0 && <span className="stamp-tag px-1 text-[12px] font-black">×{tierMult(tier)}</span>}
                   <span className="gauge relative mt-1 block h-3">
                     <span style={{ width: `${(got / Math.max(1, top.length)) * 100}%` }} />
                     {ECONOMY.collectionTiers.slice(0, -1).map((t) => (
                       <span key={t.need} className="absolute inset-y-0 !h-auto w-0.5 !bg-[var(--outline)] !bg-none" style={{ left: `${(t.need / ECONOMY.collectionTopN) * 100}%` }} />
                     ))}
                   </span>
-                  <span className="mt-0.5 block text-[11px] text-fg/75">{next ? `${Math.max(1, next.need - got)}개 더 모으면 수입 ×${next.mult}` : "완성! 가장 높은 배수예요"}</span>
+                  <span className="mt-0.5 block text-[12px] text-fg/75">{next ? `${Math.max(1, next.need - got)}개 더 모으면 수입 ×${next.mult}` : "완성! 가장 높은 배수예요"}</span>
                 </span>
                 <span className="text-[15px] font-black tabular-nums">
                   {got}/{top.length}
@@ -66,8 +66,8 @@ export function DexTab() {
                           <span className={has ? "" : "opacity-30 grayscale"}>
                             <BrandCharacter category={c.key} name={b.name} color={c.color} rarity={b.rarity} size={36} seed={i} />
                           </span>
-                          <span className="text-[10px] font-bold">{b.rank}위</span>
-                          <span className="line-clamp-1 w-full text-[10px] leading-3">{b.name}</span>
+                          <span className="text-[12px] font-bold">{b.rank}위</span>
+                          <span className="line-clamp-1 w-full text-[12px] leading-3">{b.name}</span>
                         </button>
                       );
                     })}
@@ -121,15 +121,15 @@ function WeekSetAlbum() {
               <span style={has ? undefined : { filter: "var(--silhouette)", opacity: 0.4 }}>
                 <BrandCharacter category={b.category} name={b.name} rarity={b.rarity} size={44} seed={i} />
               </span>
-              <span className="mt-0.5 line-clamp-2 h-[24px] w-full text-[11px] font-bold leading-3">{b.name}</span>
-              <span className="mt-0.5 text-[11px] font-black leading-3" style={{ color: has ? RARITY[b.rarity].color : undefined }}>
+              <span className="mt-0.5 line-clamp-2 h-[24px] w-full text-[12px] font-bold leading-3">{b.name}</span>
+              <span className="mt-0.5 text-[12px] font-black leading-3" style={{ color: has ? RARITY[b.rarity].color : undefined }}>
                 {RARITY[b.rarity].label}
               </span>
             </button>
           );
         })}
       </div>
-      <p className={`mt-2 text-[11px] ${set.done ? "" : "text-fg/75"}`}>놓쳐도 괜찮아요. GenRank 순위가 바뀌는 다음 주에 새 세트가 나와요.</p>
+      <p className={`mt-2 text-[12px] ${set.done ? "" : "text-fg/75"}`}>놓쳐도 괜찮아요. GenRank 순위가 바뀌는 다음 주에 새 세트가 나와요.</p>
     </div>
   );
 }
@@ -224,7 +224,7 @@ export function RankTab() {
           ))}
         </ol>
       )}
-      <p className="mt-3 text-[11px] text-fg/75">AI 표시는 게임이 정한 목표 점수를 가진 가상 경쟁자예요. 실제 AI 서비스가 플레이하는 것이 아니에요.</p>
+      <p className="mt-3 text-[12px] text-fg/75">AI 표시는 게임이 정한 목표 점수를 가진 가상 경쟁자예요. 실제 AI 서비스가 플레이하는 것이 아니에요.</p>
     </section>
   );
 }
@@ -374,7 +374,7 @@ function OddsPanel() {
         컨베이어 확률 보기</summary>
       <table className="mt-2 w-full text-[13px] tabular-nums">
         <thead>
-          <tr className="text-[11px] text-fg/75">
+          <tr className="text-[12px] text-fg/75">
             <th className="pb-1 text-left font-semibold">등급</th>
             <th className="pb-1 text-right font-semibold">평소</th>
             <th className="pb-1 text-right font-semibold">신화 {CONVEYOR.mythicBoostMult}배 시간</th>
