@@ -24,11 +24,13 @@ export async function startFakeSupabase(port = 0) {
     const filters = [...url.searchParams].filter(([k]) => !["select", "order", "limit"].includes(k));
     const match = (r: Row) =>
       filters.every(([k, v]) => {
-        const [col, field] = k.split("->>");
-        const val = field ? (r[col] as Row)[field] : r[col];
+        // a->>b 는 글자, a->b 는 숫자 그대로 견준다
+        const [col, field] = k.split(/->>?/);
+        const num = k.includes("->") && !k.includes("->>");
+        const val = field ? (r[col] as Row | null)?.[field] : r[col];
         const [op, ...rest] = v.split(".");
         const want = rest.join(".");
-        return op === "eq" ? String(val) === want : op === "lt" ? String(val) < want : false;
+        return op === "eq" ? String(val) === want : op === "lt" ? (num ? typeof val === "number" && val < Number(want) : String(val) < want) : op === "like" ? String(val).startsWith(want.replace("*", "")) : false;
       });
     const body = raw ? (JSON.parse(raw) as Row) : {};
     if (INTS.some((c) => c in body && !Number.isInteger(body[c]))) return send(400, { code: "22P02" });
@@ -41,11 +43,13 @@ export async function startFakeSupabase(port = 0) {
     }
     if (req.method === "POST") {
       const i = rows.findIndex((r) => r[PK[name]] === body[PK[name]]);
-      if (i >= 0 && !String(req.headers.prefer).includes("merge-duplicates")) return send(409, { code: "23505", message: "players_pkey" });
+      const prefer = String(req.headers.prefer);
+      if (i >= 0 && prefer.includes("ignore-duplicates")) return send(200, []);
+      if (i >= 0 && !prefer.includes("merge-duplicates")) return send(409, { code: "23505", message: "players_pkey" });
       if (name === "players" && rows.some((r) => r.nickname === body.nickname && r.id !== body.id)) return send(409, { code: "23505", message: "players_nickname_key" });
       if (i >= 0) rows[i] = { ...rows[i], ...body };
       else rows.push(body);
-      return send(201);
+      return prefer.includes("return=representation") ? send(201, [project(body)]) : send(201);
     }
     const hit = rows.filter(match);
     if (req.method === "DELETE") {

@@ -16,6 +16,11 @@ function sign(id: string) {
   return createHmac("sha256", secret()).update(id).digest("base64url");
 }
 
+/** 되돌릴 수 없는 표시. 파티에서 선물 이름 대신 이것만 저장해 견준다 */
+export function mark(text: string) {
+  return createHmac("sha256", secret()).update(`mark:${text}`).digest("base64url").slice(0, 22);
+}
+
 export function newPlayerId() {
   return randomBytes(12).toString("base64url");
 }

@@ -5,6 +5,7 @@ import { join, resolve } from "node:path";
 import type { AnswerSnap } from "../genrank/answers.ts";
 import type { Snapshot } from "../genrank/snapshot.ts";
 import type { Player } from "../economy/types.ts";
+import type { Party } from "../party.ts";
 import type { RaidLayout, RaidTargetUnit } from "../economy/raid.ts";
 
 export interface PlayerSummary {
@@ -73,6 +74,11 @@ export interface Store {
   finishRaid(r: RaidRecord): Promise<boolean>;
   /** 이 시각 전에 시작한 털이 기록을 지운다 */
   pruneRaids(before: number): Promise<void>;
+  getParty(id: string): Promise<Party | null>;
+  /** v 가 읽었을 때와 같을 때만 저장한다(여럿이 동시에 초인종을 눌러도 앞사람 기록이 지워지지 않게). 새 파티는 expected 가 null */
+  saveParty(p: Party, expected: number | null): Promise<boolean>;
+  /** 보관 기간이 지난 파티를 지운다 */
+  pruneParties(now: number): Promise<void>;
 }
 
 // ───────────── 로컬 파일 저장소 (개발·테스트용) ─────────────
@@ -84,6 +90,7 @@ interface FileDb {
   players: Record<string, Player>;
   summaries: Record<string, PlayerSummary>;
   raids: Record<string, RaidRecord>;
+  parties?: Record<string, Party>;
 }
 
 class FileStore implements Store {
@@ -213,6 +220,24 @@ class FileStore implements Store {
     for (const [k, v] of Object.entries(db.raids)) if (v.startedAt < before) delete db.raids[k];
     await this.persist();
   }
+  async getParty(id: string) {
+    const p = (await this.load()).parties?.[id];
+    return p ? structuredClone(p) : null;
+  }
+  async saveParty(p: Party, expected: number | null) {
+    const db = await this.load();
+    db.parties ??= {};
+    const cur = db.parties[p.id];
+    if (expected === null ? !!cur : cur?.v !== expected) return false;
+    db.parties[p.id] = structuredClone({ ...p, v: (expected ?? -1) + 1 });
+    await this.persist();
+    return true;
+  }
+  async pruneParties(now: number) {
+    const db = await this.load();
+    for (const [k, p] of Object.entries(db.parties ?? {})) if (p.until < now) delete db.parties![k];
+    await this.persist();
+  }
 }
 
 // ───────────── Supabase 저장소 (배포용) ─────────────
@@ -336,6 +361,27 @@ class SupabaseStore implements Store {
   }
   async pruneRaids(before: number) {
     await this.req(`raids?started_at=lt.${encodeURIComponent(new Date(before).toISOString())}`, { method: "DELETE" });
+  }
+  // 파티는 app_meta 에 party:번호 로 둔다(작고, 번호로만 찾고, 한 달 뒤 지운다)
+  async getParty(id: string) {
+    const rows = await this.req<{ value: Party }[]>(`app_meta?select=value&key=eq.${encodeURIComponent(`party:${id}`)}`);
+    return rows[0]?.value ?? null;
+  }
+  async saveParty(p: Party, expected: number | null) {
+    const row = { key: `party:${p.id}`, value: { ...p, v: (expected ?? -1) + 1 } };
+    if (expected === null) {
+      const rows = await this.req<unknown[]>("app_meta?select=key", { method: "POST", prefer: "resolution=ignore-duplicates,return=representation", body: JSON.stringify(row) });
+      return rows.length > 0;
+    }
+    const rows = await this.req<unknown[]>(`app_meta?key=eq.${encodeURIComponent(row.key)}&value->>v=eq.${expected}&select=key`, {
+      method: "PATCH",
+      prefer: "return=representation",
+      body: JSON.stringify({ value: row.value }),
+    });
+    return rows.length > 0;
+  }
+  async pruneParties(now: number) {
+    await this.req(`app_meta?key=like.party:*&value->until=lt.${now}`, { method: "DELETE" });
   }
 }
 

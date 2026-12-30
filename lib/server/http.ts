@@ -28,6 +28,21 @@ export async function ensurePlayer(): Promise<string> {
   return newId;
 }
 
+const GUEST = "apt_guest";
+
+/** 파티 손님 번호. 게임 플레이어와 따로 둔다(파티에 왔다고 가게가 생기지 않게) */
+export async function guestId(): Promise<string | null> {
+  return decodeSession((await cookies()).get(GUEST)?.value);
+}
+
+export async function ensureGuest(): Promise<string> {
+  const old = await guestId();
+  if (old) return old;
+  const id = newPlayerId();
+  (await cookies()).set(GUEST, encodeSession(id), { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: COOKIE_MAX_AGE });
+  return id;
+}
+
 export async function requirePlayer(): Promise<string> {
   const id = await sessionId();
   if (!id) throw new GameError("no_session", "세션이 끝났어요. 새로고침해 주세요", 401);
@@ -41,7 +56,7 @@ export function ok(data: unknown, init?: ResponseInit) {
 export function fail(e: unknown) {
   if (e instanceof GameError) return NextResponse.json({ error: e.message, code: e.code }, { status: e.status });
   console.error(e);
-  return NextResponse.json({ error: "서버에 문제가 생겼어요. 코인은 그대로예요. 잠시 후 다시 시도해 주세요", code: "server" }, { status: 500 });
+  return NextResponse.json({ error: "서버에 문제가 생겼어요. 저장된 것은 그대로예요. 잠시 후 다시 시도해 주세요", code: "server" }, { status: 500 });
 }
 
 export async function handle(fn: () => Promise<unknown>) {
