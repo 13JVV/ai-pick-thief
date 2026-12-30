@@ -1,9 +1,11 @@
 // 몰래 떠보기: AI가 맨 앞에 추천한 선물들 사이에 내 후보를 숨긴다. 받을 사람은 덜 아까운 것부터 도둑에게 내주고,
-// 보낸 사람만 내 후보가 몇 번째까지 남았는지 본다.
+// 숨긴 사람만 내 후보가 몇 번째까지 남았는지 본다.
 import { josa } from "./client/format.ts";
-import { GIFTS, plain, sameGift, topBox, type GiftAsk } from "./gift.ts";
+import { GIFTS, oneSpelling, plain, sameGift, topBox, type GiftAsk } from "./gift.ts";
 
 export const SIZE = 6;
+/** 함께 숨길 수 있는 사람. AI 추천이 적어도 두 개는 남아야 숨을 곳이 있다 */
+export const MAX_GIVERS = 3;
 const KEEP_DAYS = 14;
 
 export const PEOPLE = ["엄마", "아빠", "친구"] as const;
@@ -31,11 +33,12 @@ export const ARTS = {
   flower: ["꽃", "화분", "난초"],
   jewel: ["목걸이", "반지", "귀걸이", "팔찌", "시계"],
   bag: ["가방", "백팩", "핸드백", "크로스백", "에코백"],
-  bread: ["빵", "케이크", "쿠키", "과자", "도넛"],
+  bread: ["빵", "소보로", "케이크", "쿠키", "과자", "도넛"],
   chocolate: ["초콜릿", "초콜렛"],
   sweets: ["양갱", "화과자", "한과", "약과", "떡"],
   coffee: ["드립백", "커피", "원두"],
   tea: ["티백", "녹차", "홍차", "차세트", "차선물"],
+  toy: ["장난감", "레고", "인형", "블록"],
   gadget: ["이어폰", "헤드폰", "스피커", "태블릿", "드론", "카메라", "가습기", "청소기", "드라이기", "면도기"],
   book: ["책", "소설", "만화"],
 } as const satisfies Record<string, readonly string[]>;
@@ -43,7 +46,7 @@ export type Art = keyof typeof ARTS;
 
 export const ART_NAME: Record<Art, string> = {
   envelope: "봉투", wallet: "지갑", ginseng: "건강식품", tumbler: "컵", scarf: "목도리", socks: "양말", clothes: "옷", shoes: "신발", cream: "화장품", massager: "안마기",
-  flower: "꽃", jewel: "장신구", bag: "가방", bread: "빵", chocolate: "초콜릿", sweets: "전통 간식", coffee: "커피", tea: "차", gadget: "전자 제품", book: "책",
+  flower: "꽃", jewel: "장신구", bag: "가방", bread: "빵", chocolate: "초콜릿", sweets: "전통 간식", coffee: "커피", tea: "차", toy: "장난감", gadget: "전자 제품", book: "책",
 };
 
 /** 적은 글에 맞는 그림. 못 알아채면 null 이고, 보낸 사람이 직접 고른다(혼자 다른 그림이면 들키기 때문이다) */
@@ -52,29 +55,41 @@ export function artOf(name: string): Art | null {
   return (Object.keys(ARTS) as Art[]).find((a) => ARTS[a].some((w) => t.includes(w))) ?? null;
 }
 
-const KIND: Record<string, { noun: string; art: Art }> = {
-  "long-wallets-gifts-mom": { noun: "장지갑", art: "wallet" },
-  "mens-bifold-wallets-gifts": { noun: "반지갑", art: "wallet" },
-  "home-tableware-best-tumbler": { noun: "텀블러", art: "tumbler" },
-  "winter-scarves-for-gifts": { noun: "목도리", art: "scarf" },
-  "health-vitamins-best-red-ginseng": { noun: "홍삼", art: "ginseng" },
-  "chocolates-gifting-ko": { noun: "초콜릿", art: "chocolate" },
-  "regional-specialty-bread-gifts": { noun: "빵", art: "bread" },
-  "yanggaeng-wagashi-gifts-elders": { noun: "양갱", art: "sweets" },
-  "hangwa-holiday-gift-sets": { noun: "한과", art: "sweets" },
-  "food-tea-best-gift-set": { noun: "차", art: "tea" },
-  "food-coffee-best-drip-bag": { noun: "드립백", art: "coffee" },
+/** 같은 종류 안에서 고르게 하는 판. 주소는 /gift/질문 */
+export const KIND: Record<string, { noun: string; art: Art; who: Who }> = {
+  "long-wallets-gifts-mom": { noun: "장지갑", art: "wallet", who: "엄마" },
+  "mens-bifold-wallets-gifts": { noun: "반지갑", art: "wallet", who: "아빠" },
+  "home-tableware-best-tumbler": { noun: "텀블러", art: "tumbler", who: "엄마" },
+  "winter-scarves-for-gifts": { noun: "목도리", art: "scarf", who: "엄마" },
+  "health-vitamins-best-red-ginseng": { noun: "홍삼", art: "ginseng", who: "엄마" },
+  "chocolates-gifting-ko": { noun: "초콜릿", art: "chocolate", who: "친구" },
+  "regional-specialty-bread-gifts": { noun: "빵", art: "bread", who: "엄마" },
+  "yanggaeng-wagashi-gifts-elders": { noun: "양갱", art: "sweets", who: "엄마" },
+  "hangwa-holiday-gift-sets": { noun: "한과", art: "sweets", who: "엄마" },
+  "food-tea-best-gift-set": { noun: "차", art: "tea", who: "엄마" },
+  "food-coffee-best-drip-bag": { noun: "드립백", art: "coffee", who: "친구" },
 };
 
 export interface KeepItem {
   name: string;
   art: Art;
   from: "me" | "ai" | "cash";
-  /** AI가 추천한 것만: 물은 질문, GenRank 이름, 맨 앞에 추천한 AI 수 */
+  /** 숨긴 사람들. 같은 선물을 숨기면 상자 하나에 함께 적힌다 */
+  by?: string[];
+  /** AI가 추천한 것만: 물은 질문, GenRank 이름, 추천한 AI 수 */
   ask?: string;
   slug?: string;
   n?: number;
   of?: number;
+  /** true 면 n 은 맨 앞에 추천한 수, 아니면 답에서 말한 수 */
+  front?: boolean;
+}
+
+/** "닥스" → "닥스 장지갑". 종류가 이미 들어 있으면 그대로 둔다 */
+function withKind(name: string, slug: string): string {
+  const bare = name.replace(/\([^)]*\)/g, "").trim();
+  const said = artOf(bare) === KIND[slug].art || GIFTS.find((g) => g.slug === slug)!.common.some((w) => plain(bare).includes(plain(w)));
+  return said ? bare : `${bare} ${KIND[slug].noun}`;
 }
 
 /** 이번 주 AI가 맨 앞에 가장 많이 추천한 선물을 종류마다 하나씩. 내 후보와 같은 종류는 뺀다(나란히 있으면 내 것이 티가 난다) */
@@ -85,23 +100,46 @@ export function aiPicks(asks: GiftAsk[], who: Who, n: number, mine = ""): KeepIt
     const ask = asks.find((a) => a.slug === slug);
     const top = ask && topBox(ask);
     if (!ask || !top) continue;
-    const { noun, art } = KIND[slug];
+    const { art } = KIND[slug];
     const def = GIFTS.find((g) => g.slug === slug)!;
     if (mine && (myArt === art || (!myArt && ask.items.some((i) => sameGift(mine, i.name, def))))) continue;
     if (out.some((o) => o.art === art)) continue;
-    const name = top.item.name.replace(/\([^)]*\)/g, "").trim();
-    const full = def.common.some((w) => plain(name).includes(plain(w))) ? name : `${name} ${noun}`;
-    out.push({ name: full, art, from: "ai", ask: slug, slug: top.item.slug, n: top.n, of: top.of });
+    out.push({ name: withKind(top.item.name, slug), art, from: "ai", ask: slug, slug: top.item.slug, n: top.n, of: top.of, front: true });
     if (out.length === n) break;
   }
   return out;
 }
 
+/** 한 종류 안에서 AI가 많이 말한 상품들. 표기만 다른 같은 상품과 내 후보는 뺀다 */
+export function kindPicks(ask: GiftAsk, n: number, mine = ""): KeepItem[] {
+  const def = GIFTS.find((g) => g.slug === ask.slug)!;
+  const out: KeepItem[] = [];
+  for (const i of [...ask.items].sort((a, b) => b.by.length - a.by.length)) {
+    const name = withKind(i.name, ask.slug);
+    if (name.length > 20 || (mine && sameGift(mine, i.name, def)) || out.some((o) => sameGift(o.name, i.name, def))) continue;
+    out.push({ name, art: KIND[ask.slug].art, from: "ai", ask: ask.slug, slug: i.slug, n: i.by.length, of: ask.boxes.length });
+    if (out.length === n) break;
+  }
+  return out;
+}
+
+/** 두 사람이 같은 선물을 적었는지. 띄어쓰기, 순서, 한글과 영어 표기가 달라도 알아챈다 */
+export function sameName(a: string, b: string): boolean {
+  const key = (s: string) => {
+    const words = s.split(/\s+/).map((w) => oneSpelling(plain(w))).filter((w) => w && !["선물", "세트", "선물세트"].includes(w));
+    return [words.join(""), [...words].sort().join("")];
+  };
+  const [x, y] = [key(a), key(b)];
+  return x[0] === y[0] || x[1] === y[1];
+}
+
 export interface Keep {
   id: string;
   v: number;
-  /** 보낸 사람 번호. 이 사람만 결과를 본다 */
-  owner: string;
+  /** 함께 숨긴 사람 번호. 맨 앞이 만든 사람이고, 이 사람들만 결과를 본다 */
+  givers: string[];
+  /** 함께 숨길 사람만 아는 말. 받을 사람 주소에는 없다 */
+  join: string;
   who: Who;
   week: string;
   items: KeepItem[];
@@ -113,15 +151,52 @@ export interface Keep {
 
 export const keepFor = (now: number) => now + KEEP_DAYS * 86400_000;
 
-/** 브라우저로 보내는 모양. 받을 사람에게는 이름과 그림만 보내고, 어느 것이 보낸 사람 것인지 짐작할 단서를 넣지 않는다 */
-export type KeepView =
-  | { role: "guest"; id: string; who: Who; week: string; done: boolean; items: { name: string; art: Art }[] }
-  | { role: "owner"; id: string; who: Who; week: string; done: boolean; items: KeepItem[]; order: number[] | null };
+export interface GiverItem extends Omit<KeepItem, "from" | "by" | "art"> {
+  from: "me" | "other" | "ai" | "cash";
+  /** 함께 숨긴 사람의 선물은 그림도 알려 주지 않는다 */
+  art: Art | null;
+  /** 나와 같은 선물을 숨긴 다른 사람 수 */
+  twins?: number;
+}
 
-export function viewOf(k: Keep, viewer: string | null): KeepView {
+interface Base {
+  id: string;
+  who: Who;
+  week: string;
+  done: boolean;
+}
+export type GuestView = Base & { role: "guest"; v: number; items: { name: string; art: Art }[] };
+export type GiverView = Base & { role: "giver"; join: string; givers: number; items: GiverItem[]; order: number[] | null; until: number };
+export type JoinView = Base & { role: "join"; join: string; givers: number };
+/** 브라우저로 보내는 모양. 받을 사람에게는 이름과 그림만 보내고, 어느 것이 숨긴 선물인지 짐작할 단서를 넣지 않는다 */
+export type KeepView = GuestView | GiverView | JoinView;
+
+export function viewOf(k: Keep, viewer: string | null, join?: string): KeepView {
   const base = { id: k.id, who: k.who, week: k.week, done: !!k.order };
-  if (viewer === k.owner) return { ...base, role: "owner", items: k.items, order: k.order };
-  return { ...base, role: "guest", items: k.items.map(({ name, art }) => ({ name, art })) };
+  if (viewer && k.givers.includes(viewer)) {
+    const items = k.items.map(({ by, ...i }): GiverItem => {
+      if (i.from !== "me") return i;
+      return by?.includes(viewer) ? { ...i, twins: by.length - 1 } : { name: "같이 숨긴 선물", art: null, from: "other" };
+    });
+    return { ...base, role: "giver", join: k.join, givers: k.givers.length, items, order: k.order, until: k.until };
+  }
+  if (join && join === k.join) return { ...base, role: "join", join, givers: k.givers.length };
+  return { ...base, role: "guest", v: k.v, items: k.items.map(({ name, art }) => ({ name, art })) };
+}
+
+/** 한 사람 더 숨기기. 같은 선물이면 상자 하나로 합치고, 아니면 AI 추천 하나와 바꾼다 */
+export function hideMore(k: Keep, giver: string, name: string, art: Art): Keep | "done" | "full" {
+  if (k.order) return "done";
+  if (k.givers.includes(giver) || k.givers.length >= MAX_GIVERS) return "full";
+  const items = k.items.map((i) => ({ ...i }));
+  const twin = items.find((i) => i.from === "me" && sameName(i.name, name));
+  if (twin) twin.by = [...(twin.by ?? []), giver];
+  else {
+    // 그림이 같은 AI 추천을 먼저 빼고, 없으면 추천한 AI가 가장 적은 것을 뺀다
+    const out = items.filter((i) => i.from === "ai").sort((a, b) => Number(b.art === art) - Number(a.art === art) || (a.n ?? 0) - (b.n ?? 0))[0];
+    items[items.indexOf(out)] = { name, art, from: "me", by: [giver] };
+  }
+  return { ...k, givers: [...k.givers, giver], items };
 }
 
 /** 내준 순서가 맞는지: 모든 자리가 한 번씩, 마지막이 지킨 것 */
@@ -144,8 +219,8 @@ export interface Report {
   buy: number;
 }
 
-/** 보낸 사람에게 보여 줄 말. 여섯 가지 사이의 순서일 뿐이라 "좋아한다"고 단정하지 않는다 */
-export function reportOf(items: KeepItem[], order: number[], who: Who): Report {
+/** 숨긴 사람에게 보여 줄 말. 여섯 가지 사이의 순서일 뿐이라 "좋아한다"고 단정하지 않는다 */
+export function reportOf(items: GiverItem[], order: number[], who: Who): Report {
   const mine = items.findIndex((i) => i.from === "me");
   const kept = order[order.length - 1];
   const place = placeOf(order, mine);
@@ -156,8 +231,28 @@ export function reportOf(items: KeepItem[], order: number[], who: Who): Report {
   return {
     mine,
     place,
-    buy: items[kept].from === "cash" ? mine : kept,
+    buy: items[kept].from === "ai" ? kept : mine,
     title: gave === 1 ? (old ? "제일 먼저 내주셨어요" : "제일 먼저 내줬어요") : `${NTH[gave]} 번째로 ${old ? "내주셨어요" : "내줬어요"}`,
     text: gave <= 2 ? "이 중에서는 덜 아까운 쪽이었어요. 사기 전에 알아서 다행이에요." : "딱 중간이었어요. 다른 후보로 한 번 더 떠봐도 좋아요.",
   };
+}
+
+/** 무엇을 지켰는지 이름 없이 센 것. seen 은 [나온 횟수, 끝까지 지킨 횟수] */
+export interface Tally {
+  id: string;
+  v: number;
+  until: number;
+  rounds: number;
+  seen: Record<string, [number, number]>;
+  /** 한 사람이 여러 번 세어지지 않게 두는 되돌릴 수 없는 표시 */
+  voters: string[];
+}
+
+export function countRound(t: Tally, keys: string[], kept: string): Tally {
+  const seen = { ...t.seen };
+  for (const k of keys) {
+    const [a, b] = seen[k] ?? [0, 0];
+    seen[k] = [a + 1, b + Number(k === kept)];
+  }
+  return { ...t, rounds: t.rounds + 1, seen };
 }

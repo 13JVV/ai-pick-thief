@@ -5,8 +5,7 @@ import { join, resolve } from "node:path";
 import type { AnswerSnap } from "../genrank/answers.ts";
 import type { Snapshot } from "../genrank/snapshot.ts";
 import type { Player } from "../economy/types.ts";
-import type { Keep } from "../keep.ts";
-import type { Party } from "../party.ts";
+import type { Keep, Tally } from "../keep.ts";
 import type { RaidLayout, RaidTargetUnit } from "../economy/raid.ts";
 
 export interface PlayerSummary {
@@ -75,14 +74,14 @@ export interface Store {
   finishRaid(r: RaidRecord): Promise<boolean>;
   /** 이 시각 전에 시작한 털이 기록을 지운다 */
   pruneRaids(before: number): Promise<void>;
-  getParty(id: string): Promise<Party | null>;
-  /** v 가 읽었을 때와 같을 때만 저장한다(여럿이 동시에 초인종을 눌러도 앞사람 기록이 지워지지 않게). 새 파티는 expected 가 null */
-  saveParty(p: Party, expected: number | null): Promise<boolean>;
   getKeep(id: string): Promise<Keep | null>;
-  /** saveParty 와 같은 방식. 두 사람이 동시에 답해도 먼저 온 것만 남는다 */
+  /** v 가 읽었을 때와 같을 때만 저장한다(두 사람이 동시에 답해도 먼저 온 것만 남는다). 새 것은 expected 가 null */
   saveKeep(k: Keep, expected: number | null): Promise<boolean>;
-  /** 보관 기간이 지난 파티와 떠보기를 지운다 */
-  pruneParties(now: number): Promise<void>;
+  /** 무엇을 지켰는지 이름 없이 센 것 */
+  getTally(id: string): Promise<Tally | null>;
+  saveTally(t: Tally, expected: number | null): Promise<boolean>;
+  /** 보관 기간이 지난 떠보기와 집계를 지운다 */
+  pruneRooms(now: number): Promise<void>;
 }
 
 // ───────────── 로컬 파일 저장소 (개발·테스트용) ─────────────
@@ -94,8 +93,8 @@ interface FileDb {
   players: Record<string, Player>;
   summaries: Record<string, PlayerSummary>;
   raids: Record<string, RaidRecord>;
-  parties?: Record<string, Party>;
   keeps?: Record<string, Keep>;
+  tallies?: Record<string, Tally>;
 }
 
 class FileStore implements Store {
@@ -225,19 +224,19 @@ class FileStore implements Store {
     for (const [k, v] of Object.entries(db.raids)) if (v.startedAt < before) delete db.raids[k];
     await this.persist();
   }
-  async getParty(id: string) {
-    const p = (await this.load()).parties?.[id];
-    return p ? structuredClone(p) : null;
-  }
-  async saveParty(p: Party, expected: number | null) {
-    return this.saveRoom((await this.load()).parties ??= {}, p, expected);
-  }
   async getKeep(id: string) {
     const k = (await this.load()).keeps?.[id];
     return k ? structuredClone(k) : null;
   }
   async saveKeep(k: Keep, expected: number | null) {
     return this.saveRoom((await this.load()).keeps ??= {}, k, expected);
+  }
+  async getTally(id: string) {
+    const t = (await this.load()).tallies?.[id];
+    return t ? structuredClone(t) : null;
+  }
+  async saveTally(t: Tally, expected: number | null) {
+    return this.saveRoom((await this.load()).tallies ??= {}, t, expected);
   }
   private async saveRoom<T extends { id: string; v: number }>(rooms: Record<string, T>, x: T, expected: number | null) {
     const cur = rooms[x.id];
@@ -246,9 +245,9 @@ class FileStore implements Store {
     await this.persist();
     return true;
   }
-  async pruneParties(now: number) {
+  async pruneRooms(now: number) {
     const db = await this.load();
-    for (const rooms of [db.parties ?? {}, db.keeps ?? {}]) for (const [k, x] of Object.entries(rooms)) if (x.until < now) delete rooms[k];
+    for (const rooms of [db.keeps ?? {}, db.tallies ?? {}]) for (const [k, x] of Object.entries(rooms)) if (x.until < now) delete rooms[k];
     await this.persist();
   }
 }
@@ -375,16 +374,16 @@ class SupabaseStore implements Store {
   async pruneRaids(before: number) {
     await this.req(`raids?started_at=lt.${encodeURIComponent(new Date(before).toISOString())}`, { method: "DELETE" });
   }
-  // 파티와 떠보기는 app_meta 에 party:번호, keep:번호 로 둔다(작고, 번호로만 찾고, 기한이 지나면 지운다)
-  getParty = (id: string) => this.getRoom<Party>("party", id);
-  saveParty = (p: Party, expected: number | null) => this.saveRoom("party", p, expected);
+  // 떠보기와 집계는 app_meta 에 keep:번호, tally:번호 로 둔다(작고, 번호로만 찾고, 기한이 지나면 지운다)
   getKeep = (id: string) => this.getRoom<Keep>("keep", id);
   saveKeep = (k: Keep, expected: number | null) => this.saveRoom("keep", k, expected);
-  private async getRoom<T>(kind: "party" | "keep", id: string) {
+  getTally = (id: string) => this.getRoom<Tally>("tally", id);
+  saveTally = (t: Tally, expected: number | null) => this.saveRoom("tally", t, expected);
+  private async getRoom<T>(kind: "keep" | "tally", id: string) {
     const rows = await this.req<{ value: T }[]>(`app_meta?select=value&key=eq.${encodeURIComponent(`${kind}:${id}`)}`);
     return rows[0]?.value ?? null;
   }
-  private async saveRoom(kind: "party" | "keep", x: { id: string; v: number }, expected: number | null) {
+  private async saveRoom(kind: "keep" | "tally", x: { id: string; v: number }, expected: number | null) {
     const row = { key: `${kind}:${x.id}`, value: { ...x, v: (expected ?? -1) + 1 } };
     if (expected === null) {
       const rows = await this.req<unknown[]>("app_meta?select=key", { method: "POST", prefer: "resolution=ignore-duplicates,return=representation", body: JSON.stringify(row) });
@@ -397,8 +396,8 @@ class SupabaseStore implements Store {
     });
     return rows.length > 0;
   }
-  async pruneParties(now: number) {
-    for (const kind of ["party", "keep"]) await this.req(`app_meta?key=like.${kind}:*&value->until=lt.${now}`, { method: "DELETE" });
+  async pruneRooms(now: number) {
+    for (const kind of ["keep", "tally"]) await this.req(`app_meta?key=like.${kind}:*&value->until=lt.${now}`, { method: "DELETE" });
   }
 }
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GIFTS, type GiftAsk } from "./gift";
-import { aiPicks, artOf, reportOf, validOrder, viewOf, type Keep, type KeepItem } from "./keep";
+import { aiPicks, artOf, hideMore, kindPicks, reportOf, sameName, validOrder, viewOf, type Keep, type KeepItem } from "./keep";
 
 const ask = (slug: string, name: string): GiftAsk => ({ slug, text: slug, boxes: ["a", "b", "c"].map((ai) => ({ ai, item: "x" })), items: [{ slug: "x", name, by: ["a", "b", "c"] }] });
 const NAMES: Record<string, string> = { "long-wallets-gifts-mom": "닥스", "health-vitamins-best-red-ginseng": "정관장", "regional-specialty-bread-gifts": "성심당", "food-tea-best-gift-set": "오설록 프리미엄 티 컬렉션" };
@@ -27,17 +27,57 @@ describe("섞을 선물", () => {
 });
 
 const items: KeepItem[] = [
-  { name: "수면 양말", art: "socks", from: "me" },
+  { name: "수면 양말", art: "socks", from: "me", by: ["me"] },
   { name: "정관장 홍삼", art: "ginseng", from: "ai", ask: "q", slug: "s", n: 4, of: 6 },
   { name: "용돈 봉투", art: "envelope", from: "cash" },
 ];
-const keep: Keep = { id: "a", v: 0, owner: "me", who: "엄마", week: "2026-53주", items, order: [1, 0, 2], createdAt: 0, until: 9 };
+const keep: Keep = { id: "a", v: 0, givers: ["me"], join: "J", who: "엄마", week: "2026-53주", items, order: [1, 0, 2], createdAt: 0, until: 9 };
+
+describe("함께 숨기기", () => {
+  const open: Keep = { ...keep, order: null };
+  it("AI 추천 하나와 바꾸고, 서로의 선물은 이름도 그림도 모른다", () => {
+    const k = hideMore(open, "sis", "안마 쿠션", "massager") as Keep;
+    expect(k.items.map((i) => i.from)).toEqual(["me", "me", "cash"]);
+    const mine = JSON.stringify(viewOf(k, "me"));
+    expect(mine).not.toContain("안마");
+    expect(mine).toContain("같이 숨긴 선물");
+    expect(JSON.stringify(viewOf(k, "sis"))).not.toContain("수면");
+    // 받을 사람은 여전히 모두 본다
+    expect(JSON.stringify(viewOf(k, null))).toContain("안마 쿠션");
+  });
+  it("같은 선물은 상자 하나로 합치고 둘 다 알게 한다", () => {
+    const k = hideMore(open, "sis", "양말 수면", "socks") as Keep;
+    expect(k.items).toHaveLength(3);
+    for (const g of ["me", "sis"]) expect((viewOf(k, g) as { items: { twins?: number }[] }).items[0].twins).toBe(1);
+  });
+  it("초대 주소로 오면 진열장 속은 안 보이고, 끝났거나 꽉 차면 못 숨긴다", () => {
+    expect(viewOf(open, "sis", "J")).toMatchObject({ role: "join", givers: 1 });
+    expect(JSON.stringify(viewOf(open, "sis", "J"))).not.toContain("양말");
+    expect(viewOf(open, "sis", "X").role).toBe("guest");
+    expect(hideMore(keep, "sis", "책", "book")).toBe("done");
+    expect(hideMore({ ...open, givers: ["a", "b", "c"] }, "sis", "책", "book")).toBe("full");
+  });
+  it("표기가 달라도 같은 이름으로 본다", () => {
+    expect(sameName("디올 립스틱", "Dior 립스틱")).toBe(true);
+    expect(sameName("정관장 홍삼", "홍삼 정관장")).toBe(true);
+    expect(sameName("정관장 홍삼", "한삼인 홍삼")).toBe(false);
+  });
+});
+
+describe("한 종류 안에서 고르기", () => {
+  const items = ["닥스", "루이 비통", "루이비통 (Louis Vuitton)", "구찌", "헤지스"].map((name, i) => ({ slug: `s${i}`, name, by: ["a", "b", "c", "d", "e"].slice(i) }));
+  const wallets: GiftAsk = { slug: "long-wallets-gifts-mom", text: "", boxes: [], items };
+  it("많이 말한 차례로, 표기만 다른 것과 내 후보는 뺀다", () => {
+    expect(kindPicks(wallets, 6).map((i) => i.name)).toEqual(["닥스 장지갑", "루이 비통 장지갑", "구찌 장지갑", "헤지스 장지갑"]);
+    expect(kindPicks(wallets, 6, "닥스").map((i) => i.name)).not.toContain("닥스 장지갑");
+  });
+});
 
 describe("결과", () => {
-  it("받을 사람에게는 누가 고른 것인지도, AI 수도, 보낸 사람 번호도 보내지 않는다", () => {
+  it("받을 사람에게는 누가 고른 것인지도, AI 수도, 숨긴 사람 번호도 보내지 않는다", () => {
     const text = JSON.stringify(viewOf(keep, null));
-    for (const leak of ["from", "slug", '"n"', "owner\":", "order"]) expect(text).not.toContain(leak);
-    expect(viewOf(keep, "me").role).toBe("owner");
+    for (const leak of ["from", "slug", '"n"', "givers", "join", "order", '"by"']) expect(text).not.toContain(leak);
+    expect(viewOf(keep, "me").role).toBe("giver");
   });
   it("내준 순서대로 자리를 말한다", () => {
     expect(reportOf(items, [1, 2, 0], "엄마")).toMatchObject({ place: 1, title: "끝까지 지키셨어요", buy: 0 });

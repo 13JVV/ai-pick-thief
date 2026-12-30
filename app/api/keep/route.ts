@@ -1,4 +1,4 @@
-// 몰래 떠보기 만들기: POST { who, gift, art?, cash? } → { id }
+// 몰래 떠보기 만들기: POST { who, gift, art?, cash?, kind? } → { id, until }
 import { ensureGuest, handle, readJson } from "@/lib/server/http";
 import { createKeep } from "@/lib/server/keep";
 

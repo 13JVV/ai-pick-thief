@@ -30,7 +30,7 @@ export async function ensurePlayer(): Promise<string> {
 
 const GUEST = "apt_guest";
 
-/** 파티 손님 번호. 게임 플레이어와 따로 둔다(파티에 왔다고 가게가 생기지 않게) */
+/** 떠보기를 쓰는 사람 번호. 게임 플레이어와 따로 둔다(떠보기를 한다고 가게가 생기지 않게) */
 export async function guestId(): Promise<string | null> {
   return decodeSession((await cookies()).get(GUEST)?.value);
 }

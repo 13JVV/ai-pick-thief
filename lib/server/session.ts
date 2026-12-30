@@ -16,7 +16,7 @@ function sign(id: string) {
   return createHmac("sha256", secret()).update(id).digest("base64url");
 }
 
-/** 되돌릴 수 없는 표시. 파티에서 선물 이름 대신 이것만 저장해 견준다 */
+/** 되돌릴 수 없는 표시. 한 사람을 두 번 세지 않으려고 번호 대신 이것만 저장한다 */
 export function mark(text: string) {
   return createHmac("sha256", secret()).update(`mark:${text}`).digest("base64url").slice(0, 22);
 }
