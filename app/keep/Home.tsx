@@ -3,19 +3,16 @@ import Link from "next/link";
 import { GenRankLink, NoData, SiteFoot, SiteHead } from "@/app/_components/Site";
 import { genrankQuestionUrl } from "@/lib/genrank/config";
 import { askFact } from "@/lib/gift";
-import { KIND, SIZE, aiPicks, kindPicks } from "@/lib/keep";
+import { KIND, SIZE, aiPicks, kindPicks, type Who } from "@/lib/keep";
 import { loadAnswers } from "@/lib/server/snapshot-service";
+import { Birthday } from "./Birthday";
+import { Example } from "./Example";
 import { GiftArt, tones } from "./GiftArt";
 import { Keep } from "./Keep";
+import s from "./keep.module.css";
 import { Mine } from "./Mine";
 
-const STEPS = [
-  ["숨겨요", "살까 말까 하는 선물을 적으면 이번 주 AI 추천 다섯 개 사이에 섞여요."],
-  ["보내요", "받을 사람은 도둑에게 덜 아까운 것부터 내주고 하나만 지켜요."],
-  ["나만 봐요", "내 선물이 몇 번째까지 남았는지는 숨긴 사람에게만 보여요."],
-];
-
-export async function KeepHome({ kind }: { kind?: string }) {
+export async function KeepHome({ kind, start }: { kind?: string; start?: Who }) {
   const { now } = await loadAnswers();
   const gifts = now?.gifts ?? [];
   const ask = kind ? gifts.find((g) => g.slug === kind) : undefined;
@@ -27,7 +24,7 @@ export async function KeepHome({ kind }: { kind?: string }) {
   return (
     <main className="flex min-h-dvh flex-col text-fg">
       {now && picks.length === SIZE ? (
-        <Keep picks={picks} weekLabel={now.weekLabel} demo={demo} head={<SiteHead />} kind={kind} />
+        <Keep key={start ?? ""} start={start} picks={picks} weekLabel={now.weekLabel} demo={demo} head={<SiteHead />} kind={kind} />
       ) : (
         <div className="mx-auto w-full max-w-md px-4 pt-1">
           <SiteHead />
@@ -36,6 +33,12 @@ export async function KeepHome({ kind }: { kind?: string }) {
       )}
       <div className="mx-auto w-full max-w-md px-5 pb-8">
         <Mine />
+        {picks.length === SIZE && <Example picks={picks} kind={kind} />}
+        <section className="pt-10" id="birthday">
+          <h2 className="title text-[26px] leading-tight">생신 2주 전에 알려 드려요</h2>
+          <p className="mb-4 mt-1 text-[15.5px] leading-relaxed text-fg/85">음력 생신도 해마다 양력 날짜를 찾아 휴대폰 달력에 담아요. AI 추천은 매주 바뀌어서, 알림이 울린 주의 새 선물 사이에 숨기게 돼요.</p>
+          <Birthday />
+        </section>
         {f.all > 0 && (
           <section className="pt-9" id="why">
             <h2 className="title text-[26px] leading-tight">AI는 엄마 말고 나한테 물어요</h2>
@@ -56,19 +59,6 @@ export async function KeepHome({ kind }: { kind?: string }) {
             </p>
           </section>
         )}
-        <section className="pt-9">
-          <h2 className="title text-[26px]">이렇게 떠봐요</h2>
-          <ol className="rows mt-1">
-            {STEPS.map(([name, text]) => (
-              <li key={name} className="py-3 text-[15.5px] leading-relaxed">
-                <b className="text-[17px]">{name}</b>
-                <br />
-                {text}
-              </li>
-            ))}
-          </ol>
-          <p className="mt-2 text-[15px] leading-relaxed text-fg/85">형제가 있으면 불러서 같이 숨길 수 있어요. 서로 뭘 숨겼는지는 안 보이고, 똑같은 선물일 때만 알려 줘요.</p>
-        </section>
         {picks.length > 0 && now && (
           <section className="pt-9" id="picks">
             <h2 className="title text-[26px]">진열장에 놓인 것</h2>
@@ -78,7 +68,7 @@ export async function KeepHome({ kind }: { kind?: string }) {
             <ul className="rows mt-1">
               {picks.map((p, i) => (
                 <li key={p.slug} className="flex min-h-[64px] items-center gap-3 py-2">
-                  <GiftArt art={p.art} tone={tone[i]} size={40} />
+                  <GiftArt art={p.art} tone={tone[i]} size={44} className={s.tile} />
                   <span className="min-w-0 flex-1 leading-snug">
                     <b className="text-[16px]">{p.name}</b>
                     <br />
@@ -104,7 +94,7 @@ export async function KeepHome({ kind }: { kind?: string }) {
               {kinds.map((g) => (
                 <li key={g.slug}>
                   <Link href={`/gift/${g.slug}`} className="flex h-[92px] flex-col items-center justify-center gap-1.5 rounded-[10px] border-[2.5px] border-line text-[15px] font-bold">
-                    <GiftArt art={KIND[g.slug].art} size={40} />
+                    <GiftArt art={KIND[g.slug].art} size={44} className={s.tile} />
                     {KIND[g.slug].noun}
                   </Link>
                 </li>
