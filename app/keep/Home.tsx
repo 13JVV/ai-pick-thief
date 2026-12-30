@@ -3,8 +3,9 @@ import Link from "next/link";
 import { GenRankLink, NoData, SiteFoot, SiteHead } from "@/app/_components/Site";
 import { genrankQuestionUrl } from "@/lib/genrank/config";
 import { askFact } from "@/lib/gift";
-import { KIND, SIZE, aiPicks, kindPicks, type Who } from "@/lib/keep";
+import { KIND, SIZE, aiPicks, isLate, kindPicks, type Who } from "@/lib/keep";
 import { loadAnswers } from "@/lib/server/snapshot-service";
+import { AskList } from "./AskList";
 import { Birthday } from "./Birthday";
 import { Example } from "./Example";
 import { GiftArt, tones } from "./GiftArt";
@@ -32,31 +33,37 @@ export async function KeepHome({ kind, start }: { kind?: string; start?: Who }) 
         </div>
       )}
       <div className="mx-auto w-full max-w-md px-5 pb-8">
+        {now && !demo && isLate(now.syncedAt) && (
+          <p className="mt-6 text-[15px] font-bold leading-relaxed" role="status" data-testid="late">
+            GenRank에서 새 주 답을 받지 못해 {now.weekLabel} 추천을 그대로 쓰고 있어요.
+          </p>
+        )}
         <Mine />
         {picks.length === SIZE && <Example picks={picks} kind={kind} />}
         <section className="pt-10" id="birthday">
           <h2 className="title text-[26px] leading-tight">생신 2주 전에 알려 드려요</h2>
-          <p className="mb-4 mt-1 text-[15.5px] leading-relaxed text-fg/85">음력 생신도 해마다 양력 날짜를 찾아 휴대폰 달력에 담아요. AI 추천은 매주 바뀌어서, 알림이 울린 주의 새 선물 사이에 숨기게 돼요.</p>
+          <p className="mb-4 mt-1 text-[15.5px] leading-relaxed text-fg/85">음력 생신도 해마다 양력 날짜를 찾아 휴대폰 달력에 담아요. AI 추천은 매주 새로 받으니 그때 가장 최근 추천 사이에 숨기게 돼요.</p>
           <Birthday />
         </section>
         {f.all > 0 && (
           <section className="pt-9" id="why">
-            <h2 className="title text-[26px] leading-tight">AI는 엄마 말고 나한테 물어요</h2>
+            <h2 className="title text-[26px] leading-tight">{f.askThem === 0 ? "받을 사람한테 물어보라는 AI는 없었어요" : "AI는 받을 사람 말고 나한테 물어요"}</h2>
             <div className="mt-3 flex items-end gap-3">
               <span className="big-n big-n-lg" aria-hidden>
-                {f.askedMe}
+                {f.askThem}
                 <small>/{f.all}</small>
               </span>
               <p className="pb-1 text-[16px] font-bold leading-snug">
-                선물 추천 답 {f.all}개 중 {f.askedMe}개가 주는 사람에게 예산이나 취향을 더 알려 달라고 했어요
+                {now!.weekLabel} 선물 추천 답 {f.all}개 중 받을 사람에게 직접 물어보거나 고르게 하라고 한 답은 {f.askThem}개
               </p>
             </div>
             <p className="mt-3 text-[15.5px] leading-relaxed">
-              {f.askThem === 0 ? "받을 사람에게 직접 물어보거나 고르게 하라는 답은 하나도 없었어요." : `받을 사람에게 직접 물어보거나 고르게 하라는 답은 ${f.askThem}개뿐이었어요.`} 그래서 대놓고 묻지 않고 알아내는 길을 만들었어요.{" "}
+              거꾸로 {f.askedMe}개는 주는 나에게 예산이나 취향을 더 알려 달라고 했어요. 그래서 받을 사람 마음을 안 묻고 알아내는 길을 만들었어요.{" "}
               <Link href="/facts#ask" className="-my-3 inline-block py-3 font-bold underline underline-offset-4">
-                어느 답인지 보기
+                다른 발견 보기
               </Link>
             </p>
+            <AskList asks={f.asks} demo={demo} />
           </section>
         )}
         {picks.length > 0 && now && (

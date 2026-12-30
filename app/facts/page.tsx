@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GenRankLink, NoData, SiteFoot, SiteHead } from "@/app/_components/Site";
+import { AskList } from "@/app/keep/AskList";
 import { CHECKS } from "@/lib/bag";
 import { buildFacts, type FactRow } from "@/lib/facts";
 import { genrankQuestionUrl } from "@/lib/genrank/config";
@@ -87,22 +88,7 @@ export default async function FactsPage() {
                   몰래 떠보기로 알아보세요
                 </Link>
               </p>
-              <details className="mt-1">
-                <summary className="flex min-h-11 cursor-pointer items-center text-[14px] font-bold text-hl underline underline-offset-4">근거 질문 {back.asks.length}개</summary>
-                <ul className="rows">
-                  {back.asks.map((q) => (
-                    <li key={q.slug} className="py-2 text-[14px]">
-                      <p>{q.text}</p>
-                      <p className="flex flex-wrap items-center justify-between gap-x-3 tabular-nums">
-                        <span>
-                          답 {q.boxes.length}개 중 <b>{q.askedMe!.length}개</b>가 되물음
-                        </span>
-                        {!demo && <GenRankLink href={genrankQuestionUrl(q.slug)}>GenRank 질문</GenRankLink>}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              </details>
+              <AskList asks={back.asks} demo={demo} />
             </section>
           )}
           {play && play.rounds > 0 && (
