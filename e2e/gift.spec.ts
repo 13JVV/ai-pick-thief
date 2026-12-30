@@ -1,8 +1,8 @@
-// 시험판 "이 선물, AI가 골랐지?": 적고, 초인종을 누르고, 상자를 연다
+// 첫 화면 "이 선물, AI가 골랐지?": 적고, 초인종을 누르고, 상자를 연다
 import { expect, test } from "@playwright/test";
 
 test("선물을 적고 초인종을 누르면 상자 6개가 열리고 겹쳤는지 알려 준다", async ({ page }) => {
-  await page.goto("/gift");
+  await page.goto("/");
   await page.getByTestId("any").click();
   const pick = page.getByTestId("picks").getByRole("button").first();
   const name = (await pick.innerText()).trim();
@@ -14,7 +14,7 @@ test("선물을 적고 초인종을 누르면 상자 6개가 열리고 겹쳤는
 });
 
 test("들키면 덜 뻔한 선물로 바꿔 다시 넣을 수 있다", async ({ page }) => {
-  await page.goto("/gift");
+  await page.goto("/");
   await page.getByTestId("gift").fill("아무도 모르는 이름");
   await page.getByTestId("ring").click();
   await page.getByTestId("skip").click();
@@ -32,7 +32,7 @@ test("들키면 덜 뻔한 선물로 바꿔 다시 넣을 수 있다", async ({ 
 });
 
 test("비워 두거나 흔한 말만 적으면 무엇을 적을지 알려 준다", async ({ page }) => {
-  await page.goto("/gift");
+  await page.goto("/");
   await page.getByTestId("ring").click();
   await expect(page.getByText("들고 갈 선물을 먼저 적어 주세요")).toBeVisible();
   await page.getByTestId("gift").fill("장지갑");
@@ -42,7 +42,7 @@ test("비워 두거나 흔한 말만 적으면 무엇을 적을지 알려 준다
 
 test("작은 휴대폰에서도 초인종 버튼이 한 화면에 있고 옆으로 넘치지 않는다", async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 640 });
-  await page.goto("/gift?a=winter-scarves-for-gifts");
+  await page.goto("/gift/winter-scarves-for-gifts");
   await expect(page.getByRole("button", { name: "목도리" })).toHaveAttribute("aria-pressed", "true");
   await expect(page.getByTestId("ring")).toBeInViewport({ ratio: 1 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBe(0);

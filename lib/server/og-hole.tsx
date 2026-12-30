@@ -1,4 +1,4 @@
-// 첫 화면 링크 미리보기: 입을 벌린 아기와 500원 동전, 그리고 직접 센 숫자
+// 조각 재기 링크 미리보기: 입을 벌린 아기와 500원 동전, 그리고 직접 센 숫자
 import { ImageResponse } from "next/og";
 import { BabyFace } from "@/app/_hole/Baby";
 import { HOLE_MM, RULERS, sizeFact } from "../hole.ts";

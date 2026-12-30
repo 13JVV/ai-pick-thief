@@ -1,6 +1,8 @@
 "use client";
 // 선물을 적고 초인종을 누르면 문이 열리고, AI 손님 6명이 상자를 하나씩 연다.
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { GenRankLink } from "@/app/_components/Site";
 import { RivalFace } from "@/app/_components/RivalFace";
 import { SourceLine } from "@/app/_components/Source";
 import { Thief } from "@/app/_components/Thief";
@@ -8,16 +10,25 @@ import { Modal } from "@/app/play/_ui/Modal";
 import { findUrl } from "@/lib/bag";
 import { haptic, reducedMotion } from "@/lib/client/fx";
 import { josa } from "@/lib/client/format";
+import { carryGift, shareText } from "@/lib/client/party";
 import { sfx } from "@/lib/client/sound";
-import { AI_SERVICES } from "@/lib/genrank/config";
-import { cleanGift, giftDef, judge, lessCommon, type GiftAsk } from "@/lib/gift";
+import { AI_SERVICES, genrankBrandUrl, genrankQuestionUrl } from "@/lib/genrank/config";
+import { cleanGift, fullName, giftDef, judge, lessCommon, type GiftAsk } from "@/lib/gift";
 import { Box } from "./Box";
+import { Bunting } from "./Bunting";
 import s from "./gift.module.css";
 
 const soundOn = () => localStorage.getItem("apt_sound") !== "off";
 const SHORT: Record<string, string> = { "naver-briefing": "네이버 브리핑", "naver-tab": "네이버 AI탭", "google-overview": "구글 AI 개요" };
 const ai = (id: string) => AI_SERVICES.find((x) => x.id === id)!;
 const aiName = (id: string) => SHORT[id] ?? ai(id).label;
+
+const LAST = "apt_last_gift";
+interface LastGift {
+  slug: string;
+  gift: string;
+  week: string;
+}
 
 export function Gift({ asks, weekLabel, demo, head, start }: { asks: GiftAsk[]; weekLabel: string; demo: boolean; head: React.ReactNode; start: number }) {
   const [at, setAt] = useState(start);
@@ -27,6 +38,8 @@ export function Gift({ asks, weekLabel, demo, head, start }: { asks: GiftAsk[]; 
   const [warn, setWarn] = useState("");
   const [list, setList] = useState<"any" | "less" | null>(null);
   const [sent, setSent] = useState("");
+  const [last, setLast] = useState<(LastGift & { n: number }) | null>(null);
+  const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
 
   const ask = asks[at];
@@ -50,6 +63,16 @@ export function Gift({ asks, weekLabel, demo, head, start }: { asks: GiftAsk[]; 
     return () => clearTimeout(t);
   }, [opened, boxes, r.same]);
 
+  // 새 주에 다시 열면 지난번에 넣은 선물을 이번 주 상자와 견줘서 문 앞에 적어 둔다
+  useEffect(() => {
+    try {
+      const l = JSON.parse(localStorage.getItem(LAST) ?? "null") as LastGift | null;
+      const a = l && l.week !== weekLabel && asks.find((x) => x.slug === l.slug);
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (l && a) setLast({ ...l, n: judge(a, giftDef(a.slug), l.gift).same.length });
+    } catch {}
+  }, [asks, weekLabel]);
+
   const close = () => {
     setOpened(null);
     setSent("");
@@ -67,6 +90,9 @@ export function Gift({ asks, weekLabel, demo, head, start }: { asks: GiftAsk[]; 
     setGift(g);
     if (soundOn()) sfx.bell();
     haptic(20);
+    try {
+      localStorage.setItem(LAST, JSON.stringify({ slug: ask.slug, gift: g.trim(), week: weekLabel } satisfies LastGift));
+    } catch {}
     setOpened(reducedMotion() ? boxes.length : 0);
   };
   const change = () => {
@@ -74,20 +100,17 @@ export function Gift({ asks, weekLabel, demo, head, start }: { asks: GiftAsk[]; 
     setGift("");
     setTimeout(() => input.current?.focus(), 0);
   };
-  const send = async () => {
-    const text = r.same.length
-      ? `${def.label} 선물로 ${gift} 골랐다가 AI 손님 ${r.same.length}명한테 들켰어. 너는 안 겹칠 수 있어?`
-      : `${def.label} 선물로 ${gift} 골랐는데 AI 손님 6명 중 아무도 안 겹쳤어. 너는?`;
-    const url = `${location.origin}/gift?a=${ask.slug}`;
-    try {
-      if (navigator.share) await navigator.share({ text, url });
-      else {
-        await navigator.clipboard.writeText(`${text}\n${url}`);
-        setSent("복사했어요. 대화방에 붙여 넣으세요.");
-      }
-    } catch (e) {
-      if (!(e instanceof Error && e.name === "AbortError")) setSent("보내지 못했어요. 화면을 찍어서 보내 주세요.");
-    }
+  /** 무엇을 골랐는지는 적지 않는다. 받는 사람도 스스로 맞혀 보게 한다 */
+  const send = async () =>
+    setSent(
+      await shareText(
+        r.same.length ? `${def.label} 선물 골랐다가 AI 손님 ${r.same.length}명한테 들켰어. 너는 안 겹칠 수 있어?` : `${def.label} 선물 골랐는데 AI 손님 ${boxes.length}명 중 아무도 안 겹쳤어. 뭔지는 비밀이고, 너는?`,
+        `${location.origin}/gift/${ask.slug}`,
+      ),
+    );
+  const invite = () => {
+    carryGift(fullName(gift, def));
+    router.push("/party");
   };
 
   const [line, more] =
@@ -104,6 +127,7 @@ export function Gift({ asks, weekLabel, demo, head, start }: { asks: GiftAsk[]; 
         <div className={s.top}>
           {head}
           <h1 className={`title ${s.title}`}>이 선물, AI가 골랐지?</h1>
+          <p className={s.lead}>내 선물이 다른 사람과 겹치는지 미리 봐요</p>
         </div>
 
         <div className={s.stage} onClick={() => opened !== null && !done && setOpened(boxes.length)}>
@@ -137,9 +161,9 @@ export function Gift({ asks, weekLabel, demo, head, start }: { asks: GiftAsk[]; 
               ))}
             </div>
             <p className={s.sign} aria-hidden={opened !== null}>
-              AI한테 물어보고 온
+              {last ? `지난번 ${last.gift},` : "AI한테 물어보고 온"}
               <br />
-              손님 {boxes.length}명이 안에 있어요
+              {last ? (last.n ? `이번 주엔 ${last.n}명이 들고 왔어요` : "이번 주엔 아무도 안 들고 왔어요") : `손님 ${boxes.length}명이 안에 있어요`}
             </p>
           </div>
           <div className={s.me} data-caught={(done && r.verdict === "caught") || undefined}>
@@ -203,9 +227,14 @@ export function Gift({ asks, weekLabel, demo, head, start }: { asks: GiftAsk[]; 
                 {warn ? (
                   <span className="text-bad">{warn}</span>
                 ) : (
-                  <button type="button" className="min-h-11 px-4 text-fg/80 underline underline-offset-4" onClick={() => setList("any")} data-testid="any">
-                    떠오르는 게 없어요
-                  </button>
+                  <>
+                    <button type="button" className="min-h-11 px-2.5 text-fg/80 underline underline-offset-4" onClick={() => setList("any")} data-testid="any">
+                      떠오르는 게 없어요
+                    </button>
+                    <button type="button" className="min-h-11 px-2.5 text-fg/80 underline underline-offset-4" onClick={invite} data-testid="invite">
+                      진짜 손님 부르기
+                    </button>
+                  </>
                 )}
               </div>
             </form>
@@ -228,36 +257,64 @@ export function Gift({ asks, weekLabel, demo, head, start }: { asks: GiftAsk[]; 
                     덜 뻔한 선물로 바꾸기
                   </button>
                 ) : (
-                  <button className="gbtn h-14 w-full text-[19px]" onClick={send} disabled={!done} data-testid="send">
-                    친구한테 자랑하기
+                  <button className="gbtn h-14 w-full text-[19px]" onClick={invite} disabled={!done} data-testid="invite">
+                    진짜 손님 부르기
                   </button>
                 )}
-                <div className="mt-1 flex min-h-11 items-center justify-center gap-3 text-[14px] font-bold text-fg/80">
+                <div className="mt-1 flex min-h-11 items-center justify-center gap-2 text-[14px] font-bold text-fg/80">
                   {sent ? (
                     <span role="status">{sent}</span>
                   ) : (
                     <>
                       <button className="min-h-11 px-2 underline underline-offset-4" onClick={change} disabled={!done} data-testid="again">
-                        다른 선물 넣어 보기
+                        다른 선물 넣기
                       </button>
                       {r.verdict === "caught" ? (
-                        <button className="min-h-11 px-2 underline underline-offset-4" onClick={send} disabled={!done}>
-                          친구도 시켜 보기
+                        <button className="min-h-11 px-2 underline underline-offset-4" onClick={invite} disabled={!done} data-testid="invite">
+                          진짜 손님 부르기
                         </button>
                       ) : (
-                        <a className="inline-flex min-h-11 items-center px-2 underline underline-offset-4" href={findUrl("products", gift).url} target="_blank" rel="noopener">
-                          가격 찾아보기
+                        <a className="inline-flex min-h-11 items-center px-2 underline underline-offset-4" href={findUrl("products", fullName(gift, def)).url} target="_blank" rel="noopener">
+                          가격 찾기
                         </a>
                       )}
+                      <button className="min-h-11 px-2 underline underline-offset-4" onClick={send} disabled={!done} data-testid="send">
+                        자랑하기
+                      </button>
                     </>
                   )}
                 </div>
               </div>
             </>
           )}
-          <SourceLine weekLabel={weekLabel} demo={demo} className="mt-1 text-center text-fg/80" />
+          <SourceLine weekLabel={weekLabel} demo={demo} href={genrankQuestionUrl(ask.slug)} className="mt-1 text-center text-fg/80" />
         </div>
       </section>
+
+      {/* 열기 전에는 상자 속이 미리 보이지 않게 한다 */}
+      {done && (
+      <section className="mx-auto w-full max-w-md px-5 pt-10" data-testid="inside">
+        <h2 className="title text-[26px] leading-tight">{def.label} 상자에 든 것</h2>
+        <GenRankLink href={genrankQuestionUrl(ask.slug)} className="text-[14.5px]">
+          AI가 받은 질문: {ask.text}
+        </GenRankLink>
+        <ul className="lines text-[16px]">
+          {boxes.map((b) => (
+            <li key={b.ai} className="flex items-center justify-between gap-3" data-tight>
+              <span className="text-[14.5px]">{aiName(b.ai)}</span>
+              {b.item && !demo ? (
+                <GenRankLink href={genrankBrandUrl(b.item)} className="text-right font-bold">
+                  {name(b.item)}
+                </GenRankLink>
+              ) : (
+                <b className="inline-flex min-h-11 items-center">{name(b.item) ?? "이름표 없는 상자"}</b>
+              )}
+            </li>
+          ))}
+        </ul>
+        <p className="mt-2 text-[13.5px] text-fg/80">{weekLabel} 답에서 맨 앞에 추천한 상품이에요. 이름을 누르면 GenRank 자료가 열려요.</p>
+      </section>
+      )}
 
       {list && (
         <Modal label="선물 고르기" onClose={() => setList(null)}>
@@ -284,20 +341,5 @@ export function Gift({ asks, weekLabel, demo, head, start }: { asks: GiftAsk[]; 
         </Modal>
       )}
     </>
-  );
-}
-
-/** 문 안쪽 잔치 깃발 */
-function Bunting() {
-  const c = ["#ff8d6a", "#fffdf8", "#7cc9a4", "#ffd35c", "#fffdf8", "#ff8d6a", "#7cc9a4", "#fffdf8", "#ffd35c"];
-  return (
-    <svg className={s.flags} viewBox="0 0 360 34" preserveAspectRatio="none" aria-hidden>
-      <path d="M0 3Q180 24 360 3" fill="none" stroke="#33231f" strokeWidth="2.5" />
-      {c.map((f, i) => {
-        const x = 12 + i * 38;
-        const y = 3 + 10.5 * (1 - ((x + 14 - 180) / 180) ** 2);
-        return <path key={i} d={`M${x} ${y - 1}h28l-14 19z`} fill={f} stroke="#33231f" strokeWidth="2.5" strokeLinejoin="round" />;
-      })}
-    </svg>
   );
 }

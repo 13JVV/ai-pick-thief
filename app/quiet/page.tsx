@@ -56,7 +56,7 @@ export default async function QuietPage() {
         <h2 className="title text-[23px] text-fg">재는 방법</h2>
         <p className="mt-2">뜯기 전 2초 동안 방의 평소 소리를 듣고, 그보다 얼마나 커졌는지만 재요. 휴대폰마다 마이크가 달라서 같은 휴대폰으로 잰 기록끼리만 견줄 수 있고, 소음 측정기를 대신하지는 못해요.</p>
         <p className="mt-2">소리는 이 휴대폰 안에서 크기만 계산하고 녹음하거나 보내지 않아요.</p>
-        <Link href="/" className="gbtn gbtn-plain mt-4 h-12 px-5">
+        <Link href="/gather/party" className="gbtn gbtn-plain mt-4 h-12 px-5">
           뜯을 과자부터 고르러 가기
         </Link>
       </section>

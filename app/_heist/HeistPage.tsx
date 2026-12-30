@@ -33,7 +33,7 @@ export async function HeistPage({ gathering: g }: { gathering: Gathering }) {
       {now && <SourceLine weekLabel={now.weekLabel} demo={now.source === "demo"} className="mt-3 text-center text-fg/75" />}
 
       {g.id === "gift" && (
-        <Link href="/" className="gbtn gbtn-plain mt-3 h-12 px-5">
+        <Link href="/hole" className="gbtn gbtn-plain mt-3 h-12 px-5">
           사기 전에 조각 크기 재 보기
         </Link>
       )}

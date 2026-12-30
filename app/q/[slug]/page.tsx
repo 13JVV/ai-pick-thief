@@ -97,7 +97,7 @@ export default async function QuestionPage({ params }: Props) {
         </GenRankLink>
       )}
       {HOLE_ASKS.includes(q.slug) && (
-        <Link href={`/?q=${q.slug}`} className="gbtn mt-4 h-14 text-[18px]">
+        <Link href={`/hole?q=${q.slug}`} className="gbtn mt-4 h-14 text-[18px]">
           이 장난감 조각 재 보기
         </Link>
       )}
