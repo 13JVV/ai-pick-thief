@@ -1,6 +1,7 @@
 // 사이트맵: 모임, 카테고리, 질문, 카테고리별 상위 10 브랜드. 주간 데이터가 바뀌면 따라 바뀐다.
 import type { MetadataRoute } from "next";
 import { GATHERINGS } from "@/lib/bag";
+import { KIND } from "@/lib/keep";
 import { TOP_N } from "@/lib/server/lookup";
 import { loadAnswers, loadSnapshot } from "@/lib/server/snapshot-service";
 import { siteUrl } from "@/lib/site";
@@ -14,8 +15,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const brands = new Set((snap?.categories ?? []).flatMap((c) => c.brands.filter((b) => b.rank <= TOP_N).map((b) => b.slug)));
   return [
     url("/", 1),
-    url("/party", 0.9),
-    ...(now?.gifts ?? []).map((g) => url(`/gift/${g.slug}`, 0.8)),
+    ...(now?.gifts ?? []).filter((g) => KIND[g.slug]).map((g) => url(`/gift/${g.slug}`, 0.9)),
     url("/hole", 0.8),
     ...GATHERINGS.map((g) => url(`/gather/${g.id}`, 0.9)),
     url("/facts", 0.9),
