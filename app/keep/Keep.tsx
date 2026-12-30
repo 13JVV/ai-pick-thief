@@ -58,7 +58,7 @@ export function Keep({ picks, weekLabel, demo, head, kind, start }: { picks: Kee
                 </p>
                 <p className="mt-1 text-[14.5px] leading-snug text-fg/85">
                   {def ? "" : "여섯 개 모두 이번 주 AI 추천이에요. 이건 "}
-                  <GenRankLink href={genrankQuestionUrl(it.ask!)} className="!min-h-0 font-bold">
+                  <GenRankLink href={genrankQuestionUrl(it.ask!)} className="-my-3.5 !min-h-0 py-3.5 font-bold">
                     AI {it.of}곳 중 {it.n}곳
                   </GenRankLink>
                   이 {it.front ? "맨 앞에 추천했어요" : "추천한 상품이에요"}.{" "}

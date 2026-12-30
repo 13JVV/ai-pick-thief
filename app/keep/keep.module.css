@@ -100,6 +100,10 @@
   border: 4px solid var(--ink);
   border-radius: 4px 4px 6px 6px;
 }
+/* 안내 글 없이 바로 놓일 때 지붕이 위 글을 가리지 않게 */
+.scene > .shelf:first-child {
+  margin-top: 24px;
+}
 .shelf::before {
   content: "";
   position: absolute;
@@ -144,6 +148,7 @@
 /* 선물 아래 그림자와 이름표 */
 .shelf b {
   display: grid;
+  flex: none; /* 이름이 길면 그림이 줄고 이름표는 줄지 않는다 */
   place-items: center;
   width: 100%;
   min-height: 36px;
@@ -536,6 +541,8 @@
   }
   .shelf b {
     min-height: 24px;
+    font-size: 14px;
+    line-height: 16px;
   }
   .scene .hint {
     margin-bottom: 21px;
