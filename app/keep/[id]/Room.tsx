@@ -243,9 +243,9 @@ function GiverRoom({ first }: { first: GiverView }) {
     );
   return (
     <>
-      <Title title={choosing ? `${josa(who, ["이", "가"])} 고르는 중이에요` : "감쪽같이 숨겼어요"} lead={live ? liveText(live.gone, items.findIndex((i) => i.from === "me"), items.length, live.on) : givers > 1 ? `${givers}명이 숨겼어요. ${who}한테는 한 사람만 보내면 돼요` : `이제 ${who}한테 보내면 돼요`} />
+      <Title title={choosing ? `${josa(who, ["이", "가"])} 고르는 중` : "감쪽같이 숨겼어요"} lead={live ? liveText(live.gone, items.findIndex((i) => i.from === "me"), items.length, live.on) : givers > 1 ? `${givers}명이 숨겼어요. ${who}한테는 한 사람만 보내면 돼요` : `이제 ${who}한테 보내면 돼요`} />
       <div className={s.scene}>
-        <ul className={`${s.shelf} ${s.small}`} data-testid="hidden">
+        <ul className={`${s.shelf} ${s.small}`} data-watch={choosing || undefined} data-testid="hidden">
           {items.map((it, i) => (
             <li key={i} data-mine={it.from === "me" || undefined} data-gone={(choosing && live!.gone.includes(i)) || undefined}>
               <span>

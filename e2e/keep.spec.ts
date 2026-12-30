@@ -56,7 +56,7 @@ test("엄마가 고르는 동안 숨긴 사람 화면의 진열장도 하나씩 
   await mom.goto(page.url());
   // 고르기 전에 보낸 쪽에 보인다고 먼저 알린다
   await expect(mom.getByText("고르는 순서는 보낸 쪽에도 바로 보여요")).toBeVisible();
-  await expect(page.getByRole("heading", { name: "엄마가 고르는 중이에요" })).toBeVisible({ timeout: 8000 });
+  await expect(page.getByRole("heading", { name: "엄마가 고르는 중" })).toBeVisible({ timeout: 8000 });
   const other = left(mom).filter({ hasNotText: "수면 양말" });
   await other.first().click();
   await other.first().click();

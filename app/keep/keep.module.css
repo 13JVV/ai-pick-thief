@@ -585,7 +585,21 @@
     height: clamp(78px, calc((100svh - 412px) / 3), 172px);
   }
   .scene > .small li {
-    height: 118px;
+    height: clamp(118px, calc((100svh - 510px) / 2), 176px);
+  }
+  .scene > .small[data-watch] li {
+    height: clamp(118px, calc((100svh - 440px) / 2), 210px);
+  }
+  .scene > .small .art {
+    width: 64px;
+    height: 64px;
+  }
+  .scene > .small[data-watch] .art {
+    width: 78px;
+    height: 78px;
+  }
+  .scene > .small b {
+    font-size: 14.5px;
   }
   .shelf:not(.small) li[data-kept] {
     height: clamp(170px, calc(100svh - 500px), 270px);
