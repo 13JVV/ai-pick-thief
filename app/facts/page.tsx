@@ -5,6 +5,7 @@ import { GenRankLink, NoData, SiteFoot, SiteHead } from "@/app/_components/Site"
 import { CHECKS } from "@/lib/bag";
 import { buildFacts, type FactRow } from "@/lib/facts";
 import { genrankQuestionUrl } from "@/lib/genrank/config";
+import { clashOdds } from "@/lib/gift";
 import { sizeFact } from "@/lib/hole";
 import { loadAnswers } from "@/lib/server/snapshot-service";
 
@@ -43,6 +44,9 @@ export default async function FactsPage() {
   const f = now ? buildFacts(now) : null;
   const demo = now?.source === "demo";
   const size = sizeFact(now);
+  const gifts = (now?.gifts ?? []).map((a) => clashOdds(a));
+  const clash = gifts.reduce((n, o) => n + o.clash, 0);
+  const cases = gifts.reduce((n, o) => n + o.all, 0);
   return (
     <main className="mx-auto flex min-h-dvh max-w-md flex-col px-4 pb-8 pt-1 text-fg">
       <SiteHead />
@@ -54,6 +58,26 @@ export default async function FactsPage() {
           <p className="mt-2 text-[15px] leading-relaxed text-fg/80">
             AI가 물건을 추천할 때 고르는 사람에게 꼭 필요한 말을 함께 했는지, {now.weekLabel} 답을 하나씩 세었어요. 순위표에는 없는 숫자예요.
           </p>
+          {cases > 0 && (
+            <section id="gift" className="mt-8 scroll-mt-4">
+              <div className="flex items-end gap-3">
+                <span className="big-n big-n-lg" aria-hidden>
+                  {clash}
+                  <small>/{cases}</small>
+                </span>
+                <h2 className="pb-1 text-[18px] font-extrabold leading-snug">
+                  AI에게 따로 물은 세 사람의 선물이 겹친 경우는 {cases}가지 중 {clash}가지
+                </h2>
+              </div>
+              <p className="mt-2 text-[15px] leading-relaxed">
+                선물 질문 {gifts.length}개에서 AI마다 맨 앞에 추천한 상품으로 셌어요. 질문별 숫자와 근거는{" "}
+                <Link href="/#odds" className="-my-3 inline-block py-3 font-bold underline underline-offset-4">
+                  선물 상자 화면
+                </Link>
+                에 있어요.
+              </p>
+            </section>
+          )}
           <section id="size" className="mt-8 scroll-mt-4">
             <div className="flex items-end gap-3">
               <span className="big-n big-n-lg" aria-hidden>
@@ -66,7 +90,7 @@ export default async function FactsPage() {
             </div>
             <p className="mt-2 text-[15px] leading-relaxed">
               {size.weekLabel} 장난감, 교육용 완구, 인형, 보드게임 답 {size.answers}개에서 셌어요. 집에 있는 조각은{" "}
-              <Link href="/" className="-my-3 inline-block py-3 font-bold underline underline-offset-4">
+              <Link href="/hole" className="-my-3 inline-block py-3 font-bold underline underline-offset-4">
                 실제 크기 구멍으로 재 보세요
               </Link>
             </p>
