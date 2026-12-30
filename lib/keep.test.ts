@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { GIFTS, type GiftAsk } from "./gift";
-import { aiPicks, artOf, cardText, hideMore, kindPicks, reportOf, sameName, tellText, validOrder, viewOf, type GiverItem, type Keep, type KeepItem } from "./keep";
+import { aiPicks, artOf, cardText, hideMore, isLate, kindPicks, reportOf, sameName, tellText, validOrder, viewOf, type GiverItem, type Keep, type KeepItem } from "./keep";
 
 const ask = (slug: string, name: string): GiftAsk => ({ slug, text: slug, boxes: ["a", "b", "c"].map((ai) => ({ ai, item: "x" })), items: [{ slug: "x", name, by: ["a", "b", "c"] }] });
 const NAMES: Record<string, string> = { "long-wallets-gifts-mom": "닥스", "health-vitamins-best-red-ginseng": "정관장", "regional-specialty-bread-gifts": "성심당", "food-tea-best-gift-set": "오설록 프리미엄 티 컬렉션" };
@@ -90,6 +90,12 @@ describe("결과", () => {
   });
 });
 
+it("새 주 답을 8일 넘게 못 받았을 때만 늦었다고 한다", () => {
+  const at = "2026-12-28T02:00:00Z";
+  expect(isLate(at, Date.parse("2027-01-04T02:10:00Z"))).toBe(false);
+  expect(isLate(at, Date.parse("2027-01-06T02:00:00Z"))).toBe(true);
+});
+
 describe("결과 뒤에 쓰는 말", () => {
   const six: GiverItem[] = [
     { name: "수면 양말", art: "socks", from: "me" },
@@ -105,7 +111,14 @@ describe("결과 뒤에 쓰는 말", () => {
     expect(cardText(six, [0, 1, 3, 2], "친구")).toContain("정관장 홍삼은");
     expect(tellText(six, [0, 1, 3, 2], "엄마")).toContain("정관장 홍삼을 지키셨어");
   });
+  it("중간에 내준 선물은 화면과 알리는 말이 같다", () => {
+    expect(reportOf(six, [1, 3, 0, 2], "엄마").place).toBe(2);
+    const five: GiverItem[] = [...six, { name: "용돈 봉투", art: "envelope", from: "cash" }];
+    expect(reportOf(five, [1, 3, 0, 4, 2], "엄마").text).toContain("딱 중간");
+    expect(tellText(five, [1, 3, 0, 4, 2], "엄마")).toContain("딱 중간이었어");
+  });
   it("함께 숨긴 사람의 선물이 남았으면 쪽지를 권하지 않는다", () => {
     expect(cardText(six, [0, 1, 2, 3], "엄마")).toBeNull();
+    expect(reportOf(six, [0, 1, 2, 3], "엄마").buy).toBeNull();
   });
 });

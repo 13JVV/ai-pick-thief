@@ -46,8 +46,8 @@ export async function api<T>(url: string, body?: unknown): Promise<T> {
   return data;
 }
 
-/** url 이 없으면 글만 보낸다 */
-export async function shareText(text: string, url?: string): Promise<string> {
+/** 보내고 나서 보여 줄 말을 돌려준다. 공유 창을 그냥 닫았으면 빈 글. url 이 없으면 글만 보낸다 */
+export async function shareText(text: string, done: string, url?: string): Promise<string> {
   try {
     if (navigator.share) await navigator.share({ text, url });
     else {
@@ -55,9 +55,10 @@ export async function shareText(text: string, url?: string): Promise<string> {
       return "복사했어요. 대화방에 붙여 넣으세요.";
     }
   } catch (e) {
-    if (!(e instanceof Error && e.name === "AbortError")) return "보내지 못했어요. 주소를 복사해서 보내 주세요.";
+    if (!(e instanceof Error && e.name === "AbortError")) return url ? "보내지 못했어요. 주소를 복사해서 보내 주세요." : "보내지 못했어요. 글을 길게 눌러 복사해 주세요.";
+    return "";
   }
-  return "";
+  return done;
 }
 
 export const DAYS = "apt_days";
@@ -69,11 +70,14 @@ export function myDays(): Birthday[] {
     return [];
   }
 }
-export function saveDays(list: Birthday[]) {
+/** 적어 두었으면 true */
+export function saveDays(list: Birthday[]): boolean {
   try {
     localStorage.setItem(DAYS, JSON.stringify(list));
     dispatchEvent(new Event(DAYS));
+    return true;
   } catch {
     // 저장을 막아 둔 브라우저에서도 달력에는 담을 수 있다
+    return false;
   }
 }

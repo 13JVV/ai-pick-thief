@@ -77,6 +77,8 @@ function GuestRoom({ first }: { first: GuestView }) {
   const [state, setState] = useState<"play" | "busy" | "sent">(keep.done ? "sent" : "play");
   const [mine, setMine] = useState<string | null>(null);
   const [warn, setWarn] = useState("");
+  /** 고르는 사이 진열장이 바뀌었다는 알림. 다시 고르는 동안 제목 아래에 둔다 */
+  const [moved, setMoved] = useState("");
   const send = async (order: number[]) => {
     setState("busy");
     setWarn("");
@@ -85,9 +87,13 @@ function GuestRoom({ first }: { first: GuestView }) {
       setMine(keep.items[order[order.length - 1]].name);
       setState("sent");
     } catch (e) {
-      setWarn((e as Error).message);
+      const code = (e as { code?: string }).code;
+      // 답은 저장됐는데 대답만 늦게 와서 다시 누른 때. 이미 전해졌으므로 끝난 화면을 보여 준다
+      if (code === "done") return setState("sent");
       // 고르는 사이 누가 선물을 더 숨겼으면 바뀐 진열장을 다시 받는다
-      if ((e as { code?: string }).code === "changed") {
+      if (code !== "changed") setWarn((e as Error).message);
+      else {
+        setMoved((e as Error).message);
         const now = await api<KeepView>(`/api/keep/${keep.id}`).catch(() => null);
         if (now?.role === "guest") {
           setKeep(now);
@@ -112,7 +118,7 @@ function GuestRoom({ first }: { first: GuestView }) {
     );
   return (
     <>
-      <Title title="하나만 지켜!" lead={warn && state === "play" ? warn : "선물 도둑이 왔어요. 하나는 지킬 수 있어요"} />
+      <Title title="하나만 지켜!" lead={moved || "선물 도둑이 왔어요. 하나는 지킬 수 있어요"} />
       <Shelf
         key={keep.v}
         items={keep.items}
@@ -121,7 +127,7 @@ function GuestRoom({ first }: { first: GuestView }) {
             <p className="title text-[23px] leading-tight" data-testid="kept">
               {josa(keep.items[order[order.length - 1]].name, ["을", "를"])} 지켰어요
             </p>
-            <p className="mt-1 text-[15px] leading-snug text-fg/85">AI가 추천한 선물과 보낸 사람이 고른 선물이 섞여 있어요. 내준 순서는 보낸 사람만 봐요.</p>
+            <p className="mt-1 text-[15px] leading-snug text-fg/85">AI가 추천한 선물과 보낸 사람이 고른 선물이 섞여 있어요. 내준 순서는 보낸 쪽에 전해져요.</p>
             <button className="gbtn mt-3 h-14 w-full text-[19px]" disabled={state === "busy"} onClick={() => send(order)} data-testid="send">
               {state === "busy" ? "알려 주는 중" : "이대로 알려 주기"}
             </button>
@@ -233,7 +239,7 @@ function GiverRoom({ first }: { first: GiverView }) {
           </p>
           <button
             className="gbtn mt-3 h-14 w-full text-[19px]"
-            onClick={async () => setSent((await shareText("도둑이 와서 하나만 남기고 다 가져간대. 뭐 지킬래?", `${location.origin}/keep/${id}`)) || "답이 오면 이 화면이 결과로 바뀌어요.")}
+            onClick={async () => setSent(await shareText("도둑이 와서 하나만 남기고 다 가져간대. 뭐 지킬래?", "답이 오면 이 화면이 결과로 바뀌어요.", `${location.origin}/keep/${id}`))}
             data-testid="share"
           >
             {who}한테 보내기
@@ -245,13 +251,13 @@ function GiverRoom({ first }: { first: GiverView }) {
             <button
               className="gbtn gbtn-plain h-[52px] text-[16px]"
               disabled={givers >= MAX_GIVERS}
-              onClick={async () => setSent((await shareText(`${who} 선물 뭐 살 거야? 여기다 몰래 숨겨 봐. ${who}한테는 비밀`, `${location.origin}/keep/${id}?join=${join}`)) || `${josa(family, ["이", "가"])} 숨기면 위에 표시돼요. 그다음 ${who}한테 보내세요.`)}
+              onClick={async () => setSent(await shareText(`${who} 선물 뭐 살 거야? 여기다 몰래 숨겨 봐. ${who}한테는 비밀`, `${josa(family, ["이", "가"])} 숨기면 위에 표시돼요. 그다음 ${who}한테 보내세요.`, `${location.origin}/keep/${id}?join=${join}`))}
               data-testid="invite"
             >
               {givers >= MAX_GIVERS ? "세 명이 다 숨김" : `${family} 부르기`}
             </button>
           </div>
-          <Trouble error={lost} keep="숨긴 선물은 그대로 있어요." retry={() => setTurn(turn + 1)} />
+          <Trouble error={lost} keep="숨긴 선물은 그대로 있어요." back="연결되면 알아서 다시 확인해요." retry={() => setTurn(turn + 1)} />
           <p className="mt-2 min-h-[20px] text-center text-[13.5px] leading-snug text-fg/80" role="status">
             {sent || "결과는 이 휴대폰에서만 보이고 2주 뒤에 지워져요."}
           </p>

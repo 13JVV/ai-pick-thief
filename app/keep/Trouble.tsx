@@ -18,8 +18,8 @@ const watch = (f: () => void) => {
 };
 const useOnline = () => useSyncExternalStore(watch, () => navigator.onLine, () => true);
 
-/** busy: 서버를 기다리는 중, error: 실패한 까닭, keep: 그대로 남아 있는 것, retry: 다시 하기 */
-export function Trouble({ busy = false, error = "", keep, retry }: { busy?: boolean; error?: string; keep: string; retry?: () => void }) {
+/** busy: 서버를 기다리는 중, error: 실패한 까닭, keep: 그대로 남아 있는 것, back: 연결이 돌아온 뒤에 할 일, retry: 다시 하기 */
+export function Trouble({ busy = false, error = "", keep, back = "연결되면 다시 눌러 주세요.", retry }: { busy?: boolean; error?: string; keep: string; back?: string; retry?: () => void }) {
   const online = useOnline();
   const [slow, setSlow] = useState(false);
   useEffect(() => {
@@ -27,7 +27,7 @@ export function Trouble({ busy = false, error = "", keep, retry }: { busy?: bool
     const t = setTimeout(() => setSlow(true), SLOW_MS);
     return () => clearTimeout(t);
   }, [busy]);
-  const text = !online ? `인터넷이 끊겼어요. ${keep} 연결되면 다시 눌러 주세요.` : error ? `${error} ${keep}` : slow ? `답이 늦어지고 있어요. ${keep} 화면을 닫지 말고 조금만 기다려 주세요.` : "";
+  const text = !online ? `인터넷이 끊겼어요. ${keep} ${back}` : error ? `${error}${/[.!?]$/.test(error) ? "" : "."} ${keep}` : slow ? `답이 늦어지고 있어요. ${keep} 화면을 닫지 말고 조금만 기다려 주세요.` : "";
   if (!text) return null;
   return (
     <div className={n.trouble} role="alert" data-testid="trouble">

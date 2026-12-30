@@ -216,7 +216,7 @@ export interface Report {
   title: string;
   text: string;
   /** 가격을 찾아볼 만한 것 */
-  buy: number;
+  buy: number | null;
 }
 
 /** 숨긴 사람에게 보여 줄 말. 여섯 가지 사이의 순서일 뿐이라 "좋아한다"고 단정하지 않는다 */
@@ -231,11 +231,15 @@ export function reportOf(items: GiverItem[], order: number[], who: Who): Report 
   return {
     mine,
     place,
-    buy: items[kept].from === "ai" ? kept : mine,
+    // 용돈 봉투나 형제의 선물을 지켰으면 권할 상품이 없다
+    buy: items[kept].from === "ai" ? kept : null,
     title: gave === 1 ? (old ? "제일 먼저 내주셨어요" : "제일 먼저 내줬어요") : `${NTH[gave]} 번째로 ${old ? "내주셨어요" : "내줬어요"}`,
     text: gave <= 2 ? "이 중에서는 덜 아까운 쪽이었어요. 사기 전에 알아서 다행이에요." : "딱 중간이었어요. 다른 후보로 한 번 더 떠봐도 좋아요.",
   };
 }
+
+/** 새 주 답을 8일 넘게 받지 못했으면 지난 추천을 쓰고 있다고 알린다 */
+export const isLate = (syncedAt: string, now = Date.now()) => now - new Date(syncedAt).getTime() > 8 * 86400_000;
 
 /** 함께 숨기고 함께 살 사람 */
 export const mateOf = (who: Who) => (who === "친구" ? "같이 살 친구" : "형제");
@@ -247,12 +251,13 @@ export function tellText(items: GiverItem[], order: number[], who: Who): string 
   const name = items[r.mine].name;
   if (r.place === 1) return `${who} 몰래 떠봤는데 ${josa(name, ["은", "는"])} 끝까지 안 ${old ? "내놓으셨어" : "내놨어"}. 이걸로 살까?`;
   if (r.place === 2) return `${who} 몰래 떠봤는데 ${josa(name, ["은", "는"])} 마지막 둘까지 남았어. 이걸로 살까?`;
-  return `${who} 몰래 떠봤는데 ${josa(name, ["은", "는"])} 덜 아까운 쪽이래. ${josa(items[order[order.length - 1]].name, ["을", "를"])} ${old ? "지키셨어" : "지켰어"}.`;
+  return `${who} 몰래 떠봤는데 ${josa(name, ["은", "는"])} ${order.indexOf(r.mine) < 2 ? "덜 아까운 쪽이래" : "딱 중간이었어"}. ${josa(items[order[order.length - 1]].name, ["을", "를"])} ${old ? "지키셨어" : "지켰어"}.`;
 }
 
 /** 선물에 끼울 쪽지. 떠본 사실을 이때 털어놓는다. 끝까지 아까워한 선물이 아니면 null */
 export function cardText(items: GiverItem[], order: number[], who: Who): string | null {
   const { buy } = reportOf(items, order, who);
+  if (buy === null) return null;
   const place = placeOf(order, buy);
   const name = items[buy].name;
   const old = who !== "친구";

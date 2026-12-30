@@ -79,16 +79,19 @@ export function Report({ items, order, who, sample, children }: { items: GiverIt
 /** 결과를 본 자리에서 이어서 할 일 */
 function Next({ items, order, who }: { items: GiverItem[]; order: number[]; who: Who }) {
   const r = reportOf(items, order, who);
-  const buy = items[r.buy];
+  const buy = r.buy === null ? null : items[r.buy];
   const card = cardText(items, order, who);
   const [said, setSaid] = useState("");
-  const send = async (text: string, ok: string, url?: string) => setSaid((await shareText(text, url)) || ok);
+  const send = async (text: string, ok: string) => setSaid(await shareText(text, ok));
+  const again = `/?who=${encodeURIComponent(who)}`;
   return (
     <>
-      <a className="gbtn h-14 w-full text-[18px]" href={findUrl("products", buy.name).url} target="_blank" rel="noopener" data-testid="buy">
-        {buy.name} 가격 찾기
-      </a>
-      <Link href={`/?who=${encodeURIComponent(who)}`} className={s.text} data-testid="again">
+      {buy && (
+        <a className="gbtn h-14 w-full text-[18px]" href={findUrl("products", buy.name).url} target="_blank" rel="noopener" data-testid="buy">
+          {buy.name} 가격 찾기
+        </a>
+      )}
+      <Link href={again} className={buy ? s.text : "gbtn h-14 w-full text-[18px]"} data-testid="again">
         다른 후보로 다시 떠보기
       </Link>
       <h2 className="title mt-5 text-[23px]">이어서 할 일</h2>
@@ -120,7 +123,7 @@ function Next({ items, order, who }: { items: GiverItem[]; order: number[]; who:
       <h2 className="title mt-2 text-[23px]">
         다음 {who} {birthdayWord(who)}도 챙기기
       </h2>
-      <p className="mb-3 mt-1 text-[14.5px] leading-snug text-fg/85">2주 전에 휴대폰 달력이 알려 줘요. AI 추천은 매주 바뀌어서 그때는 다른 선물이 놓여 있어요.</p>
+      <p className="mb-3 mt-1 text-[14.5px] leading-snug text-fg/85">2주 전에 휴대폰 달력이 알려 줘요. AI 추천은 매주 바뀌어서 그때는 다른 상품이 놓일 수 있어요.</p>
       <Birthday who={who} />
     </>
   );
