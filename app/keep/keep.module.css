@@ -1,6 +1,10 @@
-/* 진열장 앞에 선 도둑. 한 화면에 진열장, 도둑, 안내가 모두 들어온다 */
+/* 가게 안: 줄무늬 벽, 마룻바닥, 바닥에 선 진열장과 도둑. 한 화면에 모두 들어온다 */
 .hero {
-  --wall: #ffd9bd;
+  --wall: #ffdcc2;
+  --stripe: #ffd3b4;
+  --ground: #e9a77f;
+  --plank: #d98f64;
+  --trim: #a94f2c;
   --wood: #c8663f;
   --cell: #fff6e6;
   --hole: #8f4327;
@@ -9,10 +13,15 @@
   flex-direction: column;
   min-height: 100svh;
   overflow: hidden;
-  background: var(--wall);
+  isolation: isolate;
+  background: repeating-linear-gradient(90deg, var(--wall) 0 26px, var(--stripe) 26px 52px);
 }
 :global([data-theme="dark"]) .hero {
   --wall: #26302b;
+  --stripe: #2b3731;
+  --ground: #3d4f45;
+  --plank: #31413a;
+  --trim: #41604f;
   --wood: #5d7f6d;
   --cell: #fbf3e2;
   --hole: #1a231f;
@@ -53,14 +62,14 @@
   flex: 1;
   flex-direction: column;
   position: relative;
-  justify-content: center;
+  justify-content: flex-end;
   width: 100%;
   max-width: 28rem;
   margin-inline: auto;
-  padding: 10px 16px 8px;
+  padding: 10px 20px 11px;
 }
 .hint {
-  margin-bottom: 10px;
+  margin-bottom: 26px;
   text-align: center;
   font-size: 16px;
   font-weight: 800;
@@ -79,8 +88,9 @@
   border-radius: 14px 14px 14px 3px;
 }
 
-/* 진열장: 칸마다 하나씩 */
+/* 진열장: 지붕 널과 다리가 있고 칸마다 선물 하나와 이름표 */
 .shelf {
+  position: relative;
   display: grid;
   grid-template-columns: repeat(2, 1fr);
   gap: 8px;
@@ -88,11 +98,32 @@
   color: var(--ink);
   background: var(--wood);
   border: 4px solid var(--ink);
-  border-radius: 14px 14px 6px 6px;
+  border-radius: 4px 4px 6px 6px;
+}
+.shelf::before {
+  content: "";
+  position: absolute;
+  top: -17px;
+  right: -11px;
+  left: -11px;
+  height: 17px;
+  background: var(--trim);
+  border: 4px solid var(--ink);
+  border-radius: 9px 9px 3px 3px;
+}
+.shelf::after {
+  content: "";
+  position: absolute;
+  right: 14px;
+  bottom: -15px;
+  left: 14px;
+  height: 11px;
+  border: solid var(--ink);
+  border-width: 0 24px;
 }
 .shelf li {
   position: relative;
-  height: clamp(78px, calc((100svh - 400px) / 3), 134px);
+  height: clamp(78px, calc((100svh - 424px) / 3), 150px);
   background: var(--hole);
   border: 3px solid var(--ink);
   border-radius: 6px;
@@ -103,17 +134,23 @@
   flex-direction: column;
   align-items: center;
   justify-content: flex-end;
-  gap: 3px;
+  gap: 5px;
   width: 100%;
   height: 100%;
-  padding: 4px 6px 6px;
+  padding: 5px 0 0;
   background: var(--cell);
   border-radius: 3px;
 }
+/* 선물 아래 그림자와 이름표 */
 .shelf b {
   display: grid;
   place-items: center;
-  min-height: 34px;
+  width: 100%;
+  min-height: 36px;
+  padding: 1px 5px;
+  background: #fffefb;
+  border-top: 3px solid var(--ink);
+  border-radius: 0 0 3px 3px;
   font-size: 15px;
   font-weight: 800;
   line-height: 17px;
@@ -146,15 +183,18 @@
   height: clamp(170px, calc(100svh - 480px), 250px);
 }
 .shelf li[data-kept] button {
-  justify-content: center;
+  padding-top: 14px;
   background: #ffd35c;
 }
 .shelf li[data-kept] b {
+  min-height: 48px;
+  margin-top: auto;
   font-size: 22px;
 }
 .shelf li[data-kept] button .art {
   width: clamp(100px, 16svh, 140px);
   height: clamp(100px, 16svh, 140px);
+  margin-block: auto;
 }
 /* 자루를 메고 달아나는 도둑 */
 .run {
@@ -196,8 +236,9 @@
   transform: rotate(6deg);
 }
 
-/* 바닥: 도둑과 자루, 끝나면 안내 판 */
+/* 마룻바닥: 도둑과 자루, 끝나면 안내 판 */
 .floor {
+  position: relative;
   display: flex;
   align-items: flex-end;
   width: 100%;
@@ -208,6 +249,14 @@
 }
 .floor[data-over] {
   padding: 0;
+}
+.floor:not([data-over])::before {
+  content: "";
+  position: absolute;
+  inset: 0 -100vw -80px;
+  z-index: -1;
+  background: repeating-linear-gradient(180deg, var(--ground) 0 25px, var(--plank) 25px 28px);
+  border-top: 4px solid var(--ink);
 }
 .thief {
   display: flex;
@@ -269,6 +318,13 @@
   margin-inline: auto;
   background: var(--color-paper);
   border-inline: 3px solid var(--outline);
+}
+
+/* 글 옆의 작은 그림. 어두운 화면에서도 검은 테두리가 보이게 밝은 판을 깐다 */
+.tile {
+  padding: 3px;
+  background: #fff6e6;
+  border-radius: 8px;
 }
 
 /* 섞기 */
@@ -388,6 +444,11 @@
   padding: 6px 10px;
   border-bottom: 1.5px solid var(--color-line);
 }
+.line li > svg {
+  padding: 3px;
+  background: #fff6e6;
+  border-radius: 8px;
+}
 .line li[data-first] {
   min-height: 84px;
 }
@@ -463,7 +524,7 @@
     font-size: 14px;
   }
   .scene {
-    padding-block: 5px 4px;
+    padding-block: 4px 11px;
   }
   .shelf {
     gap: 6px;
@@ -474,13 +535,15 @@
     height: 46px;
   }
   .shelf b {
-    min-height: 22px;
+    min-height: 24px;
+  }
+  .scene .hint {
+    margin-bottom: 21px;
   }
   .shelf.small li {
     height: 96px;
   }
   .hint {
-    margin-bottom: 6px;
     font-size: 15px;
   }
   .thief > svg {
