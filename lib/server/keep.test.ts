@@ -45,7 +45,7 @@ describe("몰래 떠보기", () => {
     expect(three.filter((r) => r.status === "fulfilled")).toHaveLength(2);
     await expect(answerKeep(id, null, { order: all, v: 0 })).rejects.toMatchObject({ code: "changed" });
     await answerKeep(id, null, { order: all, v: 2 });
-    await expect(joinKeep(id, "aunt", { join, gift: "모자" })).rejects.toMatchObject({ code: "done" });
+    await expect(joinKeep(id, "late", { join, gift: "모자" })).rejects.toMatchObject({ code: "done" });
   });
   it("첫 화면 놀이는 한 사람을 한 번만 센다", async () => {
     const { playRound } = await import("./keep");
