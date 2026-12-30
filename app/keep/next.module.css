@@ -1,0 +1,201 @@
+/* 결과 다음에 이어지는 화면: 예시, 이어서 할 일, 생일 달력, 문제가 생겼을 때 */
+
+/* 예시 네 장면. 왼쪽 번호를 선으로 잇는다 */
+.story {
+  --wood: #c8663f;
+  --cell: #fff6e6;
+  --hole: #8f4327;
+  --trim: #a94f2c;
+  --ink: #33231f;
+  margin-top: 16px;
+  counter-reset: step;
+}
+:global([data-theme="dark"]) .story {
+  --wood: #5d7f6d;
+  --trim: #41604f;
+  --cell: #fbf3e2;
+  --hole: #1a231f;
+}
+.story > li {
+  position: relative;
+  padding: 0 0 26px 44px;
+  counter-increment: step;
+}
+.story > li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  font-family: var(--font-title, inherit);
+  font-size: 19px;
+  color: #33231f;
+  background: #ffd35c;
+  border: 2.5px solid var(--outline);
+  border-radius: 50%;
+}
+.story > li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 36px;
+  bottom: 4px;
+  left: 14.5px;
+  border-left: 3px dotted color-mix(in srgb, var(--color-fg) 38%, transparent);
+}
+.story h3 {
+  font-size: 19px;
+  font-weight: 800;
+  line-height: 32px;
+}
+.story > li > p {
+  font-size: 15.5px;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+.room {
+  margin: 32px 11px 20px;
+}
+.room > li {
+  height: 96px;
+}
+/* 대화방에 온 말 */
+.talk {
+  width: fit-content;
+  margin-top: 12px;
+  padding: 10px 14px;
+  font-weight: 700;
+  color: #33231f;
+  background: #ffd35c;
+  border-radius: 16px 4px 16px 16px;
+}
+.after {
+  margin-top: 10px;
+}
+.after dt {
+  font-size: 13.5px;
+  font-weight: 800;
+}
+.after dd {
+  margin: 2px 0 12px;
+  padding: 10px 13px;
+  font-size: 15px;
+  line-height: 1.5;
+  word-break: keep-all;
+  background: var(--color-field);
+  border: 2px solid var(--color-line);
+  border-radius: 10px;
+}
+
+/* 이어서 할 일 */
+.todo {
+  margin-top: 4px;
+}
+.todo li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1.5px solid var(--color-line);
+}
+.todo div {
+  flex: 1;
+  min-width: 0;
+}
+.todo b {
+  font-size: 16px;
+}
+.todo p {
+  margin-top: 2px;
+  font-size: 14.5px;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+.todo button {
+  flex: none;
+  min-width: 78px;
+  height: 46px;
+  padding: 0 12px;
+  font-size: 15px;
+  font-weight: 800;
+  background: var(--color-field);
+  border: 2.5px solid var(--outline);
+  border-radius: 12px;
+}
+.todo button:active {
+  transform: translateY(2px);
+}
+
+/* 생일 고르기 */
+.date {
+  display: grid;
+  grid-template-columns: 1.25fr 1fr 1fr;
+  gap: 8px;
+  margin-top: 10px;
+}
+.date select,
+.moon {
+  width: 100%;
+  height: 52px;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--color-fg);
+  background: var(--color-field);
+  border: 2.5px solid var(--outline);
+  border-radius: 12px;
+}
+.date select {
+  padding: 0 10px;
+}
+.moon {
+  display: flex;
+  overflow: hidden;
+}
+.moon button {
+  flex: 1;
+  min-width: 44px;
+  font-size: 15.5px;
+  font-weight: 800;
+}
+.moon button[aria-pressed="true"] {
+  color: #33231f;
+  background: #ffd35c;
+}
+.when {
+  min-height: 48px;
+  margin: 12px 0;
+  font-size: 15.5px;
+  line-height: 1.55;
+  word-break: keep-all;
+}
+
+/* 느리거나 끊기거나 실패했을 때 */
+.trouble {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-block: 10px 6px;
+  padding: 10px 12px;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+  text-align: left;
+  color: #33231f;
+  background: #ffe2d3;
+  border: 2.5px solid #b3361e;
+  border-radius: 10px;
+  word-break: keep-all;
+}
+.trouble p {
+  flex: 1;
+}
+.trouble button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 12px;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

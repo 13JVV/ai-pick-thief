@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { ART_NAME, PEOPLE, artOf, type Art, type KeepItem, type Who } from "@/lib/keep";
 import { GiftArt, tones } from "./GiftArt";
 import s from "./keep.module.css";
+import { Trouble } from "./Trouble";
 
 const HINT: Record<Who, string> = { 엄마: "예: 수면 양말", 아빠: "예: 등산 양말", 친구: "예: 핸드크림" };
 export interface Hidden {
@@ -127,6 +128,7 @@ export function Hide({ who: first, choose, near, only, hint, label, send }: {
           <p className="min-h-[22px] text-[14px] font-bold text-bad" role="status">
             {warn}
           </p>
+          <Trouble busy={busy} keep="적은 선물은 그대로 있어요." />
           <button className="gbtn h-14 w-full text-[19px]" disabled={busy} data-testid="make">
             {busy ? "섞는 중" : label}
           </button>

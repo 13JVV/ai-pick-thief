@@ -1,13 +1,12 @@
 // 떠보기 방. 링크를 받은 사람만 여는 주소라 검색에는 내놓지 않는다.
 import type { Metadata } from "next";
-import Link from "next/link";
-import { GameIcon } from "@/app/_components/GameIcon";
 import { SiteHead } from "@/app/_components/Site";
 import { DISCLAIMER } from "@/app/_components/Source";
 import { GameError } from "@/lib/economy/core";
 import { guestId } from "@/lib/server/http";
 import { readKeep } from "@/lib/server/keep";
 import { loadAnswers } from "@/lib/server/snapshot-service";
+import { Empty } from "../Trouble";
 import { Room } from "./Room";
 
 export const dynamic = "force-dynamic";
@@ -37,14 +36,9 @@ export default async function KeepRoom({ params, searchParams }: Props) {
       {keep ? (
         <Room first={keep} demo={now?.source === "demo"} head={<SiteHead />} />
       ) : (
-        <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pt-1 text-center" data-testid="no-keep">
+        <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-4 pt-1">
           <SiteHead />
-          <GameIcon name="dizzy" size={84} className="mx-auto mt-14" />
-          <h1 className="title mt-4 text-[27px]">진열장이 비었어요</h1>
-          <p className="mt-2 text-[15px] leading-relaxed text-fg/80">주소가 잘렸거나, 만든 지 2주가 지나 지워졌어요.</p>
-          <Link href="/" className="gbtn mt-6 h-14 text-[18px]">
-            새로 해 보기
-          </Link>
+          <Empty />
         </div>
       )}
       <p className="mx-auto w-full max-w-md px-5 py-6 text-xs text-fg/80">{DISCLAIMER}</p>
