@@ -1829,6 +1829,14 @@ button:disabled {
   }
 
   /* 발견 숫자 */
+  /* 줄로만 나눈 목록 */
+  .lines > li {
+    padding-block: 12px;
+    border-bottom: 1.5px solid var(--color-line);
+  }
+  .lines > li[data-tight] {
+    padding-block: 3px;
+  }
   .big-n {
     flex: none;
     min-width: 76px;
