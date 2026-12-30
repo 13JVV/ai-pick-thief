@@ -130,8 +130,12 @@ test("발견, 카테고리, 질문, 브랜드 화면은 제목, 설명, 대표 �
       expect(seen.has(v)).toBe(false);
       seen.add(v);
     }
-    const img = await page.request.get(new URL(await meta('meta[property="og:image"]')).pathname);
+    const og = new URL(await meta('meta[property="og:image"]')).pathname;
+    const img = await page.request.get(og);
     expect(img.headers()["content-type"]).toBe("image/png");
+    // 첫 화면 그림을 물려받지 않고 저마다 다른 그림을 쓴다
+    expect(seen.has(og), og).toBe(false);
+    seen.add(og);
   }
 });
 
