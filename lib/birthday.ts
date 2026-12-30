@@ -65,12 +65,13 @@ export const dateText = (ms: number) => new Intl.DateTimeFormat("ko-KR", { timeZ
 const ymd = (ms: number) => new Date(ms).toISOString().slice(0, 10).replaceAll("-", "");
 const teaseUrl = (site: string, who: Who) => `${site}/?who=${encodeURIComponent(who)}`;
 const remindTitle = (who: Who) => `${who} ${birthdayWord(who)} 2주 전, 선물 떠보기`;
-const REMIND = "살까 말까 하는 선물을 그 주의 AI 추천 속에 숨겨 보내 보세요.";
+const REMIND = "살까 말까 하는 선물을 최신 AI 추천 속에 숨겨 보내 보세요.";
 
 /** 구글 달력에 바로 적는 주소. 한 번에 하나만 담을 수 있어 다음 알림 날짜만 넣는다 */
 export function googleUrl(site: string, who: Who, birthday: number, from: number): string {
   const at = Math.max(birthday - AHEAD * DAY, from);
-  const q = new URLSearchParams({ action: "TEMPLATE", text: remindTitle(who), dates: `${ymd(at)}/${ymd(at + DAY)}`, details: `${REMIND} ${teaseUrl(site, who)}` });
+  const title = at === birthday - AHEAD * DAY ? remindTitle(who) : `${who} ${birthdayWord(who)} 선물 떠보기`;
+  const q = new URLSearchParams({ action: "TEMPLATE", text: title, dates: `${ymd(at)}/${ymd(at + DAY)}`, details: `${REMIND} ${teaseUrl(site, who)}` });
   return `https://calendar.google.com/calendar/render?${q}`;
 }
 

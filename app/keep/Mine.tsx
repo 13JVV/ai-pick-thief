@@ -30,15 +30,16 @@ export function Mine() {
                   <br />
                   <span className="text-[14px] text-fg/85">{dateText(at)}</span>
                 </span>
-                {left <= AHEAD ? (
-                  <Link href={`/?who=${encodeURIComponent(b.who)}`} className="flex min-h-11 shrink-0 items-center font-bold underline underline-offset-4">
-                    지금 떠보기
-                  </Link>
-                ) : (
-                  <button className="min-h-11 shrink-0 px-1 text-[14px] underline underline-offset-4" onClick={() => saveDays(myDays().filter((d) => d.who !== b.who))}>
+                <span className="flex shrink-0 items-center gap-3">
+                  {left <= AHEAD && (
+                    <Link href={`/?who=${encodeURIComponent(b.who)}`} className="flex min-h-11 items-center font-bold underline underline-offset-4">
+                      지금 떠보기
+                    </Link>
+                  )}
+                  <button className="min-h-11 min-w-11 text-[14px] underline underline-offset-4" onClick={() => saveDays(myDays().filter((d) => d.who !== b.who))}>
                     지우기
                   </button>
-                )}
+                </span>
               </li>
             ))}
           </ul>

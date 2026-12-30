@@ -32,8 +32,7 @@ export function Birthday({ who: fixed, onSaved }: { /** 결과 화면에서는 �
   const word = birthdayWord(who);
   const keep = () => {
     if (!b) return;
-    saveDays([b, ...myDays().filter((d) => d.who !== b.who)]);
-    setSaved(true);
+    setSaved(saveDays([b, ...myDays().filter((d) => d.who !== b.who)]));
     onSaved?.();
   };
   return (
@@ -50,7 +49,7 @@ export function Birthday({ who: fixed, onSaved }: { /** 결과 화면에서는 �
       <div className={n.date}>
         <div className={n.moon} role="group" aria-label="음력인가요 양력인가요">
           {[true, false].map((l) => (
-            <button key={String(l)} type="button" aria-pressed={l === lunar} onClick={() => setLunar(l)}>
+            <button key={String(l)} type="button" aria-pressed={l === lunar} onClick={() => (setLunar(l), l && day === "31" && setDay(""))}>
               {l ? "음력" : "양력"}
             </button>
           ))}
@@ -103,7 +102,7 @@ function When({ next, from, word, lunar }: { next: number; from: number; word: s
     <>
       다음 {word}은 {lunar && "양력 "}
       <b>{dateText(next)}</b>
-      {left === 0 ? ", 바로 오늘이에요." : `, ${left}일 남았어요.`} {at > from ? <>{dateText(at)}에 떠보라고 알려 드려요.</> : "2주도 안 남았어요. 지금 떠보세요."}
+      {left === 0 ? ", 바로 오늘이에요." : `, ${left}일 남았어요.`} {at > from ? `${dateText(at)}에 떠보라고 알려 드려요.` : left > 0 && "지금 바로 떠보세요."}
     </>
   );
 }
