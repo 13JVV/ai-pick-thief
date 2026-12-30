@@ -60,8 +60,8 @@ export async function runAnswerSync(opts: { force?: boolean; log?: (s: string) =
   const week = await latestCompletedWeek(client);
   const old = await store.getAnswers();
   if (!week) return { status: "skipped", week, calls: client.calls, errors: ["완료된 주간 수집이 없음"] };
-  if (!opts.force && old.now?.week === week && !old.now.gifts?.length) {
-    // 선물 집계를 넣기 전에 받은 주: 선물 질문만 더 받아 채운다(호출 2번)
+  if (!opts.force && old.now?.week === week && !old.now.gifts?.some((g) => g.askedMe)) {
+    // 선물 집계를 넣거나 늘리기 전에 받은 주: 선물 질문만 더 받아 채운다(호출 2번)
     const { gifts, errors } = await fetchGifts(client, week);
     if (!gifts.length) return { status: "skipped", week, calls: client.calls, errors };
     const now = { ...old.now, gifts };

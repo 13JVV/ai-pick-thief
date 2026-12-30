@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GIFTS, cleanGift, giftDef, judge, lessCommon, sameGift, tallyGift, topBox } from "./gift";
+import { ASKED_ME, ASK_THEM, cleanGift, giftDef, sameGift, tallyGift, topBox } from "./gift";
 import type { QuestionResult } from "./genrank/types";
 
 const MODELS = ["openai/x", "serpapi/naver-ai-overview", "google/gemini-x", "anthropic/x", "serpapi/google-ai-overview", "serpapi/naver-ai-mode"];
@@ -43,31 +43,36 @@ describe("선물 상자", () => {
   it("가장 많이 겹친 상자를 찾는다", () => {
     expect(topBox(ask)).toMatchObject({ item: { name: "닥스" }, n: 2, of: 5 });
   });
-  it("덜 뻔한 선물은 한 곳만 말했고 상자에 없는 것이다", () => {
-    expect(lessCommon(ask).map((i) => i.name)).toEqual(["구찌", "한삼인", "셀린느"]);
-  });
 });
 
 describe("내 선물 견주기", () => {
   it("띄어쓰기와 흔한 말이 달라도 같은 선물로 본다", () => {
-    expect(judge(ask, wallet, "닥스 장지갑")).toEqual({ verdict: "caught", same: ["chatgpt", "naver-briefing"], said: ["chatgpt", "naver-briefing", "gemini"] });
-    expect(judge(ask, wallet, "루이비통").verdict).toBe("caught");
+    expect(sameGift("닥스 장지갑", "닥스", wallet)).toBe(true);
+    expect(sameGift("루이비통", "루이 비통", wallet)).toBe(true);
+    expect(sameGift("셀린느", "닥스", wallet)).toBe(false);
   });
   it("영어로 적힌 상품을 한글로 적어도 찾는다", () => {
-    expect(judge(ask, wallet, "버버리").verdict).toBe("caught");
-    expect(judge(ask, wallet, "burberry").verdict).toBe("caught");
+    expect(sameGift("버버리", "Burberry", wallet)).toBe(true);
     expect(sameGift("스탠리", "Stanley (텀블러)", giftDef("home-tableware-best-tumbler"))).toBe(true);
-  });
-  it("상자에는 없지만 답에 나온 선물과 아무도 말하지 않은 선물을 나눈다", () => {
-    expect(judge(ask, wallet, "셀린느")).toEqual({ verdict: "known", same: [], said: ["naver-tab"] });
-    expect(judge(ask, wallet, "손편지")).toEqual({ verdict: "fresh", same: [], said: [] });
   });
   it("흔한 말만 적으면 견주지 않는다", () => {
     expect(cleanGift("장지갑 ", wallet)).toBe("");
-    expect(cleanGift(" ", wallet)).toBe("");
-    expect(judge(ask, wallet, "지갑").verdict).toBe("fresh");
+    expect(sameGift("지갑", "닥스", wallet)).toBe(false);
   });
-  it("보기로 적어 둔 이름은 흔한 말에 걸리지 않는다", () => {
-    for (const g of GIFTS) expect(cleanGift(g.hint.replace("예: ", ""), g), g.label).not.toBe("");
+});
+
+describe("AI가 누구에게 묻는지", () => {
+  it("주는 사람에게 더 알려 달라는 말만 센다", () => {
+    for (const t of ["예산과 받는 분 취향을 알려주시면 좁혀 드릴게요", "아래 내용을 알려 주세요", "관계를 알려주시겠어요?", "취향을 알고 있다면 말씀해 주세요", "스타일 알려주면 더 딱 맞게"]) expect(ASKED_ME.test(t), t).toBe(true);
+    for (const t of ["보관 방법을 함께 알려주면 좋아요", "널리 알려진 브랜드"]) expect(ASKED_ME.test(t), t).toBe(false);
+  });
+  it("받을 사람에게 직접 물어보라는 말만 센다", () => {
+    for (const t of ["어머니께 슬쩍 여쭤보세요", "받는 분에게 물어보세요", "매장에서 직접 고르게 하세요", "함께 고르는 것도 좋아요"]) expect(ASK_THEM.test(t), t).toBe(true);
+    for (const t of ["단맛 위주 취향 확인 필요", "취향 파악하기"]) expect(ASK_THEM.test(t), t).toBe(false);
+  });
+  it("답마다 어느 AI인지 남긴다", () => {
+    const r = result([["닥스", 1]], [["닥스", 1]], [["닥스", 1]]);
+    r.responses[1].response_text = "예산을 알려주시면 더 골라 드릴게요";
+    expect(tallyGift(r)).toMatchObject({ askedMe: ["naver-briefing"], askThem: [] });
   });
 });

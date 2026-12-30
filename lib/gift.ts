@@ -1,4 +1,4 @@
-// "이 선물, AI가 골랐지?" 시험판의 규칙: 같은 질문에 AI 6곳이 맨 앞에 추천한 선물과 내 선물을 견준다.
+// 선물 질문에 AI 6곳이 맨 앞에 추천한 상품을 고르고, 답이 누구에게 더 묻는지 센다.
 import { AI_SERVICES, aiIdForModel } from "./genrank/config.ts";
 import { displayName } from "./genrank/names.ts";
 import type { QuestionResult } from "./genrank/types.ts";
@@ -10,26 +10,24 @@ const NOT_FOR_ALL_AGES = /맥주|소주|와인|막걸리|위스키|하이볼|칵
 
 export interface GiftDef {
   slug: string;
-  /** 고르는 칸에 쓰는 짧은 이름 */
   label: string;
-  hint: string;
-  /** 이것만 적으면 아무 상품이나 겹쳐서, 상품 이름을 더 적게 한다 */
+  /** 견줄 때 빼는 흔한 말. 이것만 같다고 같은 상품은 아니다 */
   common: string[];
 }
 
 export const GIFTS: GiftDef[] = [
-  { slug: "long-wallets-gifts-mom", label: "엄마 장지갑", hint: "예: 닥스", common: ["장지갑", "지갑", "브랜드"] },
-  { slug: "home-tableware-best-tumbler", label: "텀블러", hint: "예: 스탠리", common: ["텀블러", "보온병", "보온", "브랜드"] },
-  { slug: "winter-scarves-for-gifts", label: "목도리", hint: "예: 폴로", common: ["목도리", "머플러", "브랜드"] },
-  { slug: "health-vitamins-best-red-ginseng", label: "홍삼", hint: "예: 정관장", common: ["홍삼정", "홍삼", "스틱", "브랜드"] },
-  { slug: "chocolates-gifting-ko", label: "초콜릿", hint: "예: 고디바", common: ["초콜릿", "초콜렛", "세트", "선물"] },
-  { slug: "regional-specialty-bread-gifts", label: "지역 명물 빵", hint: "예: 성심당", common: ["명물", "빵집", "빵"] },
-  { slug: "yanggaeng-wagashi-gifts-elders", label: "어른 간식", hint: "예: 금옥당 양갱", common: ["양갱", "화과자", "세트", "선물"] },
-  { slug: "hangwa-holiday-gift-sets", label: "명절 한과", hint: "예: 교동한과", common: ["한과", "세트", "선물"] },
-  { slug: "food-tea-best-gift-set", label: "차 세트", hint: "예: 오설록", common: ["티 컬렉션", "선물세트", "세트", "컬렉션", "차", "티"] },
-  { slug: "mens-bifold-wallets-gifts", label: "남자 반지갑", hint: "예: 몽블랑", common: ["반지갑", "지갑", "남자", "브랜드"] },
-  { slug: "food-coffee-best-drip-bag", label: "드립백 커피", hint: "예: 테라로사", common: ["드립백", "커피", "원두"] },
-  { slug: "baby-toys-best-general-2", label: "어린이날 장난감", hint: "예: 레고", common: ["장난감", "세트", "인형"] },
+  { slug: "long-wallets-gifts-mom", label: "엄마 장지갑", common: ["장지갑", "지갑", "브랜드"] },
+  { slug: "home-tableware-best-tumbler", label: "텀블러", common: ["텀블러", "보온병", "보온", "브랜드"] },
+  { slug: "winter-scarves-for-gifts", label: "목도리", common: ["목도리", "머플러", "브랜드"] },
+  { slug: "health-vitamins-best-red-ginseng", label: "홍삼", common: ["홍삼정", "홍삼", "스틱", "브랜드"] },
+  { slug: "chocolates-gifting-ko", label: "초콜릿", common: ["초콜릿", "초콜렛", "세트", "선물"] },
+  { slug: "regional-specialty-bread-gifts", label: "지역 명물 빵", common: ["명물", "빵집", "빵"] },
+  { slug: "yanggaeng-wagashi-gifts-elders", label: "어른 간식", common: ["양갱", "화과자", "세트", "선물"] },
+  { slug: "hangwa-holiday-gift-sets", label: "명절 한과", common: ["한과", "세트", "선물"] },
+  { slug: "food-tea-best-gift-set", label: "차 세트", common: ["티 컬렉션", "선물세트", "세트", "컬렉션", "차", "티"] },
+  { slug: "mens-bifold-wallets-gifts", label: "남자 반지갑", common: ["반지갑", "지갑", "남자", "브랜드"] },
+  { slug: "food-coffee-best-drip-bag", label: "드립백 커피", common: ["드립백", "커피", "원두"] },
+  { slug: "baby-toys-best-general-2", label: "어린이날 장난감", common: ["장난감", "세트", "인형"] },
 ];
 
 export interface GiftItem {
@@ -45,14 +43,26 @@ export interface GiftAsk {
   /** AI마다 맨 앞에 추천한 상품(items 의 slug). 콕 집은 상품이 없으면 null, 답을 못 받은 AI 는 빠진다 */
   boxes: { ai: string; item: string | null }[];
   items: GiftItem[];
+  /** 답을 준 AI 가운데, 주는 사람에게 예산이나 취향을 더 알려 달라고 한 AI */
+  askedMe?: string[];
+  /** 받을 사람에게 직접 물어보거나 고르게 하라고 한 AI */
+  askThem?: string[];
 }
+
+/** 낱말만 세면 "보관 방법을 함께 알려주면 좋아요" 같은 문장이 섞여서, 더 물을 때 쓰는 말끝까지 본다 */
+export const ASKED_ME = /(알려|말씀해)\s?(주시면|주세요|주시겠|주신다면)|알려\s?주면 (더|그)/;
+export const ASK_THEM = /물어\s?보(세요|시|는|고|면|기)|여쭤|여쭈|여쭙|떠보|(직접|함께|같이) (고르|선택하)(게|시게|시도록|도록|는)/;
 
 export function tallyGift(r: QuestionResult): GiftAsk | null {
   const items = new Map<string, GiftItem>();
   const boxes: GiftAsk["boxes"] = [];
+  const askedMe: string[] = [];
+  const askThem: string[] = [];
   for (const a of AI_SERVICES) {
     const res = r.responses.find((x) => aiIdForModel(x.model_id) === a.id);
     if (!res?.response_text) continue;
+    if (ASKED_ME.test(res.response_text)) askedMe.push(a.id);
+    if (ASK_THEM.test(res.response_text)) askThem.push(a.id);
     const said = res.entities
       .filter((e) => e.role === "answer" && !NOT_FOR_ALL_AGES.test(e.name))
       .sort((x, y) => (x.rank ?? 99) - (y.rank ?? 99));
@@ -66,7 +76,7 @@ export function tallyGift(r: QuestionResult): GiftAsk | null {
   if (boxes.filter((b) => b.item).length < 3) return null;
   const inBox = new Set(boxes.map((b) => b.item));
   const list = [...items.values()].sort((a, b) => Number(inBox.has(b.slug)) - Number(inBox.has(a.slug)) || b.by.length - a.by.length);
-  return { slug: r.question.slug, text: r.question.text, boxes, items: list.slice(0, MAX_ITEMS) };
+  return { slug: r.question.slug, text: r.question.text, boxes, items: list.slice(0, MAX_ITEMS), askedMe, askThem };
 }
 
 /** AI 답에 영어로만 적히는 이름 */
@@ -106,24 +116,6 @@ export function sameGift(typed: string, item: string, def: GiftDef): boolean {
   });
 }
 
-export type Verdict = "caught" | "known" | "fresh";
-
-export interface GiftResult {
-  verdict: Verdict;
-  /** 같은 선물을 들고 온 손님 */
-  same: string[];
-  /** 순서와 상관없이 이 선물을 말한 AI */
-  said: string[];
-}
-
-export function judge(ask: GiftAsk, def: GiftDef, typed: string): GiftResult {
-  const hits = ask.items.filter((i) => sameGift(typed, i.name, def));
-  const slugs = new Set(hits.map((i) => i.slug));
-  const same = ask.boxes.filter((b) => b.item && slugs.has(b.item)).map((b) => b.ai);
-  const said = [...new Set(hits.flatMap((i) => i.by))];
-  return { verdict: same.length ? "caught" : said.length ? "known" : "fresh", same, said };
-}
-
 /** 가장 많이 겹친 상자: 이번 주 제일 뻔한 선물 */
 export function topBox(ask: GiftAsk): { item: GiftItem; n: number; of: number } | null {
   const count = new Map<string, number>();
@@ -131,19 +123,6 @@ export function topBox(ask: GiftAsk): { item: GiftItem; n: number; of: number } 
   const top = [...count].sort((a, b) => b[1] - a[1])[0];
   const item = top && ask.items.find((i) => i.slug === top[0]);
   return item ? { item, n: top[1], of: ask.boxes.length } : null;
-}
-
-/** AI 한 곳만 말했고 상자에도 없는 것. 더 좋은 선물이라는 뜻은 아니다 */
-export function lessCommon(ask: GiftAsk, n = 3): GiftItem[] {
-  const inBox = new Set(ask.boxes.map((b) => b.item));
-  return ask.items.filter((i) => i.by.length === 1 && !inBox.has(i.slug) && /[가-힣]/.test(i.name) && i.name.length <= 18).slice(0, n);
-}
-
-/** 종류까지 붙인 이름: "닥스" → "닥스 장지갑". 파티에는 여러 종류가 모여서 종류가 있어야 견줄 수 있다 */
-export function fullName(typed: string, def: GiftDef): string {
-  const noun = { 홍삼정: "홍삼", 명물: "빵", "티 컬렉션": "차" }[def.common[0]] ?? def.common[0];
-  const t = typed.trim();
-  return !t || plain(t).includes(plain(noun)) ? t : `${t} ${noun}`;
 }
 
 export const giftDef = (slug: string) => GIFTS.find((g) => g.slug === slug)!;
@@ -161,4 +140,11 @@ export function clashOdds(ask: GiftAsk): { clash: number; all: number } {
         if (new Set(said).size < said.length) clash++;
       }
   return { clash, all };
+}
+
+/** 선물 답 전체에서, 주는 사람에게 되물은 답과 받을 사람에게 물어보라고 한 답 */
+export function askFact(gifts: GiftAsk[]) {
+  const counted = gifts.filter((g) => g.askedMe);
+  const sum = (f: (g: GiftAsk) => number) => counted.reduce((n, g) => n + f(g), 0);
+  return { all: sum((g) => g.boxes.length), askedMe: sum((g) => g.askedMe!.length), askThem: sum((g) => g.askThem?.length ?? 0), asks: counted };
 }

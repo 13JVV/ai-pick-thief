@@ -263,7 +263,7 @@ export function demoAnswers(s: Snapshot): AnswerSnap {
       const b = s.categories[di % s.categories.length].brands;
       const ids = AI_SERVICES.map((a) => a.id);
       const items = b.slice(0, 10).map((x, i) => ({ slug: x.slug, name: x.name, by: i === 0 ? ids.slice(0, 4) : i === 1 ? ids.slice(3, 5) : [ids[i % 6]] }));
-      return { slug: d.slug, text: `${d.label} 추천해 줘`, items, boxes: ids.map((ai, i) => ({ ai, item: i < 3 ? items[0].slug : i < 5 ? items[1].slug : null })) };
+      return { slug: d.slug, text: `${d.label} 추천해 줘`, items, boxes: ids.map((ai, i) => ({ ai, item: i < 3 ? items[0].slug : i < 5 ? items[1].slug : null })), askedMe: ids.slice(0, 3), askThem: [] };
     }),
   };
 }
