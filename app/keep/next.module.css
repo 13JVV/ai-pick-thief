@@ -61,6 +61,27 @@
 .room > li {
   height: 96px;
 }
+/* 좁은 휴대폰에서는 번호 자리까지 넓혀 긴 이름이 칸 안에 들어가게 한다 */
+@media (max-width: 374px) {
+  .room {
+    position: relative;
+    z-index: 1;
+    margin-left: -33px;
+  }
+  .room > li {
+    height: 108px !important;
+  }
+}
+@media (min-width: 900px) {
+  .story {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 48px;
+  }
+  .story > li::after {
+    display: none;
+  }
+}
 /* 대화방에 온 말 */
 .talk {
   width: fit-content;
@@ -87,6 +108,47 @@
   background: var(--color-field);
   border: 2px solid var(--color-line);
   border-radius: 10px;
+}
+
+/* AI마다 맨 앞 추천: 진열장 이름표처럼 상품 이름을 크게 */
+.sure {
+  width: 100%;
+  margin-top: 12px;
+  color: #33231f;
+  background: #fffefb;
+  border: 3px solid #33231f;
+  border-collapse: collapse;
+}
+.sure th,
+.sure td {
+  padding: 4px 4px 4px 10px;
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: left;
+  word-break: keep-all;
+}
+.sure thead th {
+  height: 32px;
+  font-size: 13px;
+  font-weight: 800;
+  background: #ffd35c;
+  border-bottom: 3px solid #33231f;
+}
+.sure tbody tr {
+  height: 46px;
+}
+.sure tbody tr + tr {
+  border-top: 2px solid #ead3bf;
+}
+.sure td:nth-child(2) {
+  font-size: 17px;
+  font-weight: 800;
+}
+.sure td:last-child {
+  width: 6.4em;
+  font-weight: 800;
+  color: #a83a19;
 }
 
 /* 이어서 할 일 */
@@ -198,4 +260,17 @@
   font-weight: 800;
   text-decoration: underline;
   text-underline-offset: 4px;
+}
+
+@media (min-width: 900px) {
+  .sure tbody tr {
+    height: 52px;
+  }
+  .sure th,
+  .sure td {
+    font-size: 15px;
+  }
+  .sure td:nth-child(2) {
+    font-size: 19px;
+  }
 }

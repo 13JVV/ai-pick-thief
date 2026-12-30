@@ -3,10 +3,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { GenRankLink, NoData, SiteFoot, SiteHead } from "@/app/_components/Site";
 import { AskList } from "@/app/keep/AskList";
+import { Sure, sureTitle } from "@/app/keep/Sure";
 import { CHECKS } from "@/lib/bag";
 import { buildFacts, type FactRow } from "@/lib/facts";
 import { genrankQuestionUrl } from "@/lib/genrank/config";
-import { askFact, clashOdds, giftDef, topBox } from "@/lib/gift";
+import { askFact, clashOdds, giftDef, sureFact, topBox } from "@/lib/gift";
 import { sizeFact } from "@/lib/hole";
 import { SIZE, aiPicks } from "@/lib/keep";
 import { tallies } from "@/lib/server/keep";
@@ -52,6 +53,7 @@ export default async function FactsPage() {
   const size = sizeFact(now);
   const asks = now?.gifts ?? [];
   const back = askFact(asks);
+  const sure = sureFact(asks);
   const gifts = asks.map((a) => clashOdds(a));
   const clash = gifts.reduce((n, o) => n + o.clash, 0);
   const cases = gifts.reduce((n, o) => n + o.all, 0);
@@ -71,6 +73,12 @@ export default async function FactsPage() {
           <p className="mt-2 text-[15px] leading-relaxed text-fg/80">
             AI가 물건을 추천할 때 고르는 사람에게 꼭 필요한 말을 함께 했는지, {now.weekLabel} 답을 하나씩 세었어요. 순위표에는 없는 숫자예요.
           </p>
+          {sure.best && (
+            <section id="sure" className="mt-8 scroll-mt-4">
+              <h2 className="title text-[25px] leading-tight">{sureTitle(sure.best)}</h2>
+              <Sure fact={sure} weekLabel={now.weekLabel} demo={demo} />
+            </section>
+          )}
           {back.all > 0 && (
             <section id="ask" className="mt-8 scroll-mt-4">
               <div className="flex items-end gap-3">
@@ -230,7 +238,7 @@ export default async function FactsPage() {
           <section className="mt-10 text-[14px] leading-relaxed text-fg/80">
             <h2 className="title text-[23px] text-fg">어떻게 셌나요?</h2>
             <p className="mt-2">
-              GenRank API에서 질문 {f.total.questions}개의 답을 받아, 답을 못 받은 경우는 빼고 셌어요. 빠뜨린 말은 답 전체에서 해당 낱말(예: 알레르기, 알러지)이 한 번이라도 나오면 &quot;말했다&quot;로 셌고, 낱말이 나온 문장은 직접 읽어 확인했어요. 되묻는 말은 &quot;알려주시면&quot;, &quot;말씀해 주세요&quot; 같은 말끝으로 셌어요. 같은 뜻을 다른 말로 쓴 답은 놓쳤을 수 있어요. 물건 수는 질문마다 센 수를 더한 값이라, 여러 질문에 나온 물건은 여러 번 들어가요.
+              GenRank API에서 질문 {f.total.questions}개의 답을 받아, 답을 못 받은 경우는 빼고 셌어요. 빠뜨린 말은 답 전체에서 해당 낱말(예: 알레르기, 알러지)이 한 번이라도 나오면 &quot;말했다&quot;로 셌고, 낱말이 나온 문장은 직접 읽어 확인했어요. 되묻는 말은 &quot;알려주시면&quot;, &quot;말씀해 주세요&quot; 같은 말끝으로, 걱정하지 말라는 말은 무난, 실패, 호불호가 든 말로 셌어요. 그 말이 맨 앞에 추천한 상품이 아니라 다른 상품이나 크기, 색을 두고 나온 답도 들어 있어요. 같은 뜻을 다른 말로 쓴 답은 놓쳤을 수 있어요. 물건 수는 질문마다 센 수를 더한 값이라, 여러 질문에 나온 물건은 여러 번 들어가요.
             </p>
             <p className="mt-2">AI가 말하지 않았다고 그 물건에 알레르기 성분이 있거나 안전하지 않다는 뜻은 아니에요. 답변 원문은 저장하지 않고 숫자만 남겨요.</p>
           </section>

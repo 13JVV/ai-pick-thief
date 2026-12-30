@@ -149,6 +149,18 @@ export interface Keep {
   until: number;
 }
 
+/** 받을 사람이 고르는 동안 지금까지 내준 자리. 확정한 답(order)과 따로 두고, 확정하면 쓰지 않는다 */
+export interface Live {
+  id: string;
+  /** 고르던 진열장의 v. 그사이 진열장이 바뀌었으면 보여 주지 않는다 */
+  v: number;
+  gone: number[];
+  at: number;
+  until: number;
+}
+/** 이만큼 새로 누르지 않으면 고르다 멈춘 것으로 본다 */
+const LIVE_MS = 90_000;
+
 export const keepFor = (now: number) => now + KEEP_DAYS * 86400_000;
 
 export interface GiverItem extends Omit<KeepItem, "from" | "by" | "art"> {
@@ -166,19 +178,19 @@ interface Base {
   done: boolean;
 }
 export type GuestView = Base & { role: "guest"; v: number; items: { name: string; art: Art }[] };
-export type GiverView = Base & { role: "giver"; join: string; givers: number; items: GiverItem[]; order: number[] | null; until: number };
+export type GiverView = Base & { role: "giver"; join: string; givers: number; items: GiverItem[]; order: number[] | null; until: number; /** 고르는 중이면 지금까지 내준 자리. on 은 방금까지 누르고 있었는지 */ live?: { gone: number[]; on: boolean } };
 export type JoinView = Base & { role: "join"; join: string; givers: number };
 /** 브라우저로 보내는 모양. 받을 사람에게는 이름과 그림만 보내고, 어느 것이 숨긴 선물인지 짐작할 단서를 넣지 않는다 */
 export type KeepView = GuestView | GiverView | JoinView;
 
-export function viewOf(k: Keep, viewer: string | null, join?: string): KeepView {
+export function viewOf(k: Keep, viewer: string | null, join?: string, live?: Live | null, now = Date.now()): KeepView {
   const base = { id: k.id, who: k.who, week: k.week, done: !!k.order };
   if (viewer && k.givers.includes(viewer)) {
     const items = k.items.map(({ by, ...i }): GiverItem => {
       if (i.from !== "me") return i;
       return by?.includes(viewer) ? { ...i, twins: by.length - 1 } : { name: "같이 숨긴 선물", art: null, from: "other" };
     });
-    return { ...base, role: "giver", join: k.join, givers: k.givers.length, items, order: k.order, until: k.until };
+    return { ...base, role: "giver", join: k.join, givers: k.givers.length, items, order: k.order, until: k.until, ...(live && live.v === k.v && !k.order ? { live: { gone: live.gone, on: now - live.at < LIVE_MS } } : {}) };
   }
   if (join && join === k.join) return { ...base, role: "join", join, givers: k.givers.length };
   return { ...base, role: "guest", v: k.v, items: k.items.map(({ name, art }) => ({ name, art })) };
@@ -203,6 +215,20 @@ export function hideMore(k: Keep, giver: string, name: string, art: Art): Keep |
 export function validOrder(x: unknown, size: number): number[] | null {
   if (!Array.isArray(x) || x.length !== size || new Set(x).size !== size) return null;
   return x.every((i) => Number.isInteger(i) && i >= 0 && i < size) ? (x as number[]) : null;
+}
+
+/** 고르는 중에 온 자리들: 겹치지 않고, 적어도 하나는 남아 있어야 한다 */
+export function validGone(x: unknown, size: number): number[] | null {
+  if (!Array.isArray(x) || x.length >= size || new Set(x).size !== x.length) return null;
+  return x.every((i) => Number.isInteger(i) && i >= 0 && i < size) ? (x as number[]) : null;
+}
+
+/** 고르는 중을 지켜보는 숨긴 사람에게 할 말 */
+export function liveText(gone: number[], mine: number, size: number, on: boolean): string {
+  if (!on) return "고르다가 멈췄어요. 다시 고르면 여기에 보여요";
+  if (!gone.length) return "링크가 열렸어요. 뭘 제일 먼저 내줄까요?";
+  if (gone.includes(mine)) return gone.at(-1) === mine ? "방금 내 선물을 내줬어요" : "내 선물은 이미 내줬어요";
+  return gone.length === size - 1 ? "내 선물만 남았어요. 확정을 기다려요" : `${gone.length}개를 내줬는데 내 선물은 아직 있어요`;
 }
 
 /** 1등이 끝까지 지킨 것 */

@@ -47,6 +47,39 @@ test("숨겨 보내면 받는 사람은 모르고, 보낸 사람만 결과를 �
   await expect(mom.getByText("이미 다 고른 진열장이에요")).toBeVisible();
 });
 
+test("엄마가 고르는 동안 숨긴 사람 화면의 진열장도 하나씩 비고, 확정하면 새로고침 없이 결과로 바뀐다", async ({ page, browser }) => {
+  await hide(page, "수면 양말");
+  const gone = page.getByTestId("hidden").locator("li[data-gone]");
+  await expect(page.getByTestId("share")).toBeVisible();
+  const ctx = await browser.newContext();
+  const mom = await ctx.newPage();
+  await mom.goto(page.url());
+  // 고르기 전에 보낸 쪽에 보인다고 먼저 알린다
+  await expect(mom.getByText("고르는 순서는 보낸 쪽에도 바로 보여요")).toBeVisible();
+  await expect(page.getByRole("heading", { name: "엄마가 고르는 중이에요" })).toBeVisible({ timeout: 8000 });
+  const other = left(mom).filter({ hasNotText: "수면 양말" });
+  await other.first().click();
+  await other.first().click();
+  await expect(gone).toHaveCount(2);
+  await expect(page.getByText("2개를 내줬는데 내 선물은 아직 있어요")).toBeVisible();
+  await expect(page.getByTestId("watching")).toContainText("4개가 남았어요");
+  await mom.getByTestId("undo").click();
+  await expect(gone).toHaveCount(1);
+  for (let n = 4; n > 0; n--) await other.first().click();
+  await expect(page.getByText("내 선물만 남았어요")).toBeVisible();
+  await mom.getByTestId("send").click();
+  await expect(page.getByRole("heading", { name: "끝까지 지키셨어요" })).toBeVisible();
+  await ctx.close();
+});
+
+test("첫 화면에 AI마다 갈린 추천과 그 답으로 가는 링크, 지어내지 않은 예시가 있다", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.getByTestId("sure").locator("tbody tr")).toHaveCount(6);
+  await expect(page.locator("#how")).toContainText("내준 순서만 지어냈어요");
+  await page.goto("/facts");
+  await expect(page.locator("#sure tbody tr")).toHaveCount(6);
+});
+
 test("답이 오면 첫 화면이 먼저 알려 주고, 숨긴 목록에서 다시 볼 수 있다", async ({ page, browser }) => {
   await hide(page, "수면 양말");
   await expect(page.getByTestId("share")).toBeVisible();
@@ -127,6 +160,7 @@ const misfit = (p: Page) =>
     if (document.documentElement.scrollWidth > innerWidth) bad.push("옆으로 넘침");
     const box = (e: Element) => e.getBoundingClientRect();
     for (const e of document.querySelectorAll("li b")) {
+      if (e.closest("li")!.hasAttribute("data-gone")) continue; // 이미 내줘서 안 보이는 칸
       const r = document.createRange();
       r.selectNodeContents(e);
       const [t, c] = [r.getBoundingClientRect(), box(e.closest("button, li")!)];
@@ -166,9 +200,9 @@ test("답은 저장됐는데 대답이 끊겨 다시 눌러도, 받는 사람이
   await ctx.close();
 });
 
-test("휴대폰 크기 여섯 가지와 태블릿에서 첫 화면부터 결과까지 넘치거나 가려지는 곳이 없다", async ({ page, browser }) => {
+test("휴대폰 크기 여섯 가지와 눕힌 휴대폰, 태블릿, 컴퓨터에서 첫 화면부터 결과까지 넘치거나 가려지는 곳이 없다", async ({ page, browser }) => {
   test.setTimeout(90_000);
-  const SIZES = [[320, 568], [360, 640], [375, 667], [390, 844], [412, 915], [430, 932], [768, 1024]];
+  const SIZES = [[320, 568], [360, 640], [375, 667], [390, 844], [412, 915], [430, 932], [844, 390], [768, 1024], [1280, 800]];
   const everySize = async (p: Page, name: string) => {
     for (const [width, height] of SIZES) {
       await p.setViewportSize({ width, height });
@@ -187,8 +221,10 @@ test("휴대폰 크기 여섯 가지와 태블릿에서 첫 화면부터 결과�
   const mom = await ctx.newPage();
   await mom.goto(page.url());
   await everySize(mom, "받은 화면");
+  await expect(page.getByTestId("watching")).toBeVisible({ timeout: 8000 });
   await giveFive(mom);
   await expect(mom.getByTestId("send")).toBeVisible();
+  await everySize(page, "고르는 중 지켜보기");
   await everySize(mom, "지킨 뒤");
   await mom.getByTestId("send").click();
   await expect(mom.getByTestId("mine-too")).toBeVisible();

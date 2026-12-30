@@ -3,7 +3,7 @@
 import { randomBytes, randomInt } from "node:crypto";
 import { GameError } from "../economy/core.ts";
 import { hasBanned } from "../economy/nickname.ts";
-import { ARTS, KIND, PEOPLE, SIZE, aiPicks, artOf, countRound, hideMore, keepFor, kindPicks, validOrder, viewOf, type Art, type Keep, type KeepItem, type KeepView, type Tally, type Who } from "../keep.ts";
+import { ARTS, KIND, PEOPLE, SIZE, aiPicks, artOf, countRound, hideMore, keepFor, kindPicks, validGone, validOrder, viewOf, type Art, type Keep, type KeepItem, type KeepView, type Tally, type Who } from "../keep.ts";
 import { mark } from "./session.ts";
 import { loadAnswers } from "./snapshot-service.ts";
 import { getStore } from "./store.ts";
@@ -54,7 +54,10 @@ async function load(id: string, now: number): Promise<Keep> {
 }
 
 export async function readKeep(id: string, viewer: string | null, join?: string, now = Date.now()): Promise<KeepView> {
-  return viewOf(await load(id, now), viewer, join);
+  const k = await load(id, now);
+  // 지켜볼 수 있는 사람은 숨긴 사람뿐이다. 고르는 중을 못 읽어도 나머지는 보여 준다
+  const live = !k.order && viewer && k.givers.includes(viewer) ? await getStore().getLive(id).catch(() => null) : null;
+  return viewOf(k, viewer, join, live, now);
 }
 
 /** 함께 숨기기. 초대 주소를 받은 사람만 할 수 있다 */
@@ -72,6 +75,18 @@ export async function joinKeep(id: string, giver: string, input: { join?: unknow
     if (await getStore().saveKeep(next, k.v)) return { until: k.until };
   }
   throw new GameError("busy", "여럿이 한꺼번에 눌렀어요. 다시 눌러 주세요", 409);
+}
+
+/** 고르는 동안 지금까지 내준 자리. 마지막에 온 것만 남긴다 */
+export async function followKeep(id: string, viewer: string | null, input: { gone?: unknown; v?: unknown }, now = Date.now()): Promise<{ ok: true }> {
+  const k = await load(id, now);
+  if (viewer && k.givers.includes(viewer)) throw new GameError("owner", "숨긴 사람은 대신 고를 수 없어요", 403);
+  if (k.order) throw new GameError("done", "이미 다 고른 진열장이에요", 409);
+  if (input.v !== k.v) throw new GameError("changed", "그사이 진열장이 바뀌었어요. 다시 골라 주세요", 409);
+  const gone = validGone(input.gone, k.items.length);
+  if (!gone) throw new GameError("order", "내준 자리를 알 수 없어요");
+  await getStore().saveLive({ id, v: k.v, gone, at: now, until: k.until });
+  return { ok: true };
 }
 
 /** 받을 사람이 다 고른 뒤 한 번만 받는다 */

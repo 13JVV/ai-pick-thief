@@ -47,22 +47,34 @@ export interface GiftAsk {
   askedMe?: string[];
   /** 받을 사람에게 직접 물어보거나 고르게 하라고 한 AI */
   askThem?: string[];
+  /** 무난하다, 실패가 적다, 호불호가 적다는 말이 답에 있는 AI 와 그 말 */
+  sure?: { ai: string; word: string }[];
 }
 
 /** 낱말만 세면 "보관 방법을 함께 알려주면 좋아요" 같은 문장이 섞여서, 더 물을 때 쓰는 말끝까지 본다 */
 export const ASKED_ME = /(알려|말씀해)\s?(주시면|주세요|주시겠|주신다면)|알려\s?주면 (더|그)/;
 export const ASK_THEM = /물어\s?보(세요|시|는|고|면|기)|여쭤|여쭈|여쭙|떠보|(직접|함께|같이) (고르|선택하)(게|시게|시도록|도록|는)/;
+/** 걱정하지 말라는 말. "350ml가 무난" 처럼 크기나 색에 쓴 말도 세므로, 화면에는 그 상품이 무난하다가 아니라 "답에 있는 말"이라고 적는다 */
+const SURE: [string, RegExp][] = [
+  ["무난하다", /무난(?!하지 않)/],
+  ["실패가 적다", /실패\s?(할|가|를|이|은|는|확률)*\s?(확률)?(이|가|을|를)?\s?(거의\s)?(없|적|낮|줄|덜|안)/],
+  ["호불호가 적다", /호불호(가|는|도)?\s?(거의\s|크게\s)?(없|적|덜|안)/],
+];
+export const sureWord = (text: string) => SURE.find(([, re]) => re.test(text))?.[0] ?? null;
 
 export function tallyGift(r: QuestionResult): GiftAsk | null {
   const items = new Map<string, GiftItem>();
   const boxes: GiftAsk["boxes"] = [];
   const askedMe: string[] = [];
   const askThem: string[] = [];
+  const sure: NonNullable<GiftAsk["sure"]> = [];
   for (const a of AI_SERVICES) {
     const res = r.responses.find((x) => aiIdForModel(x.model_id) === a.id);
     if (!res?.response_text) continue;
     if (ASKED_ME.test(res.response_text)) askedMe.push(a.id);
     if (ASK_THEM.test(res.response_text)) askThem.push(a.id);
+    const word = sureWord(res.response_text);
+    if (word) sure.push({ ai: a.id, word });
     const said = res.entities
       .filter((e) => e.role === "answer" && !NOT_FOR_ALL_AGES.test(e.name))
       .sort((x, y) => (x.rank ?? 99) - (y.rank ?? 99));
@@ -76,7 +88,7 @@ export function tallyGift(r: QuestionResult): GiftAsk | null {
   if (boxes.filter((b) => b.item).length < 3) return null;
   const inBox = new Set(boxes.map((b) => b.item));
   const list = [...items.values()].sort((a, b) => Number(inBox.has(b.slug)) - Number(inBox.has(a.slug)) || b.by.length - a.by.length);
-  return { slug: r.question.slug, text: r.question.text, boxes, items: list.slice(0, MAX_ITEMS), askedMe, askThem };
+  return { slug: r.question.slug, text: r.question.text, boxes, items: list.slice(0, MAX_ITEMS), askedMe, askThem, sure };
 }
 
 /** AI 답에 영어로만 적히는 이름 */
@@ -147,4 +159,14 @@ export function askFact(gifts: GiftAsk[]) {
   const counted = gifts.filter((g) => g.askedMe);
   const sum = (f: (g: GiftAsk) => number) => counted.reduce((n, g) => n + f(g), 0);
   return { all: sum((g) => g.boxes.length), askedMe: sum((g) => g.askedMe!.length), askThem: sum((g) => g.askThem?.length ?? 0), asks: counted };
+}
+
+/** 걱정하지 말라는 말이 있는 답의 수와, 그러면서도 AI마다 맨 앞 추천이 가장 많이 갈린 질문 */
+export function sureFact(gifts: GiftAsk[]) {
+  const counted = gifts.filter((g) => g.sure);
+  const best = counted
+    .map((ask) => ({ ask, sure: ask.sure!.length, kinds: new Set(ask.boxes.flatMap((b) => b.item ?? [])).size, of: ask.boxes.length }))
+    .filter((x) => x.sure >= 3 && x.kinds >= 3)
+    .sort((a, b) => b.kinds - a.kinds || b.sure - a.sure)[0];
+  return { all: counted.reduce((n, g) => n + g.boxes.length, 0), sure: counted.reduce((n, g) => n + g.sure!.length, 0), best: best ?? null };
 }

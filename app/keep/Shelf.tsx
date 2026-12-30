@@ -1,6 +1,6 @@
 "use client";
 // 도둑이 온 진열장. 덜 아까운 것을 누르면 도둑 자루로 날아가고, 하나가 남으면 끝난다.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Thief } from "@/app/_components/Thief";
 import { flyClone, haptic, squash } from "@/lib/client/fx";
 import { sfx } from "@/lib/client/sound";
@@ -11,10 +11,12 @@ import s from "./keep.module.css";
 const soundOn = () => localStorage.getItem("apt_sound") !== "off";
 const SAYS = ["", "쳇, 이건 못 가져가겠네", "마지막이야. 둘 중 하나!", "셋 남았네. 슬슬 아깝지?", "좋아, 하나 더", "그것부터? 다음!", "하나만 남기고 다 내놔!"];
 
-/** end: 하나만 남았을 때 아래 판에 넣을 것. 내준 순서(남은 것이 맨 뒤)를 받는다. onOver: 하나만 남은 순간 한 번 */
-export function Shelf({ items, onOver, end }: { items: { name: string; art: Art | null }[]; onOver?: (order: number[]) => void; end: (order: number[], again: () => void) => React.ReactNode }) {
+/** onMove: 내주거나 돌려받을 때마다 지금까지 내준 자리(처음 열었을 때는 빈 목록). end: 하나만 남았을 때 아래 판에 넣을 것. 내준 순서(남은 것이 맨 뒤)를 받는다. onOver: 하나만 남은 순간 한 번 */
+export function Shelf({ items, onMove, onOver, end }: { items: { name: string; art: Art | null }[]; onMove?: (gone: number[]) => void; onOver?: (order: number[]) => void; end: (order: number[], again: () => void) => React.ReactNode }) {
   const [gone, setGone] = useState<number[]>([]);
   const tone = tones(items);
+  const move = useRef(onMove);
+  useEffect(() => void move.current?.(gone), [gone]);
   const sack = useRef<HTMLSpanElement>(null);
   const left = items.length - gone.length;
   const over = left === 1;

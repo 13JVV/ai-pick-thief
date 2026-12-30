@@ -1,12 +1,12 @@
 "use client";
 // 떠보기 방: 받을 사람에게는 진열장, 숨긴 사람에게는 기다리는 화면과 결과, 초대받은 형제에게는 숨기는 칸을 보여 준다.
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SourceLine } from "@/app/_components/Source";
 import { Thief } from "@/app/_components/Thief";
 import { josa } from "@/lib/client/format";
 import { api, markRead, rememberKeep, shareText } from "@/lib/client/share";
-import { MAX_GIVERS, mateOf, type GiverView, type GuestView, type JoinView, type KeepView } from "@/lib/keep";
+import { MAX_GIVERS, liveText, mateOf, type GiverView, type GuestView, type JoinView, type KeepView } from "@/lib/keep";
 import { GiftArt, tones } from "../GiftArt";
 import { Hide } from "../Hide";
 import s from "../keep.module.css";
@@ -79,6 +79,21 @@ function GuestRoom({ first }: { first: GuestView }) {
   const [warn, setWarn] = useState("");
   /** 고르는 사이 진열장이 바뀌었다는 알림. 다시 고르는 동안 제목 아래에 둔다 */
   const [moved, setMoved] = useState("");
+  // 고르는 중을 숨긴 사람 화면에 바로 보여 준다. 앞의 것을 보내는 동안 또 누르면 마지막 것만 보낸다.
+  // 실패해도 고르는 데는 지장이 없어서 알리지 않는다. 결과는 확정할 때 따로 보낸다
+  const next = useRef<number[] | null>(null);
+  const busy = useRef(false);
+  const follow = async (gone: number[]) => {
+    next.current = gone;
+    if (busy.current) return;
+    busy.current = true;
+    while (next.current) {
+      const now = next.current;
+      next.current = null;
+      await api(`/api/keep/${keep.id}`, { gone: now, v: keep.v }).catch(() => {});
+    }
+    busy.current = false;
+  };
   const send = async (order: number[]) => {
     setState("busy");
     setWarn("");
@@ -118,10 +133,11 @@ function GuestRoom({ first }: { first: GuestView }) {
     );
   return (
     <>
-      <Title title="하나만 지켜!" lead={moved || "선물 도둑이 왔어요. 하나는 지킬 수 있어요"} />
+      <Title title="하나만 지켜!" lead={moved || "고르는 순서는 보낸 쪽에도 바로 보여요"} />
       <Shelf
         key={keep.v}
         items={keep.items}
+        onMove={(gone) => gone.length < keep.items.length && follow(gone)}
         end={(order, again) => (
           <>
             <p className="title text-[23px] leading-tight" data-testid="kept">
@@ -142,6 +158,17 @@ function GuestRoom({ first }: { first: GuestView }) {
   );
 }
 
+/** 받을 사람이 고르는 동안: 보내는 단추 대신 몇 개가 남았는지만 */
+function Watching({ who, left, lost, retry }: { who: string; left: number; lost: string; retry: () => void }) {
+  return (
+    <div className="pb-3 text-center" data-testid="watching">
+      <p className="title text-[23px] leading-tight">{left === 1 ? "하나가 남았어요" : `${left}개가 남았어요`}</p>
+      <p className="mt-1 text-[15px] leading-snug text-fg/85">{josa(who, ["이", "가"])} 확정하면 이 화면이 결과로 바뀌어요. 그 전에는 마음을 바꿀 수 있어요.</p>
+      <Trouble error={lost} keep="숨긴 선물은 그대로 있어요." back="연결되면 알아서 다시 확인해요." retry={retry} />
+    </div>
+  );
+}
+
 function GiverRoom({ first }: { first: GiverView }) {
   const [keep, setKeep] = useState(first);
   const [trying, setTrying] = useState(false);
@@ -151,10 +178,11 @@ function GiverRoom({ first }: { first: GiverView }) {
   /** 답이 왔는지 확인하지 못한 까닭 */
   const [lost, setLost] = useState("");
   const [turn, setTurn] = useState(0);
-  const { id, who, items, order, givers, join } = keep;
+  const { id, who, items, order, givers, join, live } = keep;
   const mine = items.find((i) => i.from === "me");
   const tone = tones(items);
   const family = mateOf(who);
+  const choosing = !order && !!live?.on;
   // 형제에게 보낸 주소로 다시 들어와도 주소에서 초대 말을 지운다
   useEffect(() => history.replaceState(null, "", `/keep/${id}`), [id]);
   useEffect(() => {
@@ -174,13 +202,14 @@ function GiverRoom({ first }: { first: GiverView }) {
       );
     };
     if (turn) look();
-    const t = setInterval(look, 10_000);
+    // 고르는 중이면 한 칸씩 비는 것이 보이게 자주 본다
+    const t = setInterval(look, choosing ? 1200 : 5000);
     document.addEventListener("visibilitychange", look);
     return () => {
       clearInterval(t);
       document.removeEventListener("visibilitychange", look);
     };
-  }, [id, order, turn]);
+  }, [id, order, turn, choosing]);
 
   if (order) return <Report items={items} order={order} who={who} />;
   if (tried)
@@ -214,11 +243,11 @@ function GiverRoom({ first }: { first: GiverView }) {
     );
   return (
     <>
-      <Title title="감쪽같이 숨겼어요" lead={givers > 1 ? `${givers}명이 숨겼어요. ${who}한테는 한 사람만 보내면 돼요` : `이제 ${who}한테 보내면 돼요`} />
+      <Title title={choosing ? `${josa(who, ["이", "가"])} 고르는 중이에요` : "감쪽같이 숨겼어요"} lead={live ? liveText(live.gone, items.findIndex((i) => i.from === "me"), items.length, live.on) : givers > 1 ? `${givers}명이 숨겼어요. ${who}한테는 한 사람만 보내면 돼요` : `이제 ${who}한테 보내면 돼요`} />
       <div className={s.scene}>
         <ul className={`${s.shelf} ${s.small}`} data-testid="hidden">
           {items.map((it, i) => (
-            <li key={i} data-mine={it.from === "me" || undefined}>
+            <li key={i} data-mine={it.from === "me" || undefined} data-gone={(choosing && live!.gone.includes(i)) || undefined}>
               <span>
                 <GiftArt art={it.art} tone={tone[i]} size={46} className={s.art} />
                 <b>{it.name}</b>
@@ -227,9 +256,15 @@ function GiverRoom({ first }: { first: GiverView }) {
             </li>
           ))}
         </ul>
+        {choosing && live!.gone.length > 0 && (
+          <span key={live!.gone.length} className={s.run} aria-hidden>
+            <Thief size={64} carrying />
+          </span>
+        )}
       </div>
       <div className={s.floor} data-over>
         <div className={s.dock}>
+          {choosing ? <Watching who={who} left={items.length - live!.gone.length} lost={lost} retry={() => setTurn(turn + 1)} /> : <>
           <p className="text-[15px] leading-snug" data-testid="note">
             {mine?.twins ? (
               <b>같은 걸 숨긴 사람이 있어요. 상자 하나로 합쳤으니 누가 살지 정해 보세요.</b>
@@ -261,6 +296,7 @@ function GiverRoom({ first }: { first: GiverView }) {
           <p className="mt-2 min-h-[20px] text-center text-[13.5px] leading-snug text-fg/80" role="status">
             {sent || "결과는 이 휴대폰에서만 보이고 2주 뒤에 지워져요."}
           </p>
+          </>}
         </div>
       </div>
     </>

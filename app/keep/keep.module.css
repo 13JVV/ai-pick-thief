@@ -179,6 +179,13 @@
 .shelf li[data-gone] button {
   opacity: 0;
 }
+.small li > span {
+  transition: transform 0.35s ease-in, opacity 0.35s ease-in;
+}
+.small li[data-gone] > span {
+  opacity: 0;
+  transform: translateY(46px) scale(0.5);
+}
 /* 하나만 남으면 그것만 크게 보여 준다 */
 .shelf[data-over] li[data-gone] {
   display: none;
@@ -562,6 +569,94 @@
   }
   .dock {
     padding-top: 10px;
+  }
+}
+/* 큰 휴대폰: 제목 아래에 남는 자리를 진열장이 채운다 */
+@media (min-height: 780px) and (max-width: 899px) {
+  .title {
+    font-size: clamp(34px, 11vw, 46px);
+  }
+  .lead {
+    margin-top: 5px;
+    font-size: 16px;
+    line-height: 22px;
+  }
+  .shelf:not(.small) li {
+    height: clamp(78px, calc((100svh - 412px) / 3), 172px);
+  }
+  .scene > .small li {
+    height: 118px;
+  }
+  .shelf:not(.small) li[data-kept] {
+    height: clamp(170px, calc(100svh - 500px), 270px);
+  }
+}
+/* 태블릿과 컴퓨터: 진열장을 가로로 넓게 두고 도둑도 키운다 */
+@media (min-width: 900px) {
+  .top,
+  .scene,
+  .floor {
+    max-width: 50rem;
+  }
+  .floor[data-over],
+  .report {
+    max-width: 32rem;
+  }
+  .floor[data-over] + .source,
+  .report + .source {
+    max-width: 32rem;
+  }
+  .title {
+    font-size: 58px;
+  }
+  .lead {
+    margin-top: 6px;
+    font-size: 19px;
+    line-height: 26px;
+  }
+  .hint {
+    margin-bottom: 30px;
+    font-size: 19px;
+  }
+  .shelf:not(.small) {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    padding: 14px;
+  }
+  .shelf:not(.small) li {
+    height: clamp(120px, calc((100svh - 440px) / 2), 210px);
+  }
+  .shelf li:not([data-kept]) button .art {
+    width: clamp(64px, 13svh, 116px);
+    height: clamp(64px, 13svh, 116px);
+  }
+  .shelf:not(.small) b {
+    min-height: 42px;
+    font-size: 18px;
+  }
+  .shelf:not(.small) li[data-kept] {
+    height: clamp(170px, calc(100svh - 520px), 300px);
+  }
+  .floor:not([data-over]) .thief > svg {
+    width: 118px;
+    height: auto;
+  }
+  .say {
+    padding: 11px 20px;
+    font-size: 21px;
+    line-height: 27px;
+  }
+  .side {
+    padding-left: 12px;
+  }
+  .scene > .small li {
+    height: 150px;
+  }
+}
+/* 옆으로 눕힌 휴대폰: 세 칸씩 두 줄 */
+@media (max-height: 480px) and (orientation: landscape) {
+  .shelf {
+    grid-template-columns: repeat(3, 1fr);
   }
 }
 @media (prefers-reduced-motion: reduce) {

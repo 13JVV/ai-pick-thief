@@ -47,6 +47,32 @@ describe("몰래 떠보기", () => {
     await answerKeep(id, null, { order: all, v: 2 });
     await expect(joinKeep(id, "late", { join, gift: "모자" })).rejects.toMatchObject({ code: "done" });
   });
+  it("고르는 동안 숨긴 사람만 지금까지 내준 칸을 보고, 확정하면 답이 우선한다", async () => {
+    const { answerKeep, createKeep, followKeep, joinKeep, readKeep } = await import("./keep");
+    const { id } = await createKeep("me", { who: "엄마", gift: "수면 양말" });
+    const live = async (at?: number) => {
+      const k = await readKeep(id, "me", undefined, at);
+      return k.role === "giver" ? k.live : null;
+    };
+    expect(await live()).toBeUndefined();
+    await followKeep(id, null, { gone: [], v: 0 });
+    expect(await live()).toEqual({ gone: [], on: true });
+    await followKeep(id, null, { gone: [3, 1], v: 0 });
+    expect(await live()).toEqual({ gone: [3, 1], on: true });
+    // 오래 누르지 않으면 고르다 멈춘 것으로 본다
+    expect(await live(Date.now() + 120_000)).toEqual({ gone: [3, 1], on: false });
+    expect(JSON.stringify(await readKeep(id, null))).not.toContain("gone");
+    for (const gone of [all, [1, 1], [9], "x"]) await expect(followKeep(id, null, { gone, v: 0 })).rejects.toMatchObject({ code: "order" });
+    await expect(followKeep(id, "me", { gone: [1], v: 0 })).rejects.toMatchObject({ code: "owner" });
+    // 형제가 숨겨 진열장이 바뀌면 옛 자리는 뜻이 달라져서 보여 주지 않는다
+    const k = await readKeep(id, "me");
+    await joinKeep(id, "sis", { join: k.role === "giver" ? k.join : "", gift: "안마기" });
+    expect(await live()).toBeUndefined();
+    await expect(followKeep(id, null, { gone: [1], v: 0 })).rejects.toMatchObject({ code: "changed" });
+    await answerKeep(id, null, { order: all, v: 1 });
+    await expect(followKeep(id, null, { gone: [1], v: 1 })).rejects.toMatchObject({ code: "done" });
+    expect(await live()).toBeUndefined();
+  });
   it("첫 화면 놀이는 한 사람을 한 번만 센다", async () => {
     const { playRound } = await import("./keep");
     const { loadAnswers } = await import("./snapshot-service");
@@ -71,12 +97,14 @@ describe("몰래 떠보기", () => {
     await expect(createKeep("me", { who: "사장", gift: "양말" })).rejects.toMatchObject({ code: "who" });
   });
   it("2주가 지나면 못 열고 지워진다", async () => {
-    const { createKeep, readKeep } = await import("./keep");
+    const { createKeep, followKeep, readKeep } = await import("./keep");
     const { getStore } = await import("./store");
     const { id } = await createKeep("me", { who: "아빠", gift: "안마기" });
+    await followKeep(id, null, { gone: [0], v: 0 });
     const later = Date.now() + 15 * 86400_000;
     await expect(readKeep(id, "me", undefined, later)).rejects.toMatchObject({ code: "no_keep" });
     await getStore().pruneRooms(later);
     expect(await getStore().getKeep(id)).toBeNull();
+    expect(await getStore().getLive(id)).toBeNull();
   });
 });

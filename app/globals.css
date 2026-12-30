@@ -1598,6 +1598,7 @@ button:disabled {
     font-family: var(--font-title);
     font-weight: 400;
     letter-spacing: -0.01em;
+    text-wrap: balance;
   }
 
   /* 모임 고르기: 벽에 걸린 나무 팻말 네 개 */

@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { GenRankLink, NoData, SiteFoot, SiteHead } from "@/app/_components/Site";
 import { genrankQuestionUrl } from "@/lib/genrank/config";
-import { askFact } from "@/lib/gift";
+import { askFact, sureFact } from "@/lib/gift";
 import { KIND, SIZE, aiPicks, isLate, kindPicks, type Who } from "@/lib/keep";
 import { loadAnswers } from "@/lib/server/snapshot-service";
 import { AskList } from "./AskList";
@@ -12,6 +12,7 @@ import { GiftArt, tones } from "./GiftArt";
 import { Keep } from "./Keep";
 import s from "./keep.module.css";
 import { Mine } from "./Mine";
+import { Sure, sureTitle } from "./Sure";
 
 export async function KeepHome({ kind, start }: { kind?: string; start?: Who }) {
   const { now } = await loadAnswers();
@@ -20,6 +21,8 @@ export async function KeepHome({ kind, start }: { kind?: string; start?: Who }) 
   const picks = kind ? (ask ? kindPicks(ask, SIZE) : []) : aiPicks(gifts, "엄마", SIZE);
   const demo = now?.source === "demo";
   const f = askFact(gifts);
+  const sure = sureFact(gifts);
+  const more = kind ? (ask ? kindPicks(ask, SIZE + 1) : []) : aiPicks(gifts, "엄마", SIZE + 1);
   const tone = tones(picks);
   const kinds = gifts.filter((g) => KIND[g.slug] && g.slug !== kind && kindPicks(g, SIZE).length === SIZE);
   return (
@@ -32,47 +35,48 @@ export async function KeepHome({ kind, start }: { kind?: string; start?: Who }) 
           <NoData />
         </div>
       )}
-      <div className="mx-auto w-full max-w-md px-5 pb-8">
+      <div className="mx-auto w-full max-w-md px-5 pb-8 min-[900px]:max-w-[50rem]">
         {now && !demo && isLate(now.syncedAt) && (
           <p className="mt-6 text-[15px] font-bold leading-relaxed" role="status" data-testid="late">
             GenRank에서 새 주 답을 받지 못해 {now.weekLabel} 추천을 그대로 쓰고 있어요.
           </p>
         )}
         <Mine />
-        {picks.length === SIZE && <Example picks={picks} kind={kind} />}
-        <section className="pt-10" id="birthday">
-          <h2 className="title text-[26px] leading-tight">생신 2주 전에 알려 드려요</h2>
-          <p className="mb-4 mt-1 text-[15.5px] leading-relaxed text-fg/85">음력 생신도 해마다 양력 날짜를 찾아 휴대폰 달력에 담아요. AI 추천은 매주 새로 받으니 그때 가장 최근 추천 사이에 숨기게 돼요.</p>
-          <Birthday />
-        </section>
-        {f.all > 0 && (
+        {now && (sure.best || f.all > 0) && (
           <section className="pt-9" id="why">
-            <h2 className="title text-[26px] leading-tight">{f.askThem === 0 ? "받을 사람한테 물어보라는 AI는 없었어요" : "AI는 받을 사람 말고 나한테 물어요"}</h2>
-            <div className="mt-3 flex items-end gap-3">
+            <h2 className="title text-[26px] leading-tight">{sure.best ? sureTitle(sure.best) : "AI는 받을 사람 말고 나한테 물어요"}</h2>
+            <Sure fact={sure} weekLabel={now.weekLabel} demo={demo} />
+            <div className="mt-5 flex items-end gap-3">
               <span className="big-n big-n-lg" aria-hidden>
                 {f.askThem}
                 <small>/{f.all}</small>
               </span>
               <p className="pb-1 text-[16px] font-bold leading-snug">
-                {now!.weekLabel} 선물 추천 답 {f.all}개 중 받을 사람에게 직접 물어보거나 고르게 하라고 한 답은 {f.askThem}개
+                그런데 받을 사람에게 직접 물어보거나 고르게 하라고 한 답은 {f.askThem === 0 ? "하나도 없었어요" : `${f.askThem}개뿐이었어요`}
               </p>
             </div>
             <p className="mt-3 text-[15.5px] leading-relaxed">
               거꾸로 {f.askedMe}개는 주는 나에게 예산이나 취향을 더 알려 달라고 했어요. 그래서 받을 사람 마음을 안 묻고 알아내는 길을 만들었어요.{" "}
-              <Link href="/facts#ask" className="-my-3 inline-block py-3 font-bold underline underline-offset-4">
+              <Link href="/facts" className="-my-3 inline-block py-3 font-bold underline underline-offset-4">
                 다른 발견 보기
               </Link>
             </p>
             <AskList asks={f.asks} demo={demo} />
           </section>
         )}
+        {now && picks.length === SIZE && <Example picks={more} kind={kind} weekLabel={now.weekLabel} />}
+        <section className="pt-10" id="birthday">
+          <h2 className="title text-[26px] leading-tight">생신 2주 전에 알려 드려요</h2>
+          <p className="mb-4 mt-1 text-[15.5px] leading-relaxed text-fg/85">음력 생신도 해마다 양력 날짜를 찾아 휴대폰 달력에 담아요. AI 추천은 매주 새로 받으니 그때 가장 최근 추천 사이에 숨기게 돼요.</p>
+          <Birthday />
+        </section>
         {picks.length > 0 && now && (
           <section className="pt-9" id="picks">
             <h2 className="title text-[26px]">진열장에 놓인 것</h2>
             <p className="mt-1 text-[15px] leading-relaxed text-fg/85">
               {now.weekLabel}에 AI가 {kind ? "답에서 많이 말한" : "맨 앞에 가장 많이 추천한"} 상품이에요. 품질이나 판매 순위는 아니에요.
             </p>
-            <ul className="rows mt-1">
+            <ul className="rows mt-1 min-[900px]:grid min-[900px]:grid-cols-2 min-[900px]:gap-x-12">
               {picks.map((p, i) => (
                 <li key={p.slug} className="flex min-h-[64px] items-center gap-3 py-2">
                   <GiftArt art={p.art} tone={tone[i]} size={44} className={s.tile} />
@@ -97,7 +101,7 @@ export async function KeepHome({ kind, start }: { kind?: string; start?: Who }) 
           <section className="pt-9" id="kinds">
             <h2 className="title text-[26px]">살 물건을 정했다면</h2>
             <p className="mt-1 text-[15px] leading-relaxed text-fg/85">같은 종류 여섯 개 중에서 고르게 할 수 있어요.</p>
-            <ul className="mt-3 grid grid-cols-3 gap-2">
+            <ul className="mt-3 grid grid-cols-3 gap-2 min-[900px]:grid-cols-6">
               {kinds.map((g) => (
                 <li key={g.slug}>
                   <Link href={`/gift/${g.slug}`} className="flex h-[92px] flex-col items-center justify-center gap-1.5 rounded-[10px] border-[2.5px] border-line text-[15px] font-bold">
