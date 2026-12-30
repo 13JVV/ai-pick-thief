@@ -33,6 +33,15 @@ test("숨겨 보내면 받는 사람은 모르고, 보낸 사람만 결과를 �
   await expect(page.getByRole("heading", { name: "끝까지 지키셨어요" })).toBeVisible();
   await expect(page.getByTestId("report").getByRole("listitem").first()).toContainText("내가 숨긴 선물");
   await expect(page.getByTestId("buy")).toHaveAttribute("href", /shopping\.naver\.com/);
+  // 결과에서 이어서 할 일: 형제에게 알리기, 쪽지, 다시 떠보기
+  await page.evaluate(() => Object.defineProperty(navigator, "share", { value: (d: { text: string }) => ((window as unknown as { sent: string }).sent = d.text) }));
+  await page.getByTestId("tell").click();
+  expect(await page.evaluate(() => (window as unknown as { sent: string }).sent)).toContain("수면 양말은 끝까지");
+  await page.getByTestId("card").click();
+  await expect(page.getByText("쪽지를 보냈어요")).toBeVisible();
+  expect(await page.evaluate(() => (window as unknown as { sent: string }).sent)).toContain("진짜로 가져왔어요");
+  await page.getByTestId("again").click();
+  await expect(page.getByTestId("gift")).toBeVisible();
   // 다시 열어도 한 번 더 고를 수 없다
   await mom.reload();
   await expect(mom.getByText("이미 다 고른 진열장이에요")).toBeVisible();
@@ -121,6 +130,65 @@ test("보내기 전에 미리 해 봐도 진짜 답으로 남지 않는다", asy
   await expect(page.getByText("미리 해 본 결과예요")).toBeVisible();
   await page.reload();
   await expect(page.getByTestId("share")).toBeVisible();
+});
+
+test("음력 생신을 양력으로 알려 주고, 달력 파일로 담고, 첫 화면에 남은 날을 보여 준다", async ({ page, request }) => {
+  await page.clock.setFixedTime(new Date("2026-12-30T03:00:00Z"));
+  await page.goto("/");
+  await page.getByTestId("month").selectOption("1");
+  await page.getByTestId("day").selectOption("1");
+  // 2027년 설날. 중국 음력으로 세면 하루 이른 2월 6일이 된다
+  await expect(page.getByTestId("when")).toContainText("2월 7일 일요일");
+  await expect(page.getByTestId("when")).toContainText("1월 24일 일요일에 떠보라고");
+  const href = (await page.getByTestId("ics").getAttribute("href"))!;
+  const res = await request.get(href);
+  expect(res.headers()["content-type"]).toContain("text/calendar");
+  expect((await res.text()).replaceAll("\r\n ", "")).toContain("SUMMARY:엄마 생신 2주 전");
+  expect((await request.get("/api/birthday?who=엄마&m=13&d=1")).status()).toBe(400);
+  await page.getByTestId("ics").evaluate((a) => a.addEventListener("click", (e) => e.preventDefault()));
+  await page.getByTestId("ics").click();
+  await expect(page.getByTestId("days")).toContainText("엄마 생신 39일 남음");
+  await page.reload();
+  await expect(page.getByTestId("days")).toContainText("2월 7일");
+  await page.getByRole("button", { name: "양력" }).click();
+  await page.getByTestId("month").selectOption("2");
+  await page.getByTestId("day").selectOption("30");
+  await expect(page.getByTestId("when")).toContainText("2월에는 30일이 없어요");
+});
+
+test("늦거나 끊기거나 실패하면 까닭과 남아 있는 것을 알려 주고, 다시 할 수 있다", async ({ page, browser, context }) => {
+  await hide(page, "수면 양말");
+  await expect(page.getByTestId("share")).toBeVisible();
+  const ctx = await browser.newContext();
+  const mom = await ctx.newPage();
+  await mom.goto(page.url());
+  await giveFive(mom);
+  // 서버 오류
+  await mom.route("**/api/keep/*", (r) => r.fulfill({ status: 500, body: "{}" }));
+  await mom.getByTestId("send").click();
+  await expect(mom.getByTestId("trouble")).toContainText("고른 순서는 그대로 있어요");
+  await mom.unroute("**/api/keep/*");
+  // 인터넷 끊김
+  await ctx.setOffline(true);
+  await expect(mom.getByTestId("trouble")).toContainText("인터넷이 끊겼어요");
+  await ctx.setOffline(false);
+  // 느린 답
+  await mom.route("**/api/keep/*", async (r) => {
+    await new Promise((ok) => setTimeout(ok, 4500));
+    await r.continue();
+  });
+  await mom.getByTestId("send").click();
+  await expect(mom.getByTestId("trouble")).toContainText("답이 늦어지고 있어요");
+  await expect(mom.getByTestId("mine-too")).toBeVisible();
+  // 숨긴 사람이 답을 확인하지 못하면 다시 하기로 바로 확인한다
+  await page.route("**/api/keep/*", (r) => r.fulfill({ status: 500, body: "{}" }));
+  await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
+  await expect(page.getByTestId("trouble")).toContainText("확인하지 못했어요");
+  await page.unroute("**/api/keep/*");
+  await page.getByRole("button", { name: "다시 하기" }).click();
+  await expect(page.getByTestId("report")).toBeVisible();
+  await context.close();
+  await ctx.close();
 });
 
 test("그림을 모르는 선물은 비슷한 그림을 고르게 하고, 없는 주소는 안내한다", async ({ page }) => {
