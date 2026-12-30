@@ -7,7 +7,7 @@ import n from "./next.module.css";
 type Fact = ReturnType<typeof sureFact>;
 
 export function sureTitle({ kinds, of }: NonNullable<Fact["best"]>): string {
-  return kinds === of ? `똑같이 물었는데 AI ${of}곳 추천이 다 달라요` : `똑같이 물었는데 AI ${of}곳 추천이 ${kinds}가지로 갈려요`;
+  return kinds === of ? `똑같이 물었는데 AI\u00a0${of}곳\u00a0추천이 다 달라요` : `똑같이 물었는데 AI\u00a0${of}곳\u00a0추천이 ${kinds}가지로 갈려요`;
 }
 
 export function Sure({ fact: { all, sure, best }, weekLabel, demo }: { fact: Fact; weekLabel: string; demo: boolean }) {

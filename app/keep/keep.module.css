@@ -678,4 +678,8 @@
     animation: none !important;
     transition: none !important;
   }
+  /* 달려가지 않는 도둑이 이름표 위에 서 있지 않게 */
+  .run {
+    display: none;
+  }
 }
