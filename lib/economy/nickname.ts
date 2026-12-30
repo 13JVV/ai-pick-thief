@@ -17,13 +17,18 @@ function normalize(s: string) {
   return s.toLowerCase().replace(/[\s._\-0-9]/g, "");
 }
 
+export function hasBanned(s: string): boolean {
+  const norm = normalize(s);
+  return BANNED.some((b) => norm.includes(normalize(b)));
+}
+
 /** 문제가 있으면 사람 말로 된 이유, 괜찮으면 null */
 export function checkNickname(name: string, brandNames: string[] = []): string | null {
   const n = name.trim();
   if (n.length < 2 || n.length > 10) return "닉네임은 2~10자로 지어 주세요";
   if (!/^[가-힣a-zA-Z0-9]+$/.test(n)) return "한글, 영문, 숫자만 쓸 수 있어요";
   const norm = normalize(n);
-  if (BANNED.some((b) => norm.includes(normalize(b)))) return "쓸 수 없는 말이 들어 있어요";
+  if (hasBanned(n)) return "쓸 수 없는 말이 들어 있어요";
   const brand = brandNames.find((b) => {
     const nb = normalize(b);
     return nb.length >= 2 && (norm.includes(nb) || nb === norm);

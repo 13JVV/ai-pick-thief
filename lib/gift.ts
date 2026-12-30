@@ -71,7 +71,7 @@ export function tallyGift(r: QuestionResult): GiftAsk | null {
 
 /** AI 답에 영어로만 적히는 이름 */
 const ALIAS: Record<string, string[]> = {
-  burberry: ["버버리"], gucci: ["구찌"], hermès: ["에르메스"], coach: ["코치"], toryburch: ["토리버치"], dior: ["디올"], chanel: ["샤넬"], cartier: ["까르띠에"],
+  burberry: ["버버리"], gucci: ["구찌"], hermès: ["에르메스", "hermes"], coach: ["코치"], toryburch: ["토리버치"], dior: ["디올"], chanel: ["샤넬"], cartier: ["까르띠에"],
   calvinklein: ["캘빈클라인"], loropiana: ["로로피아나"], godiva: ["고디바"], neuhaus: ["노이하우스"], osulloc: ["오설록"], stanley: ["스탠리"], locknlock: ["락앤락"],
   zojirushi: ["조지루시"], hydroflask: ["하이드로플라스크"], yeti: ["예티"], kinto: ["킨토"], bachacoffee: ["바샤커피"], lego: ["레고"], thermos: ["써모스"], jestina: ["제이에스티나"],
 };
@@ -86,9 +86,13 @@ function namesOf(name: string): string[] {
   return [...new Set(parts.flatMap((p) => Object.entries(ALIAS).find(([en, ko]) => en === p || ko.includes(p))?.flat(2) ?? [p]))].filter((p) => p.length > 1);
 }
 
+/** 한글로 적든 영어로 적든 같은 글자로 맞춘다: "디올"과 "Dior" */
+export const oneSpelling = (s: string) => Object.entries(ALIAS).reduce((t, [en, ko]) => ko.reduce((a, k) => a.replaceAll(k, en), t), s);
+
 /** 적은 글에서 "장지갑", "세트" 같은 흔한 말을 뺀다. 남는 것이 없으면 상품 이름을 더 적어야 한다 */
 export function cleanGift(typed: string, def: GiftDef): string {
-  let t = plain(typed);
+  // "홍삼 정관장"에서 "홍삼정"까지 지우면 "관장"만 남는다
+  let t = plain(typed).replace(/홍삼정(?=관장)/g, "정");
   for (const w of def.common) t = t.replaceAll(plain(w), "");
   return t.length > 1 ? t : "";
 }
@@ -135,4 +139,26 @@ export function lessCommon(ask: GiftAsk, n = 3): GiftItem[] {
   return ask.items.filter((i) => i.by.length === 1 && !inBox.has(i.slug) && /[가-힣]/.test(i.name) && i.name.length <= 18).slice(0, n);
 }
 
+/** 종류까지 붙인 이름: "닥스" → "닥스 장지갑". 파티에는 여러 종류가 모여서 종류가 있어야 견줄 수 있다 */
+export function fullName(typed: string, def: GiftDef): string {
+  const noun = { 홍삼정: "홍삼", 명물: "빵", "티 컬렉션": "차" }[def.common[0]] ?? def.common[0];
+  const t = typed.trim();
+  return !t || plain(t).includes(plain(noun)) ? t : `${t} ${noun}`;
+}
+
 export const giftDef = (slug: string) => GIFTS.find((g) => g.slug === slug)!;
+
+/** 세 사람이 저마다 다른 AI에게 묻고 맨 앞 추천을 산다면: AI를 고르는 모든 경우 중 둘 이상이 같은 선물을 들고 오는 경우 */
+export function clashOdds(ask: GiftAsk): { clash: number; all: number } {
+  const b = ask.boxes;
+  let clash = 0;
+  let all = 0;
+  for (let i = 0; i < b.length; i++)
+    for (let j = i + 1; j < b.length; j++)
+      for (let k = j + 1; k < b.length; k++) {
+        all++;
+        const said = [b[i], b[j], b[k]].map((x) => x.item).filter(Boolean);
+        if (new Set(said).size < said.length) clash++;
+      }
+  return { clash, all };
+}
