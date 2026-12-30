@@ -1,5 +1,5 @@
 // 스냅숏 읽기(메모리 캐시, 60초마다 바뀌었는지만 확인)와 동기화 실행. 게임은 DB에 저장된 주별 스냅숏만 읽는다.
-import { demoAnswers, syncAnswers, type AnswerSnap } from "../genrank/answers.ts";
+import { demoAnswers, fetchGifts, syncAnswers, type AnswerSnap } from "../genrank/answers.ts";
 import { GenRankClient } from "../genrank/client.ts";
 import { demoSnapshot } from "../genrank/demo.ts";
 import { brandIndex, type BrandSnap, type Snapshot } from "../genrank/snapshot.ts";
@@ -60,6 +60,15 @@ export async function runAnswerSync(opts: { force?: boolean; log?: (s: string) =
   const week = await latestCompletedWeek(client);
   const old = await store.getAnswers();
   if (!week) return { status: "skipped", week, calls: client.calls, errors: ["완료된 주간 수집이 없음"] };
+  if (!opts.force && old.now?.week === week && !old.now.gifts?.length) {
+    // 선물 집계를 넣기 전에 받은 주: 선물 질문만 더 받아 채운다(호출 2번)
+    const { gifts, errors } = await fetchGifts(client, week);
+    if (!gifts.length) return { status: "skipped", week, calls: client.calls, errors };
+    const now = { ...old.now, gifts };
+    await store.saveAnswers({ ...old, now });
+    clearSnapshotCache();
+    return { status: "updated", week, calls: client.calls, errors, answers: now };
+  }
   if (!opts.force && old.now?.week === week) return { status: "unchanged", week, calls: client.calls, errors: [] };
   const { answers, errors } = await syncAnswers(client, week);
   if (!answers) return { status: "skipped", week, calls: client.calls, errors };
