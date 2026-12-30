@@ -1,0 +1,493 @@
+/* 진열장 앞에 선 도둑. 한 화면에 진열장, 도둑, 안내가 모두 들어온다 */
+.hero {
+  --wall: #ffd9bd;
+  --wood: #c8663f;
+  --cell: #fff6e6;
+  --hole: #8f4327;
+  --ink: #33231f;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  overflow: hidden;
+  background: var(--wall);
+}
+:global([data-theme="dark"]) .hero {
+  --wall: #26302b;
+  --wood: #5d7f6d;
+  --cell: #fbf3e2;
+  --hole: #1a231f;
+}
+.top {
+  width: 100%;
+  max-width: 28rem;
+  margin-inline: auto;
+  padding: 4px 16px 0;
+}
+.top + .top {
+  padding-top: 0;
+}
+.title {
+  font-size: clamp(28px, 9vw, 37px);
+  line-height: 1.2;
+  text-align: center;
+  word-break: keep-all;
+}
+.lead {
+  margin-top: 2px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.scene {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  position: relative;
+  justify-content: center;
+  width: 100%;
+  max-width: 28rem;
+  margin-inline: auto;
+  padding: 10px 16px 8px;
+}
+.hint {
+  margin-bottom: 10px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 800;
+}
+/* 도둑이 하는 말 */
+.say {
+  position: relative;
+  width: fit-content;
+  padding: 8px 14px;
+  font-size: 17px;
+  font-weight: 800;
+  line-height: 22px;
+  color: var(--ink);
+  background: #fffdf8;
+  border: 3px solid var(--ink);
+  border-radius: 14px 14px 14px 3px;
+}
+
+/* 진열장: 칸마다 하나씩 */
+.shelf {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  padding: 10px;
+  color: var(--ink);
+  background: var(--wood);
+  border: 4px solid var(--ink);
+  border-radius: 14px 14px 6px 6px;
+}
+.shelf li {
+  position: relative;
+  height: clamp(78px, calc((100svh - 400px) / 3), 134px);
+  background: var(--hole);
+  border: 3px solid var(--ink);
+  border-radius: 6px;
+}
+.shelf button,
+.shelf li > span {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  width: 100%;
+  height: 100%;
+  padding: 4px 6px 6px;
+  background: var(--cell);
+  border-radius: 3px;
+}
+.shelf b {
+  display: grid;
+  place-items: center;
+  min-height: 34px;
+  font-size: 15px;
+  font-weight: 800;
+  line-height: 17px;
+  text-align: center;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.art {
+  flex: 0 1 auto;
+  min-height: 0;
+  transition: transform 0.15s;
+}
+.shelf button:not(:disabled):active .art {
+  transform: scale(0.9) rotate(-5deg);
+}
+@media (hover: hover) {
+  .shelf button:not(:disabled):hover .art {
+    animation: shiver 0.14s infinite alternate;
+  }
+}
+.shelf li[data-gone] button {
+  opacity: 0;
+}
+/* 하나만 남으면 그것만 크게 보여 준다 */
+.shelf[data-over] li[data-gone] {
+  display: none;
+}
+.shelf li[data-kept] {
+  grid-column: 1 / -1;
+  height: clamp(170px, calc(100svh - 480px), 250px);
+}
+.shelf li[data-kept] button {
+  justify-content: center;
+  background: #ffd35c;
+}
+.shelf li[data-kept] b {
+  font-size: 22px;
+}
+.shelf li[data-kept] button .art {
+  width: clamp(100px, 16svh, 140px);
+  height: clamp(100px, 16svh, 140px);
+}
+/* 자루를 메고 달아나는 도둑 */
+.run {
+  position: absolute;
+  bottom: -4px;
+  left: 0;
+  animation: run 1.5s 0.3s ease-in both;
+}
+.shelf li[data-kept] .art {
+  animation: cheer 0.55s 3;
+}
+
+/* 보낸 사람에게만 보이는 작은 진열장 */
+.small {
+  grid-template-columns: repeat(3, 1fr);
+}
+.shelf.small li {
+  height: 104px;
+}
+.small b {
+  font-size: 13.5px;
+  line-height: 16px;
+}
+.small li[data-mine] > span {
+  background: #ffd35c;
+}
+.small em {
+  position: absolute;
+  top: -13px;
+  right: -7px;
+  padding: 2px 9px;
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 800;
+  color: #fff;
+  background: #b3361e;
+  border: 2.5px solid var(--ink);
+  border-radius: 4px;
+  transform: rotate(6deg);
+}
+
+/* 바닥: 도둑과 자루, 끝나면 안내 판 */
+.floor {
+  display: flex;
+  align-items: flex-end;
+  width: 100%;
+  max-width: 28rem;
+  min-height: 116px;
+  margin-inline: auto;
+  padding: 0 16px;
+}
+.floor[data-over] {
+  padding: 0;
+}
+.thief {
+  display: flex;
+  align-items: flex-end;
+  flex: none;
+}
+.sack {
+  width: 62px;
+  height: 62px;
+  margin-left: -8px;
+}
+.sack svg {
+  transform: scale(calc(0.7 + var(--n) * 0.1));
+  transform-origin: 50% 100%;
+  transition: transform 0.25s 0.4s;
+}
+.side {
+  flex: 1;
+  padding: 0 0 0 2px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.undo {
+  min-height: 44px;
+  padding-left: 14px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.undo:disabled {
+  visibility: hidden;
+}
+.dock {
+  width: 100%;
+  padding: 16px 18px 10px;
+  background: var(--color-paper);
+  border: 3px solid var(--outline);
+  border-bottom: 0;
+  border-radius: 24px 24px 0 0;
+  animation: up 0.3s ease-out;
+}
+.text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.source {
+  width: 100%;
+  padding: 6px 0 10px;
+  text-align: center;
+}
+.floor[data-over] + .source {
+  max-width: 28rem;
+  margin-inline: auto;
+  background: var(--color-paper);
+  border-inline: 3px solid var(--outline);
+}
+
+/* 섞기 */
+.row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 8px 8px;
+  border-bottom: 9px solid var(--wood);
+}
+.slot {
+  margin: 0 6px;
+  animation: cheer 1.6s infinite;
+}
+.name {
+  margin-top: 8px;
+  text-align: center;
+  font-size: 19px;
+  font-weight: 800;
+}
+.who {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.who button {
+  height: 48px;
+  font-size: 17px;
+  font-weight: 800;
+  border: 2.5px solid color-mix(in srgb, var(--color-fg) 28%, transparent);
+  border-radius: 12px;
+}
+.who button[aria-pressed="true"] {
+  color: var(--color-paper);
+  background: var(--color-fg);
+  border-color: var(--color-fg);
+}
+.field {
+  width: 100%;
+  height: 54px;
+  padding: 0 16px;
+  font-size: 19px;
+  font-weight: 700;
+  color: var(--color-fg);
+  background: var(--color-field);
+  border: 2.5px solid var(--outline);
+  border-radius: 14px;
+}
+.field::placeholder {
+  font-weight: 500;
+  color: color-mix(in srgb, var(--color-fg) 62%, transparent);
+}
+.arts {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+  margin-top: 6px;
+}
+.arts button {
+  display: grid;
+  place-items: center;
+  height: 50px;
+  background: var(--cell);
+  border: 2.5px solid transparent;
+  border-radius: 10px;
+}
+.arts button[aria-pressed="true"] {
+  background: #ffd35c;
+  border-color: var(--outline);
+}
+
+/* 받을 사람이 다 고른 뒤 */
+.quiet {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: 28rem;
+  margin-inline: auto;
+  padding: 20px 18px;
+  font-size: 16px;
+  text-align: center;
+}
+.quiet p {
+  margin-top: 14px;
+}
+
+/* 결과 */
+.report {
+  flex: 1;
+  width: 100%;
+  max-width: 28rem;
+  margin: 14px auto 0;
+  padding: 18px 18px 6px;
+  background: var(--color-paper);
+  border: 3px solid var(--outline);
+  border-bottom: 0;
+  border-radius: 24px 24px 0 0;
+}
+.report + .source {
+  max-width: 28rem;
+  margin-inline: auto;
+  background: var(--color-paper);
+  border-inline: 3px solid var(--outline);
+}
+.line {
+  margin-top: 12px;
+}
+.line li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 56px;
+  padding: 6px 10px;
+  border-bottom: 1.5px solid var(--color-line);
+}
+.line li[data-first] {
+  min-height: 84px;
+}
+.line b {
+  display: block;
+  font-size: 16.5px;
+  line-height: 20px;
+  word-break: keep-all;
+}
+.line li[data-first] b {
+  font-size: 20px;
+  line-height: 25px;
+}
+.line small {
+  display: block;
+  font-size: 13px;
+  line-height: 17px;
+}
+.line i {
+  flex: none;
+  font-size: 14px;
+  font-style: normal;
+  font-weight: 700;
+}
+.line li[data-mine] {
+  color: #33231f;
+  background: #ffd35c;
+  border: 2.5px solid #33231f;
+  border-radius: 10px;
+}
+
+@keyframes shiver {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(3deg);
+  }
+}
+@keyframes cheer {
+  40% {
+    transform: translateY(-8px) rotate(-5deg);
+  }
+  70% {
+    transform: translateY(0) rotate(3deg);
+  }
+}
+@keyframes run {
+  from {
+    transform: translateX(20px);
+  }
+  to {
+    transform: translateX(110vw);
+  }
+}
+@keyframes up {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+@media (max-height: 760px) {
+  .shelf li:not([data-kept]) button .art {
+    width: 56px;
+    height: 56px;
+  }
+}
+@media (max-height: 680px) {
+  .title {
+    font-size: 27px;
+  }
+  .lead {
+    font-size: 14px;
+  }
+  .scene {
+    padding-block: 5px 4px;
+  }
+  .shelf {
+    gap: 6px;
+    padding: 7px;
+  }
+  .shelf li:not([data-kept]) button .art {
+    width: 46px;
+    height: 46px;
+  }
+  .shelf b {
+    min-height: 22px;
+  }
+  .shelf.small li {
+    height: 96px;
+  }
+  .hint {
+    margin-bottom: 6px;
+    font-size: 15px;
+  }
+  .thief > svg {
+    width: 80px;
+    height: auto;
+  }
+  .floor {
+    min-height: 104px;
+  }
+  .dock {
+    padding-top: 10px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
