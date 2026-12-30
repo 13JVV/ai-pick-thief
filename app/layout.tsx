@@ -8,8 +8,8 @@ import { PAGE_COLOR, THEME_SCRIPT } from "@/lib/client/theme";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "AI 픽 도둑: 이 선물, AI가 골랐지?",
-  description: "내 선물이 다른 사람과 겹치는지 미리 보세요. 뭘 샀는지는 숨기고 겹쳤는지만 알려 줘요. 데이터 출처: GenRank.com",
+  title: "AI 픽 도둑: 하나만 지켜! 선물 몰래 떠보기",
+  description: "살 선물을 AI 추천 속에 몰래 섞어 보내면, 받을 사람이 무엇을 끝까지 지키는지 나만 알 수 있어요. 데이터 출처: GenRank.com",
   openGraph: {
     siteName: "AI 픽 도둑",
     type: "website",

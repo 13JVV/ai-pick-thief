@@ -11,7 +11,7 @@ export default function ErrorPage({ retry }: { error: Error & { digest?: string 
       <GameIcon name="dizzy" size={96} />
       <h1 className="title mt-4 text-[27px] leading-tight">문이 안 열려요</h1>
       <p className="mt-2 text-[15px] leading-relaxed text-fg/80">
-        이번 주 AI 답을 읽어 오는 데 실패했어요. 적어 둔 선물과 파티, 내 가게는 그대로 있어요.
+        이번 주 AI 답을 읽어 오는 데 실패했어요. 보낸 떠보기와 내 가게는 그대로 있어요.
         {n > 1 && " 계속 안 되면 몇 분 뒤에 다시 열어 주세요."}
       </p>
       <button

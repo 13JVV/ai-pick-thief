@@ -22,13 +22,17 @@ const SHAPE: Record<Art, React.ReactNode> = {
   sweets: <><path d="M4 42h56l-5 14H9z" fill={N} /><path d="M9 25h19v17H9z" fill={R} /><path d="M36 42q-6-18 8-18t9 18z" fill={G} /><path d="M20 25V12h18v13z" fill={W} /><path d="M40 33l4-4 4 4" fill="none" /></>,
   coffee: <><path d="M11 32h34v14q0 11-11 11H22q-11 0-11-11z" fill={W} /><path d="M45 36h5q7 0 7 6t-7 7h-6" fill="none" /><path d="M14 13h28l-3 19H17z" fill={N} /><path d="M14 13L5 25M42 13l9 12" /></>,
   tea: <><path d="M14 26q18-9 36 0q7 27-8 30H22Q7 53 14 26z" fill={G} /><path d="M50 32l9-6M14 32q-10-1-9 8t9 8" fill="none" /><path d="M20 23q12-8 24 0z" fill={W} /><circle cx="32" cy="14" r="3.500" fill={R} /></>,
+  toy: <><path d="M6 30h52v26H6z" fill={R} /><path d="M12 22h12v8H12zM40 22h12v8H40z" fill={R} /><path d="M20 12h24v18H20z" fill={Y} /><path d="M26 5h12v7H26z" fill={Y} /></>,
   gadget: <><path d="M9 38V30Q9 8 32 8t23 22v8" fill="none" strokeWidth="5" /><path d="M5 34h13v21H11q-6 0-6-6zM59 34H46v21h7q6 0 6-6z" fill={B} /></>,
   book: <><path d="M12 7h38v44H18q-6 0-6 5z" fill={B} /><path d="M12 56q0-5 6-5h32v8H16q-4 0-4-3z" fill={W} /><path d="M22 18h18M22 26h12" /></>,
 };
 
-export function GiftArt({ art, size = 64, className = "" }: { art: Art | null; size?: number; className?: string }) {
+/** 같은 그림이 여럿이면 색을 돌려 서로 구분되게 한다 */
+export const tones = (items: { art: Art | null }[]) => items.map((it, i) => items.slice(0, i).filter((x) => x.art === it.art).length);
+
+export function GiftArt({ art, size = 64, tone = 0, className = "" }: { art: Art | null; size?: number; tone?: number; className?: string }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" className={`shrink-0 overflow-visible ${className}`} aria-hidden>
+    <svg width={size} height={size} viewBox="0 0 64 64" className={`shrink-0 overflow-visible ${className}`} style={tone ? { filter: `hue-rotate(${tone * 57}deg)` } : undefined} aria-hidden>
       <g stroke="#33231f" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round">
         {art ? SHAPE[art] : <path d="M14 20h36l4 38H10zM23 20q0-13 9-13t9 13" fill={W} strokeDasharray="5 5" />}
       </g>

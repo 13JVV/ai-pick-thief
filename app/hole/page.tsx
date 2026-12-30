@@ -121,7 +121,7 @@ export default async function HolePage({ searchParams }: { searchParams: Promise
           </div>
           <ul className={s.lines}>
             {[
-              ["/", "이 선물, AI가 골랐지?", "내 선물이 다른 사람과 겹치는지 상자를 열어 봐요"],
+              ["/", "선물 몰래 떠보기", "살 선물을 AI 추천 속에 숨겨 받을 사람 마음을 떠봐요"],
               ["/gather/gift", "조카 선물 고르기", "AI 답에서 장난감, 인형, 책을 하나씩 훔쳐 후보를 만들어요"],
               ["/gather/party", "모임 장보기", "과자와 음료를 훔쳐 장보기 목록을 만들어요"],
               ["/facts", "이번 주 발견", "AI 답이 빠뜨린 것을 세어 봤어요"],

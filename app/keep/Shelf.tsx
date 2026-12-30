@@ -5,15 +5,16 @@ import { Thief } from "@/app/_components/Thief";
 import { flyClone, haptic, squash } from "@/lib/client/fx";
 import { sfx } from "@/lib/client/sound";
 import type { Art } from "@/lib/keep";
-import { GiftArt } from "./GiftArt";
+import { GiftArt, tones } from "./GiftArt";
 import s from "./keep.module.css";
 
 const soundOn = () => localStorage.getItem("apt_sound") !== "off";
 const SAYS = ["", "쳇, 이건 못 가져가겠네", "마지막이야. 둘 중 하나!", "셋 남았네. 슬슬 아깝지?", "좋아, 하나 더", "그것부터? 다음!", "하나만 남기고 다 내놔!"];
 
-/** end: 하나만 남았을 때 아래 판에 넣을 것. 되돌리기(undo)와 내준 순서(남은 것이 맨 뒤)를 받는다 */
-export function Shelf({ items, end }: { items: { name: string; art: Art }[]; end: (order: number[], again: () => void) => React.ReactNode }) {
+/** end: 하나만 남았을 때 아래 판에 넣을 것. 내준 순서(남은 것이 맨 뒤)를 받는다. onOver: 하나만 남은 순간 한 번 */
+export function Shelf({ items, onOver, end }: { items: { name: string; art: Art | null }[]; onOver?: (order: number[]) => void; end: (order: number[], again: () => void) => React.ReactNode }) {
   const [gone, setGone] = useState<number[]>([]);
+  const tone = tones(items);
   const sack = useRef<HTMLSpanElement>(null);
   const left = items.length - gone.length;
   const over = left === 1;
@@ -25,6 +26,7 @@ export function Shelf({ items, end }: { items: { name: string; art: Art }[]; end
     setGone([...gone, i]);
     haptic(18);
     const last = left === 2;
+    if (last) onOver?.([...gone, i, items.findIndex((_, j) => j !== i && !gone.includes(j))]);
     if (soundOn()) sfx.pickup();
     if (art && sack.current)
       flyClone(art, sack.current, 480).then(() => {
@@ -41,7 +43,7 @@ export function Shelf({ items, end }: { items: { name: string; art: Art }[]; end
           {items.map((it, i) => (
             <li key={i} data-gone={gone.includes(i) || undefined} data-kept={i === kept || undefined}>
               <button type="button" onClick={(e) => give(i, e)} disabled={over || gone.includes(i)} aria-label={gone.includes(i) ? `${it.name}, 내줬어요` : `${it.name} 내주기`}>
-                <GiftArt art={it.art} size={76} className={s.art} />
+                <GiftArt art={it.art} tone={tone[i]} size={76} className={s.art} />
                 <b>{it.name}</b>
               </button>
             </li>

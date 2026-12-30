@@ -105,7 +105,7 @@ export default async function BrandPage({ params }: Props) {
           {find.label}
         </a>
       </p>
-      <Link href={toy ? "/" : "/gather/party"} className="gbtn mt-4 h-14 text-[18px]">
+      <Link href={toy ? "/hole" : "/gather/party"} className="gbtn mt-4 h-14 text-[18px]">
         {toy ? "장난감 조각 재 보기" : "모임 털이 하러 가기"}
       </Link>
       <SiteFoot weekLabel={now?.weekLabel ?? snap?.weekLabel ?? null} demo={demo} />

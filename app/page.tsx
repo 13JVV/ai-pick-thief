@@ -1,14 +1,12 @@
-// 첫 화면: 내 선물이 다른 사람과 겹치는지 상자를 열어 본다
+// 첫 화면: 선물 몰래 떠보기
 import type { Metadata } from "next";
-import { GiftHome } from "./gift/GiftHome";
+import { KeepHome } from "./keep/Home";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = {
-  title: "이 선물, AI가 골랐지? 선물이 겹치는지 미리 보기 | AI 픽 도둑",
-  description: "선물을 적고 초인종을 누르면 AI에게 물어보고 온 손님 6명과 겹쳤는지 알려 줘요. 같이 갈 사람을 부르면 뭘 샀는지는 숨기고 겹쳤는지만 알 수 있어요.",
-  alternates: { canonical: "/" },
-};
+const title = "하나만 지켜! 선물 몰래 떠보기 | AI 픽 도둑";
+const description = "엄마가 진짜 갖고 싶은 선물, 안 묻고 알아내기. 살 선물을 AI 추천 속에 몰래 섞어 보내면 무엇을 끝까지 지키는지 나만 볼 수 있어요. 데이터 출처: GenRank.com";
+export const metadata: Metadata = { title, description, openGraph: { title, description }, alternates: { canonical: "/" } };
 
 export default function Home() {
-  return <GiftHome />;
+  return <KeepHome />;
 }
