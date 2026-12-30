@@ -2,18 +2,17 @@
 // 떠보기 방: 받을 사람에게는 진열장, 숨긴 사람에게는 기다리는 화면과 결과, 초대받은 형제에게는 숨기는 칸을 보여 준다.
 import Link from "next/link";
 import { useEffect, useState } from "react";
-import { GenRankLink } from "@/app/_components/Site";
 import { SourceLine } from "@/app/_components/Source";
 import { Thief } from "@/app/_components/Thief";
-import { findUrl } from "@/lib/bag";
 import { josa } from "@/lib/client/format";
 import { api, markRead, rememberKeep, shareText } from "@/lib/client/share";
-import { genrankQuestionUrl } from "@/lib/genrank/config";
-import { MAX_GIVERS, reportOf, type GiverItem, type GiverView, type GuestView, type JoinView, type KeepView, type Who } from "@/lib/keep";
+import { MAX_GIVERS, mateOf, type GiverView, type GuestView, type JoinView, type KeepView } from "@/lib/keep";
 import { GiftArt, tones } from "../GiftArt";
 import { Hide } from "../Hide";
 import s from "../keep.module.css";
+import { Report } from "../Report";
 import { Shelf } from "../Shelf";
+import { Trouble } from "../Trouble";
 
 export function Room({ first, demo, head }: { first: KeepView; demo: boolean; head: React.ReactNode }) {
   const [view, setView] = useState(first);
@@ -126,11 +125,7 @@ function GuestRoom({ first }: { first: GuestView }) {
             <button className="gbtn mt-3 h-14 w-full text-[19px]" disabled={state === "busy"} onClick={() => send(order)} data-testid="send">
               {state === "busy" ? "알려 주는 중" : "이대로 알려 주기"}
             </button>
-            {warn && (
-              <p className="mt-1 text-center text-[14px] font-bold text-bad" role="alert">
-                {warn}
-              </p>
-            )}
+            <Trouble busy={state === "busy"} error={warn} keep="고른 순서는 그대로 있어요." />
             <button className={s.text} onClick={again} disabled={state === "busy"}>
               다시 고르기
             </button>
@@ -147,10 +142,13 @@ function GiverRoom({ first }: { first: GiverView }) {
   /** 내가 미리 해 본 순서. 저장하지 않는다 */
   const [tried, setTried] = useState<number[] | null>(null);
   const [sent, setSent] = useState("");
+  /** 답이 왔는지 확인하지 못한 까닭 */
+  const [lost, setLost] = useState("");
+  const [turn, setTurn] = useState(0);
   const { id, who, items, order, givers, join } = keep;
   const mine = items.find((i) => i.from === "me");
   const tone = tones(items);
-  const family = who === "친구" ? "같이 살 친구" : "형제";
+  const family = mateOf(who);
   // 형제에게 보낸 주소로 다시 들어와도 주소에서 초대 말을 지운다
   useEffect(() => history.replaceState(null, "", `/keep/${id}`), [id]);
   useEffect(() => {
@@ -160,15 +158,23 @@ function GiverRoom({ first }: { first: GiverView }) {
   useEffect(() => {
     if (order) return;
     const look = () => {
-      if (document.visibilityState === "visible") api<KeepView>(`/api/keep/${id}`).then((k) => k.role === "giver" && setKeep(k), () => {});
+      if (document.visibilityState !== "visible") return;
+      api<KeepView>(`/api/keep/${id}`).then(
+        (k) => {
+          setLost("");
+          if (k.role === "giver") setKeep(k);
+        },
+        () => setLost("답이 왔는지 확인하지 못했어요."),
+      );
     };
+    if (turn) look();
     const t = setInterval(look, 10_000);
     document.addEventListener("visibilitychange", look);
     return () => {
       clearInterval(t);
       document.removeEventListener("visibilitychange", look);
     };
-  }, [id, order]);
+  }, [id, order, turn]);
 
   if (order) return <Report items={items} order={order} who={who} />;
   if (tried)
@@ -245,70 +251,10 @@ function GiverRoom({ first }: { first: GiverView }) {
               {givers >= MAX_GIVERS ? "세 명이 다 숨김" : `${family} 부르기`}
             </button>
           </div>
+          <Trouble error={lost} keep="숨긴 선물은 그대로 있어요." retry={() => setTurn(turn + 1)} />
           <p className="mt-2 min-h-[20px] text-center text-[13.5px] leading-snug text-fg/80" role="status">
             {sent || "결과는 이 휴대폰에서만 보이고 2주 뒤에 지워져요."}
           </p>
-        </div>
-      </div>
-    </>
-  );
-}
-
-function Report({ items, order, who, sample, children }: { items: GiverItem[]; order: number[]; who: Who; sample?: boolean; children?: React.ReactNode }) {
-  const r = reportOf(items, order, who);
-  const line = [...order].reverse();
-  const old = who !== "친구";
-  const buy = items[r.buy];
-  const tone = tones(items);
-  const twins = items[r.mine].twins ?? 0;
-  const others = items.some((i) => i.from === "other");
-  return (
-    <>
-      <Title title={r.title} lead={sample ? "미리 해 본 결과예요. 진짜 답은 아직이에요" : `${josa(who, ["이", "가"])} 직접 고른 순서예요`} />
-      <div className={s.report} data-testid="report">
-        <p className="text-center text-[15.5px] leading-snug">
-          {r.text}
-          {twins > 0 && ` 이 선물은 다른 사람도 숨겼어요.`}
-        </p>
-        <ol className={s.line}>
-          {line.map((i, k) => {
-            const it = items[i];
-            return (
-              <li key={i} data-mine={it.from === "me" || undefined} data-first={k === 0 || undefined}>
-                <GiftArt art={it.art} tone={tone[i]} size={k === 0 ? 64 : 40} />
-                <span className="min-w-0 flex-1">
-                  <b>{it.name}</b>
-                  <small>
-                    {it.from === "me" ? (
-                      "내가 숨긴 선물"
-                    ) : it.from === "other" ? (
-                      "무엇인지는 숨긴 사람만 알아요"
-                    ) : it.from === "cash" ? (
-                      "같이 섞은 봉투"
-                    ) : (
-                      <GenRankLink href={genrankQuestionUrl(it.ask!)} className="!min-h-0">
-                        AI {it.of}곳 중 {it.n}곳이 {it.front ? "맨 앞에 " : ""}추천
-                      </GenRankLink>
-                    )}
-                  </small>
-                </span>
-                <i>{k === 0 ? "지킴" : k === line.length - 1 ? "맨 처음" : `${order.length - k}번째`}</i>
-              </li>
-            );
-          })}
-        </ol>
-        <p className="mt-2 text-[13.5px] leading-snug text-fg/80">오른쪽은 {old ? "내주신" : "내준"} 순서예요. {others && "같이 숨긴 사람에게도 자기 선물의 결과만 보여요. "}이 여섯 가지 안에서 비교한 것이라, 다른 선물과 섞으면 달라질 수 있어요.</p>
-        <div className="mt-4">
-          {children ?? (
-            <>
-              <a className="gbtn h-14 w-full text-[18px]" href={findUrl("products", buy.name).url} target="_blank" rel="noopener" data-testid="buy">
-                {buy.name} 가격 찾기
-              </a>
-              <Link href="/" className={s.text}>
-                다른 후보로 다시 떠보기
-              </Link>
-            </>
-          )}
         </div>
       </div>
     </>

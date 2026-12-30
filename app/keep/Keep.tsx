@@ -7,7 +7,7 @@ import { SourceLine } from "@/app/_components/Source";
 import { josa } from "@/lib/client/format";
 import { api, myKeeps, rememberKeep, type MyKeep } from "@/lib/client/share";
 import { genrankQuestionUrl } from "@/lib/genrank/config";
-import { KIND, type KeepItem, type KeepView } from "@/lib/keep";
+import { KIND, type KeepItem, type KeepView, type Who } from "@/lib/keep";
 import { Hide } from "./Hide";
 import s from "./keep.module.css";
 import { Shelf } from "./Shelf";
@@ -15,12 +15,12 @@ import { Shelf } from "./Shelf";
 /** 지킨 사람 비율은 이만큼 모인 뒤에만 보여 준다. 몇 명뿐이면 우연과 구분되지 않는다 */
 const ENOUGH = 20;
 
-export function Keep({ picks, weekLabel, demo, head, kind }: { picks: KeepItem[]; weekLabel: string; demo: boolean; head: React.ReactNode; /** 종류별 화면이면 질문 */ kind?: string }) {
-  const [mixing, setMixing] = useState(false);
+export function Keep({ picks, weekLabel, demo, head, kind, start }: { picks: KeepItem[]; weekLabel: string; demo: boolean; head: React.ReactNode; /** 종류별 화면이면 질문 */ kind?: string; /** 놀이를 건너뛰고 바로 숨기기부터 */ start?: Who }) {
+  const [mixing, setMixing] = useState(!!start);
   const [crowd, setCrowd] = useState<{ rounds: number; same: number } | null>(null);
   const router = useRouter();
   const def = kind ? KIND[kind] : null;
-  const who = def?.who ?? "엄마";
+  const who = start ?? def?.who ?? "엄마";
   const count = (order: number[]) => {
     if (!kind) api<{ rounds: number; same: number }>("/api/keep/play", { order, week: weekLabel }).then(setCrowd, () => {});
   };

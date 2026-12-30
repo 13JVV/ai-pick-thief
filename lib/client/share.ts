@@ -1,5 +1,6 @@
 "use client";
-// 링크 보내기, 서버 부르기, 내가 만든 떠보기를 이 기기에 적어 두기
+// 링크 보내기, 서버 부르기, 내가 만든 떠보기와 생일을 이 기기에 적어 두기
+import { parseBirthday, type Birthday } from "@/lib/birthday";
 
 export interface MyKeep {
   id: string;
@@ -45,15 +46,34 @@ export async function api<T>(url: string, body?: unknown): Promise<T> {
   return data;
 }
 
-export async function shareText(text: string, url: string): Promise<string> {
+/** url 이 없으면 글만 보낸다 */
+export async function shareText(text: string, url?: string): Promise<string> {
   try {
     if (navigator.share) await navigator.share({ text, url });
     else {
-      await navigator.clipboard.writeText(`${text}\n${url}`);
+      await navigator.clipboard.writeText(url ? `${text}\n${url}` : text);
       return "복사했어요. 대화방에 붙여 넣으세요.";
     }
   } catch (e) {
     if (!(e instanceof Error && e.name === "AbortError")) return "보내지 못했어요. 주소를 복사해서 보내 주세요.";
   }
   return "";
+}
+
+export const DAYS = "apt_days";
+/** 이 기기에 적어 둔 생일. 받을 사람마다 하나씩 */
+export function myDays(): Birthday[] {
+  try {
+    return (JSON.parse(localStorage.getItem(DAYS) ?? "[]") as Birthday[]).flatMap((b) => parseBirthday(b) ?? []);
+  } catch {
+    return [];
+  }
+}
+export function saveDays(list: Birthday[]) {
+  try {
+    localStorage.setItem(DAYS, JSON.stringify(list));
+    dispatchEvent(new Event(DAYS));
+  } catch {
+    // 저장을 막아 둔 브라우저에서도 달력에는 담을 수 있다
+  }
 }

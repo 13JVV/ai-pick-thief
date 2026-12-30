@@ -237,6 +237,30 @@ export function reportOf(items: GiverItem[], order: number[], who: Who): Report 
   };
 }
 
+/** 함께 숨기고 함께 살 사람 */
+export const mateOf = (who: Who) => (who === "친구" ? "같이 살 친구" : "형제");
+
+/** 결과를 함께 살 사람에게 알리는 말 */
+export function tellText(items: GiverItem[], order: number[], who: Who): string {
+  const r = reportOf(items, order, who);
+  const old = who !== "친구";
+  const name = items[r.mine].name;
+  if (r.place === 1) return `${who} 몰래 떠봤는데 ${josa(name, ["은", "는"])} 끝까지 안 ${old ? "내놓으셨어" : "내놨어"}. 이걸로 살까?`;
+  if (r.place === 2) return `${who} 몰래 떠봤는데 ${josa(name, ["은", "는"])} 마지막 둘까지 남았어. 이걸로 살까?`;
+  return `${who} 몰래 떠봤는데 ${josa(name, ["은", "는"])} 덜 아까운 쪽이래. ${josa(items[order[order.length - 1]].name, ["을", "를"])} ${old ? "지키셨어" : "지켰어"}.`;
+}
+
+/** 선물에 끼울 쪽지. 떠본 사실을 이때 털어놓는다. 끝까지 아까워한 선물이 아니면 null */
+export function cardText(items: GiverItem[], order: number[], who: Who): string | null {
+  const { buy } = reportOf(items, order, who);
+  const place = placeOf(order, buy);
+  const name = items[buy].name;
+  const old = who !== "친구";
+  if (place === 1) return old ? `도둑한테도 ${josa(name, ["은", "는"])} 안 내주셨죠? 진짜로 가져왔어요.` : `도둑한테도 ${josa(name, ["은", "는"])} 안 내줬지? 진짜로 가져왔어.`;
+  if (place === 2) return old ? `마지막까지 아까워하신 ${name}, 도둑 대신 제가 가져왔어요.` : `마지막까지 아까워한 ${name}, 도둑 대신 내가 가져왔어.`;
+  return null;
+}
+
 /** 무엇을 지켰는지 이름 없이 센 것. seen 은 [나온 횟수, 끝까지 지킨 횟수] */
 export interface Tally {
   id: string;
