@@ -7,7 +7,7 @@
 - "남자 반지갑 선물하기 좋은 브랜드 추천해 줘"라고 똑같이 물었는데 AI 6곳이 맨 앞에 추천한 브랜드가 모두 달랐습니다. 그러면서 답 6개에 모두 "무난하다"는 말이 있었습니다. 선물 질문 전체로는 72개 중 51개에 무난하다, 실패가 적다, 호불호가 적다는 말이 있었습니다.
 - 받을 사람에게 직접 물어보거나 고르게 하라고 한 답은 72개 중 0개였고, 37개는 거꾸로 주는 사람에게 예산이나 취향을 되물었습니다.
 
-바로 쓰기: https://ai-pick-thief.vercel.app (설치와 가입 없음). 데이터 출처: [GenRank.com](https://www.genrank.com/ko-kr). GenRank.com 개발·영상 공모전 2027 개발 부문 출품작입니다.
+바로 쓰기: https://ai-pick-thief.vercel.app (설치와 가입 없음). [54초 시연 영상](https://youtu.be/Q_GbTLViRck). 데이터 출처: [GenRank.com](https://www.genrank.com/ko-kr). GenRank.com 개발·영상 공모전 2027 개발 부문 출품작입니다.
 
 | 하나만 지키기 | 내 선물 숨기기 | 엄마가 고르는 중 | 숨긴 사람만 보는 결과 | 생신 달력 |
 |---|---|---|---|---|
@@ -334,7 +334,7 @@ AI 추천 순위로 등급과 수입이 정해지는 타이쿤입니다. 순위�
 | 글꼴 | [Pretendard](https://github.com/orioncactus/pretendard)와 [Bagel Fat One](https://fonts.google.com/specimen/Bagel+Fat+One)(둘 다 SIL Open Font License, npm 패키지로 설치). 미리보기 이미지에는 Google Fonts의 Noto Sans KR(SIL Open Font License)을 쓰고, 받지 못하면 Pretendard로 그림 |
 | 데이터 | GenRank.com API v2(공모전 개발 키) |
 
-[본편 2분](https://youtu.be/w2PGzrwgFVA)과 [30초 쇼츠](https://youtube.com/shorts/Ib0bi3KIhU4)는 첫 화면을 바꾸기 전에 찍은 영상이라 몰래 떠보기가 나오지 않습니다.
+시연 영상은 [떠보기 54초](https://youtu.be/Q_GbTLViRck)입니다. 두 휴대폰을 모두 만든 사람이 눌러 실제 화면을 녹화했습니다. [본편 2분](https://youtu.be/w2PGzrwgFVA)과 [30초 쇼츠](https://youtube.com/shorts/Ib0bi3KIhU4)는 첫 화면을 바꾸기 전에 찍은 내 가게 영상입니다.
 
 ## 14. 알려진 한계
 
