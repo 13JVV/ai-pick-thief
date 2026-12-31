@@ -286,6 +286,8 @@ test("늦거나 끊기거나 실패하면 까닭과 남아 있는 것을 알려 
   await ctx.setOffline(true);
   await expect(mom.getByTestId("trouble")).toContainText("인터넷이 끊겼어요");
   await ctx.setOffline(false);
+  // 숨긴 사람 쪽은 답이 오기 전에 미리 막는다. 답이 오면 알아서 결과로 넘어가 버린다
+  await page.route("**/api/keep/*", (r) => r.fulfill({ status: 500, body: "{}" }));
   // 느린 답
   await mom.route("**/api/keep/*", async (r) => {
     await new Promise((ok) => setTimeout(ok, 4500));
@@ -295,7 +297,6 @@ test("늦거나 끊기거나 실패하면 까닭과 남아 있는 것을 알려 
   await expect(mom.getByTestId("trouble")).toContainText("답이 늦어지고 있어요");
   await expect(mom.getByTestId("mine-too")).toBeVisible();
   // 숨긴 사람이 답을 확인하지 못하면 다시 하기로 바로 확인한다
-  await page.route("**/api/keep/*", (r) => r.fulfill({ status: 500, body: "{}" }));
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect(page.getByTestId("trouble")).toContainText("확인하지 못했어요");
   // 1.2초마다 알아서 확인하는 것을 멈춰, 단추만으로 되살아나는지 본다
