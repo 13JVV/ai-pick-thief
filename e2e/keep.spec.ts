@@ -298,6 +298,10 @@ test("늦거나 끊기거나 실패하면 까닭과 남아 있는 것을 알려 
   await page.route("**/api/keep/*", (r) => r.fulfill({ status: 500, body: "{}" }));
   await page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   await expect(page.getByTestId("trouble")).toContainText("확인하지 못했어요");
+  // 1.2초마다 알아서 확인하는 것을 멈춰, 단추만으로 되살아나는지 본다
+  await page.evaluate(() => {
+    for (let i = setInterval(() => {}, 1e6) as unknown as number; i > 0; i--) clearInterval(i);
+  });
   await page.unroute("**/api/keep/*");
   await page.getByRole("button", { name: "다시 하기" }).click();
   await expect(page.getByTestId("report")).toBeVisible();
